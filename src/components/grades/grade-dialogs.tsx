@@ -44,8 +44,8 @@ export function SchemeDialog({
   const defaults = React.useMemo<EntityInput<"grading_schemes">>(
     () =>
       scheme
-        ? { course_id: courseId, mode: scheme.mode, pass_percent: scheme.pass_percent, scale: scheme.scale, pass_fail: scheme.pass_fail, counts_toward_gpa: scheme.counts_toward_gpa, manual_final_percent: scheme.manual_final_percent }
-        : { course_id: courseId, mode: "weighted", pass_percent: 50, scale: [], pass_fail: false, counts_toward_gpa: true, manual_final_percent: null },
+        ? { course_id: courseId, mode: scheme.mode, pass_percent: scheme.pass_percent, scale: scheme.scale, pass_fail: scheme.pass_fail, counts_toward_gpa: scheme.counts_toward_gpa, manual_final_percent: scheme.manual_final_percent, university_id: scheme.university_id, rounding: scheme.rounding }
+        : { course_id: courseId, mode: "weighted", pass_percent: 50, scale: [], pass_fail: false, counts_toward_gpa: true, manual_final_percent: null, university_id: null, rounding: "none" },
     [scheme, courseId],
   );
   const form = useForm<EntityInput<"grading_schemes">, unknown, EntityValues<"grading_schemes">>({ resolver: zodResolver(gradingSchemeInputSchema), defaultValues: defaults });
@@ -60,6 +60,7 @@ export function SchemeDialog({
     if (!p) return;
     form.setValue("scale", p.scale.map((b) => ({ ...b })), { shouldDirty: true });
     form.setValue("pass_percent", p.pass_percent, { shouldDirty: true });
+    form.setValue("university_id", p.id === "ius" ? "ius" : null, { shouldDirty: true });
   };
   const setBand = (i: number, patch: Partial<ScaleBandRow>) =>
     form.setValue("scale", scale.map((b, j) => (j === i ? { ...b, ...patch } : b)), { shouldDirty: true });
@@ -172,6 +173,25 @@ export function SchemeDialog({
               )}
             />
           </div>
+
+          <Field id="scheme-rounding" label="Rounding before the letter grade" hint="Use exact values unless your instructor or university confirms a rounding rule. IUS's Study Rules don't state one.">
+            <Controller
+              control={form.control}
+              name="rounding"
+              render={({ field }) => (
+                <Select value={field.value ?? "none"} onValueChange={field.onChange}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Exact (no rounding)</SelectItem>
+                    <SelectItem value="half_up_integer">Round half up to a whole point (54.5 → 55)</SelectItem>
+                    <SelectItem value="half_up_one_decimal">Round half up to one decimal</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
 
           <Field id="scheme-final" label="Final result (%)" optional hint="For finished courses without itemised grades. Overrides the calculated result.">
             <Input type="number" min={0} max={200} step={0.1} className="tabular sm:w-32" {...form.register("manual_final_percent", { setValueAs: numberOrNull })} />
@@ -288,6 +308,7 @@ export function AssessmentDialog({
   assessment,
   defaultCategoryId,
   nextPosition,
+  assessments = [],
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -296,6 +317,8 @@ export function AssessmentDialog({
   assessment: Assessment | null;
   defaultCategoryId?: string;
   nextPosition: number;
+  /** Other assessments in the course (for linking a makeup exam). */
+  assessments?: Assessment[];
 }) {
   const { create, update } = useEntityMutations("assessments");
   const defaults = React.useMemo<EntityInput<"assessments">>(
@@ -315,6 +338,7 @@ export function AssessmentDialog({
             location: assessment.location ?? "",
             notes: assessment.notes ?? "",
             position: assessment.position,
+            replaces_assessment_id: assessment.replaces_assessment_id,
           }
         : { course_id: courseId, category_id: defaultCategoryId ?? categories[0]?.id ?? "", name: "", kind: "assignment", max_points: 100, earned_points: null, status: "pending", due_date: null, due_time: null, min_required_percent: null, location: "", notes: "", position: nextPosition },
     [assessment, courseId, defaultCategoryId, categories, nextPosition],
@@ -428,6 +452,29 @@ export function AssessmentDialog({
               <Input type="number" min={0} max={100} className="tabular" {...form.register("min_required_percent", { setValueAs: numberOrNull })} />
             </Field>
           </div>
+          <Field id="as-makeup" label="Makeup for" optional hint="A graded makeup replaces the result of the assessment it makes up for and has no weight of its own.">
+            <Controller
+              control={form.control}
+              name="replaces_assessment_id"
+              render={({ field }) => (
+                <Select value={field.value ?? "none"} onValueChange={(v) => field.onChange(v === "none" ? null : v)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Not a makeup</SelectItem>
+                    {assessments
+                      .filter((a) => a.id !== assessment?.id && !a.replaces_assessment_id)
+                      .map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
           <Field id="as-location" label="Location" optional>
             <Input placeholder="Exam hall" {...form.register("location")} />
           </Field>

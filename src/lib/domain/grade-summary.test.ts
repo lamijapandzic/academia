@@ -60,3 +60,23 @@ describe("course summaries and GPA", () => {
     expect(s).toMatchObject({ band: null, passing: null, gpa_eligible: false, display_kind: "none" });
   });
 });
+
+describe("IUS preset and rounding", () => {
+  it("the IUS preset matches the university adapter exactly", async () => {
+    const { SCALE_PRESETS } = await import("./grades");
+    const { IUS_RULES } = await import("@/lib/universities/ius/rules");
+    const { scaleFromRules } = await import("@/lib/universities/registry");
+    expect(SCALE_PRESETS.find((p) => p.id === "ius")!.scale).toEqual(scaleFromRules(IUS_RULES));
+  });
+
+  it("applies the scheme's rounding before choosing the grade", async () => {
+    const { SCALE_PRESETS } = await import("./grades");
+    const ius = SCALE_PRESETS.find((p) => p.id === "ius")!;
+    const s = (rounding: GradingScheme["rounding"]) =>
+      summarizeCourse(course("r", 6), scheme("r", { scale: ius.scale, pass_percent: 55, rounding }), [cat("r")], [item("r", 1, 54.5)]);
+    expect(s("none")).toMatchObject({ passing: false });
+    expect(s("none").band?.label).toBe("E");
+    expect(s("half_up_integer")).toMatchObject({ passing: true });
+    expect(s("half_up_integer").band?.label).toBe("C");
+  });
+});

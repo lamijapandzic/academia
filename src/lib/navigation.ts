@@ -85,7 +85,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: "analytics", label: "Analytics", href: "/analytics", icon: ChartNoAxesCombined, phase: 6, description: "Academic, learning and productivity trends across semesters." },
       { id: "exams", label: "Exam Center", href: "/exams", icon: BookOpen, phase: 6, description: "Countdowns, readiness estimates and revision plans for each exam." },
-      { id: "progress", label: "Academic Progress", href: "/progress", icon: TrendingUp, phase: 6, description: "Credits, GPA and degree progress over time." },
+      { id: "progress", label: "Academic Progress", href: "/progress", icon: TrendingUp, phase: 2, description: "GPA, CGPA, earned credits, standing and honours under your university's rules." },
     ],
   },
   {

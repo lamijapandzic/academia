@@ -41,6 +41,8 @@ export interface ScaleBand {
   label: string;
   /** Grade points used for GPA (e.g. 4.0, or 10 on a 10-point scale). Null when the band carries no points. */
   points: number | null;
+  /** Local / national equivalent shown next to the grade, e.g. "6 (E)". */
+  local?: string | null;
 }
 
 export interface SchemeLike {
@@ -534,6 +536,23 @@ export function rankImpact(grade: CourseGrade, assessments: AssessmentLike[], to
 /* ------------------------------------------------------------------ */
 
 export const SCALE_PRESETS: { id: string; label: string; description: string; pass_percent: number; scale: ScaleBand[] }[] = [
+  {
+    id: "ius",
+    label: "International University of Sarajevo (IUS)",
+    description: "Official IUS table (Study Rules, Art. 37): A 95, A- 85, B+ 80, B 75, B- 70, C+ 65, C 55, E 45 (fail), F. Pass mark 55.",
+    pass_percent: 55,
+    scale: [
+      { min_percent: 95, label: "A", points: 4, local: "10 (A)" },
+      { min_percent: 85, label: "A-", points: 3.7, local: "9 (B)" },
+      { min_percent: 80, label: "B+", points: 3.3, local: "8 (C)" },
+      { min_percent: 75, label: "B", points: 3, local: "8 (C)" },
+      { min_percent: 70, label: "B-", points: 2.7, local: "7 (D)" },
+      { min_percent: 65, label: "C+", points: 2.3, local: "7 (D)" },
+      { min_percent: 55, label: "C", points: 2, local: "6 (E)" },
+      { min_percent: 45, label: "E", points: 1, local: "5 (F)" },
+      { min_percent: 0, label: "F", points: 0, local: "5 (F)" },
+    ],
+  },
   {
     id: "percentage",
     label: "Percentage only",

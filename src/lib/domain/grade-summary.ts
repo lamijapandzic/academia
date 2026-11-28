@@ -43,6 +43,7 @@ export function summarizeCourse(
     kind = "none";
   }
   const scale = scheme?.scale ?? [];
+  const rounded = display == null ? null : applySchemeRounding(display, scheme?.rounding ?? "none");
   return {
     course,
     scheme,
@@ -51,10 +52,18 @@ export function summarizeCourse(
     grade,
     display_percent: display,
     display_kind: kind,
-    band: bandFor(display, scale),
-    passing: scheme ? isPassing(display, grade, scheme.pass_percent) : null,
+    band: bandFor(rounded, scale),
+    passing: scheme ? isPassing(rounded, grade, scheme.pass_percent) : null,
     gpa_eligible: Boolean(scheme && !scheme.pass_fail && scheme.counts_toward_gpa && scale.some((b) => b.points != null)),
   };
+}
+
+/** Applies a grading scheme's rounding rule (exact by default). Strips floating-point noise first. */
+export function applySchemeRounding(percent: number, rounding: "none" | "half_up_integer" | "half_up_one_decimal"): number {
+  const clean = Number(percent.toPrecision(12));
+  if (rounding === "half_up_integer") return Math.floor(clean + 0.5);
+  if (rounding === "half_up_one_decimal") return Math.floor(clean * 10 + 0.5) / 10;
+  return clean;
 }
 
 export interface SemesterGpa {

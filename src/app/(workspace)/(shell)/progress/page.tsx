@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedModule } from "@/components/shell/planned-module";
+import { AcademicProgress } from "@/components/progress/academic-progress";
 
-// Roadmap placeholder — replaced when the module ships. See ROADMAP.md.
-export const metadata: Metadata = { title: "Academic Progress" };
+export const metadata: Metadata = { title: "Academic progress" };
 
-export default function Page() {
-  return <PlannedModule id="progress" />;
+export default function ProgressPage() {
+  return <AcademicProgress />;
 }

@@ -313,6 +313,7 @@ export function CourseGrades({ course }: { course: Course }) {
         assessment={asDialog.assessment}
         defaultCategoryId={asDialog.categoryId}
         nextPosition={assessments.length}
+        assessments={assessments}
       />
       <ConfirmDialog
         open={Boolean(toDelete)}
