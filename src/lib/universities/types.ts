@@ -20,6 +20,16 @@ export interface GradeBand {
   description?: string;
 }
 
+export interface RuleAssumption {
+  key: string;
+  /** Short statement of what Academia assumes. */
+  title: string;
+  /** What the official source says (or doesn't) and how to override it. */
+  detail: string;
+  /** Special-grade code this assumption concerns, if any. */
+  grade?: string;
+}
+
 export interface SpecialGrade {
   code: string;
   label: string;
@@ -82,6 +92,11 @@ export interface UniversityRules {
   /** Extra-load eligibility (e.g. talented-student registration). */
   extraLoad?: { minCgpa: number; maxCredits: number; note: string };
   repeatPolicy: "latest_attempt";
+  /**
+   * Rules Academia applies that are NOT confirmed by an official source. Shown
+   * to students labelled as assumptions; never presented as official policy.
+   */
+  assumptions: RuleAssumption[];
   sources: SourceReference[];
   disclaimer: string;
 }

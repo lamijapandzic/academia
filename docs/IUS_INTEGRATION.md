@@ -44,7 +44,8 @@ snapshot contains no `@ius.edu.ba` address.
 
 Special grades: **IP** (in progress), **S** (satisfactory), **U**
 (unsatisfactory), **W** (withdrawn) are excluded from GPA. **N/A** (not
-attended) counts in GPA — see unresolved questions.
+attended) counts in GPA; its grade-point value (0.0) is an **assumption** — see
+below.
 
 Bands are evaluated on the exact result. Decimal results between bands (e.g.
 94.6) fall into the lower band (A-) unless a rounding rule is chosen — see
@@ -116,13 +117,21 @@ structurally (no AI), rate-limited and cached.
 | ENS101 | — | 2026/2027 Fall: Final 40, Midterm 20, Project 20, Tutorial 10 (×10), Tests 10 (×10) |
 | MATH201 | historical | Latest published syllabus is 2025/2026 Spring (Final 40, Midterm 30, Quizzes 30 ×2) → marked historical; import asks for confirmation |
 
-## Unresolved questions
+## Assumptions and unresolved questions
+
+The items below are **assumptions, not official IUS policy**. They live in
+`IUS_RULES.assumptions` and the app shows each one with an "Assumption — not
+confirmed by IUS" label (Academic Progress → Assumptions, the course record
+panel, and the dashboard widget whenever an assumed rule affects your numbers).
+A unit test fails if an unverified rule is missing from that list.
 
 1. **Rounding.** The Study Rules don't say whether results such as 54.5 are
    rounded before the letter is assigned. Default: exact values. Students can
    pick "half up to a whole point" or "one decimal" per course.
-2. **N/A coefficient.** The rules say N/A counts in GPA but don't state its
-   value; we assume 0.0 and mark it unverified.
+2. **N/A grade-point value — assumption.** The rules say N/A affects the CGPA
+   (Art. 37/3) but don't state its value. Academia **assumes 0.0** (like F, no
+   credits earned). This is not confirmed by IUS; check your transcript or ask
+   Student Affairs.
 3. **E and honour lists.** The honour rule disqualifies an F; E is also failing
    (coefficient 1.0). We follow the literal text (only F disqualifies) and note
    the ambiguity in the UI.

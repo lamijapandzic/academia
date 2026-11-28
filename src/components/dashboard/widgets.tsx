@@ -18,6 +18,7 @@ import { computeCourseGrade, requiredForTarget } from "@/lib/domain/grades";
 import { useGradeBook } from "@/lib/workspace/use-grade-book";
 import { HonorsLine } from "@/components/progress/academic-progress";
 import { useAcademicRecord } from "@/lib/universities/use-academic-record";
+import { assumptionsInUse } from "@/lib/universities/academic-record";
 import { useAttendanceData } from "@/components/attendance/attendance";
 import { useTaskActions } from "@/components/tasks/use-task-actions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -662,6 +663,7 @@ export function AcademicStandingWidget({ ws }: { ws: Workspace }) {
     );
   }
   const term = r.terms.find((t) => t.semester.id === ws.currentSemester?.id);
+  const assumed = assumptionsInUse(record.attempts, record.rules);
   const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(2));
   return (
     <WidgetFrame title={`${record.rules.shortName} standing`} action={action}>
@@ -688,6 +690,7 @@ export function AcademicStandingWidget({ ws }: { ws: Workspace }) {
         </dl>
         {term ? <HonorsLine honors={term.honors} compact /> : null}
         {r.cumulative.provisional ? <p className="text-[11.5px] text-muted-foreground">Includes projected grades for courses in progress.</p> : null}
+        {assumed.length ? <p className="text-[11.5px] text-warning">Includes an assumption not confirmed by {record.rules.shortName}: {assumed.map((a) => a.title).join("; ")}.</p> : null}
       </div>
     </WidgetFrame>
   );

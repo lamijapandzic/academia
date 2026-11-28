@@ -4,7 +4,7 @@
  * courses, registered / GPA-eligible / earned credits, standing and honours.
  */
 import type { ISODate } from "@/lib/domain/types";
-import type { GradeBand, RoundingMode, SpecialGrade, UniversityRules } from "./types";
+import type { GradeBand, RoundingMode, RuleAssumption, SpecialGrade, UniversityRules } from "./types";
 
 export type GradeSource =
   /** Entered by the student from the official transcript / SIS. */
@@ -216,6 +216,12 @@ export function cumulativeSummary(attempts: CourseAttempt[], rules: UniversityRu
     ungraded: new Set(attempts.filter((a) => !gradedKeys.has(a.key)).map((a) => a.key)).size,
     replacedAttempts: attempts.filter((a) => gradedKeys.has(a.key) && !valid.includes(a)).length,
   };
+}
+
+/** Unconfirmed rules that actually affect these attempts (e.g. an N/A grade in use). */
+export function assumptionsInUse(attempts: CourseAttempt[], rules: UniversityRules): RuleAssumption[] {
+  const letters = new Set(attempts.map((a) => resolveGrade(a, rules).letter).filter(Boolean));
+  return rules.assumptions.filter((x) => x.grade && letters.has(x.grade));
 }
 
 export function standingFor(earnedCredits: number, rules: UniversityRules) {

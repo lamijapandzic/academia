@@ -11,7 +11,8 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 import { CourseDot } from "@/components/academic/course-dot";
-import { resolveGrade, type GradeSource, type HonorsStatus } from "@/lib/universities/academic-record";
+import { AssumptionInUse, AssumptionsList } from "./assumptions";
+import { assumptionsInUse, resolveGrade, type GradeSource, type HonorsStatus } from "@/lib/universities/academic-record";
 import { useAcademicRecord } from "@/lib/universities/use-academic-record";
 import { useCurricula } from "@/lib/universities/use-catalog";
 import type { UniversityRules } from "@/lib/universities/types";
@@ -103,6 +104,7 @@ export function AcademicProgress() {
   const inProgress = semAttempts.filter((a) => a.status === "in_progress" && !a.official_grade);
   const curriculum = curricula.data?.curricula.find((c) => c.id === ws.profile?.curriculum_ref);
   const required = curriculum?.total_ects ?? 240;
+  const assumed = assumptionsInUse(record.attempts, rules);
 
   return (
     <>
@@ -115,6 +117,7 @@ export function AcademicProgress() {
         }
       />
       <div className="grid gap-8">
+        <AssumptionInUse assumptions={assumed} rules={rules} />
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-5">
           <Stat label={`${sem?.name ?? "Semester"} GPA`} value={formatNumber(termNow?.term.gpa ?? null)} hint={termNow?.term.provisional ? "Includes projected grades" : "From recorded grades"} />
           <Stat label="CGPA" value={formatNumber(now.officialCumulative.gpa)} hint="Official and fully calculated grades only" />
@@ -278,9 +281,8 @@ export function AcademicProgress() {
               </li>
             ))}
           </ul>
-          <p>{rules.rounding.note}</p>
-          <p>{rules.specialGrades.find((g) => !g.verified)?.description}</p>
         </section>
+        <AssumptionsList rules={rules} />
       </div>
     </>
   );

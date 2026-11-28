@@ -31,5 +31,7 @@ test.describe("IUS integration", () => {
     await page.goto("/progress");
     await expect(page.getByRole("heading", { name: /Academic Progress/i }).first()).toBeVisible();
     await expect(page.getByText(/not affiliated/i).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Assumptions — not confirmed by IUS" })).toBeVisible();
+    await expect(page.getByText("N/A is counted as 0.0 grade points")).toBeVisible();
   });
 });

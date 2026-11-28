@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IUS_RULES as R } from "./rules";
 import {
+  assumptionsInUse,
   applyRounding,
   bandForPercent,
   cumulativeSummary,
@@ -190,5 +191,17 @@ describe("honours", () => {
   it("says eligibility is not yet confirmed when data is missing", () => {
     const list = [...term([["A", 6], ["A", 6], ["A", 6], ["A", 6]]), attempt("x", { credits: 6 })];
     expect(evaluate(list).status).toBe("not_confirmed");
+  });
+});
+
+describe("unconfirmed rules are labelled as assumptions", () => {
+  it("lists every unverified rule as an assumption", () => {
+    for (const g of R.specialGrades.filter((s) => !s.verified)) expect(R.assumptions.some((a) => a.grade === g.code)).toBe(true);
+    if (!R.rounding.verified) expect(R.assumptions.some((a) => a.key === "rounding")).toBe(true);
+    expect(R.assumptions.find((a) => a.key === "na_coefficient")?.title).toMatch(/0\.0/);
+  });
+  it("reports the N/A assumption only when an N/A grade is in use", () => {
+    expect(assumptionsInUse([attempt("a", { official_grade: "A" })], R)).toEqual([]);
+    expect(assumptionsInUse([attempt("a", { official_grade: "A" }), attempt("b", { official_grade: "N/A" })], R).map((a) => a.key)).toEqual(["na_coefficient"]);
   });
 });

@@ -76,6 +76,32 @@ export const IUS_RULES: UniversityRules = {
     note: "With a CGPA of at least 3.7 you may apply to register additional courses next semester, up to 42 ECTS. Registration still requires the Dean's approval, met prerequisites and available capacity (Art. 30).",
   },
   repeatPolicy: "latest_attempt",
+  assumptions: [
+    {
+      key: "na_coefficient",
+      grade: "N/A",
+      title: "N/A is counted as 0.0 grade points",
+      detail:
+        "The Study Rules say an N/A grade affects the CGPA (Art. 37/3) but don't state its grade-point value. Academia assumes 0.0 (like F) and credits are not earned. Check your official transcript or ask Student Affairs.",
+    },
+    {
+      key: "rounding",
+      title: "Course results are not rounded before the letter grade",
+      detail:
+        "The Study Rules don't say whether a result such as 54.5 is rounded up. Academia uses the exact value by default; you can choose a rounding rule per course if your instructor confirms one.",
+    },
+    {
+      key: "honors_e_grade",
+      title: "Only an F rules out the honour lists",
+      detail:
+        "Article 44 names F. An E is also failing (1.0 grade points, no credits earned); Academia follows the literal text, so an E only affects eligibility through the GPA and the 30 ECTS minimum.",
+    },
+    {
+      key: "gpa_boundary",
+      title: "Honour-list GPAs are compared unrounded",
+      detail: "The rules don't say whether a semester GPA such as 3.495 is rounded. Academia compares the exact GPA and flags results within 0.005 of a threshold.",
+    },
+  ],
   sources: [
     {
       title: "Study Rules for the First and Integrated Study Cycles (May 2024)",

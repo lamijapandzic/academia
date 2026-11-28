@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Course Grades tab: IUS record panel (enrollment status, official transcript grade, B&H equivalent, grade provenance), rounding rule per scheme, makeup assessments, projected semester GPA/CGPA and honours in the simulator.
 - Dashboard widget **Academic standing**; IUS scale preset.
 - Migration `20261129090000_university_integration.sql` and RLS tests.
+- Unconfirmed rules (N/A = 0.0 grade points, no rounding, only F blocks honours, unrounded honour GPAs) are listed in `UniversityRules.assumptions` and labelled "Assumption — not confirmed by IUS" wherever they affect results.
 - E2E flow `e2e/ius.spec.ts`; Academic Progress and catalog pages added to the axe suite.
 
 ### Fixed

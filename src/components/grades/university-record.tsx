@@ -9,7 +9,8 @@ import { HonorsLine, SourceBadge } from "@/components/progress/academic-progress
 import { qk, useRepoMutation } from "@/lib/data/hooks";
 import type { CourseGradeSummary } from "@/lib/domain/grade-summary";
 import type { Course } from "@/lib/domain/types";
-import { resolveGrade } from "@/lib/universities/academic-record";
+import { AssumptionInUse } from "@/components/progress/assumptions";
+import { assumptionsInUse, resolveGrade } from "@/lib/universities/academic-record";
 import { useAcademicRecord } from "@/lib/universities/use-academic-record";
 
 const STATUS_LABEL: Record<Course["enrollment_status"], string> = {
@@ -85,6 +86,7 @@ export function UniversityRecord({ course, summary }: { course: Course; summary:
               {rules.specialGrades.map((g) => (
                 <SelectItem key={g.code} value={g.code}>
                   {g.code} · {g.label}
+                  {g.verified ? "" : " (0.0 points assumed — not confirmed)"}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -101,7 +103,9 @@ export function UniversityRecord({ course, summary }: { course: Course; summary:
               ? `${band.coefficient.toFixed(1)} points${band.local ? ` · B&H ${band.local}` : ""}${band.passing ? "" : " · not passing"}`
               : special
                 ? special.countsInGpa
-                  ? "Counts in GPA"
+                  ? special.verified
+                    ? "Counts in GPA"
+                    : `Counts in GPA as ${(special.coefficient ?? 0).toFixed(1)} — assumed, not confirmed by ${rules.shortName}`
                   : "Not included in GPA"
                 : summary.display_percent == null
                   ? "No graded work yet"
@@ -114,8 +118,9 @@ export function UniversityRecord({ course, summary }: { course: Course; summary:
           {term ? <HonorsLine honors={term.honors} compact /> : null}
         </div>
       </div>
+      <AssumptionInUse assumptions={attempt ? assumptionsInUse([attempt], rules) : []} rules={rules} />
       <p className="text-[11.5px] text-muted-foreground">
-        Pass mark {rules.passPercent}%. {rules.rounding.verified ? "" : "Rounding of borderline results isn't stated in the Study Rules, so exact values are used. "}
+        Pass mark {rules.passPercent}%. {rules.rounding.verified ? "" : "Assumption: results aren't rounded before the letter grade (the Study Rules don't say). "}
         The official transcript grade, once set, overrides the calculated one.
       </p>
     </section>
