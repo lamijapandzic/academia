@@ -120,6 +120,8 @@ A Content Security Policy is planned for Phase 8 (it needs nonce support for Nex
 | 10 | Calendar derives classes, exams and deadlines instead of copying them | One source of truth: editing a timetable or an exam date updates the calendar automatically. |
 | 11 | Custom calendar instead of FullCalendar | Smaller bundle, full control over design and accessibility, and a recurrence/ICS model that matches Academia's wall-clock time handling. Layout, recurrence and ICS are pure functions with tests. |
 | 12 | Grade engine is pure TypeScript with exhaustive tests; UI and simulator call the same function | The simulator, charts, dashboard and GPA can never disagree with each other, and AI is never involved in arithmetic. |
+| 13 | University rules as adapters (`src/lib/universities/<id>/rules.ts` implementing `UniversityRules`) over shared academic-record maths | IUS is the first; adding a university means a rules file and tests, not new UI. Students without a university keep the general features. |
+| 14 | University catalogs are static versioned JSON in `public/data/<id>/`, not database tables | Public, identical for everyone, versioned by retrieval date; no RLS needed and CDN-cacheable. Importing copies the scheme into the student's own rows, so refreshing the catalog never changes an enrolled course. See [IUS integration](IUS_INTEGRATION.md). |
 
 ## AI architecture (planned, Phase 4)
 

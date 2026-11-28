@@ -23,6 +23,7 @@ Academia is a student operating system — one calm workspace for semesters, cou
 | Tasks | Quick capture (`Read ch. 4 !high #exam tomorrow`), inbox, today/upcoming/overdue, list or Kanban, subtasks and step templates, dependencies, recurrence, submission tracking. |
 | Attendance | Per-course policies, quick marking, rates, absences remaining and warnings. |
 | Goals | GPA, course-grade, credit and task goals measured from your data; milestones; manual tracking. |
+| University rules (IUS) | Optional IUS mode: official grade scale with B&H equivalents, ECTS-weighted GPA/CGPA, repeats, special grades, standing, Dean's/Rector's list indicators, course catalog from public E-Campus syllabi with program recommendations and syllabus-link import, Academic Progress page and dashboard widget. Independent tool — not affiliated with IUS. See [IUS integration](docs/IUS_INTEGRATION.md). |
 | Settings | Profile, time zone, grading system, language preferences, study preferences, theme, accent colour, density, navigation, export, password change, account deletion. |
 | Modes | **Cloud** (Supabase, RLS-protected) · **Local** (browser-only workspace) · **Demo** (clearly labelled sample data in the browser). |
 
@@ -94,6 +95,7 @@ docs/                  Product, architecture, design, database and roadmap docs
 - [Architecture](docs/ARCHITECTURE.md) — layers, data modes, auth flow, security, decisions
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Database schema](docs/DATABASE_SCHEMA.md) — tables, RLS, ER diagram
+- [IUS integration](docs/IUS_INTEGRATION.md) — sources, rules, catalog, assumptions, open questions
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md) — conventions for AI coding agents working in this repo

@@ -185,6 +185,19 @@ Class sessions, exam dates and task deadlines are **not** copied into `calendar_
 
 All Phase 2 tables use the same RLS policies and ownership rules as Phase 1. `supabase/tests/20_phase2_rls.test.sql` covers isolation, cross-user references, constraints and cascades. The local repository mirrors foreign-key behaviour through `src/lib/data/relations.ts`, and `entities.test.ts` parses the migrations to keep the two in sync.
 
+## University integration (`20261129090000_university_integration.sql`)
+
+No new tables; columns added to existing ones:
+
+| Table | Columns |
+| --- | --- |
+| `profiles` | `university_id`, `program_code`, `curriculum_ref`, `enrollment_year`, `degree_track` (standard / double degree) |
+| `courses` | `catalog_university`, `catalog_code`, `catalog_source_url` (https only), `syllabus_version`, `section`, `enrollment_status` (`in_progress` / `completed` / `withdrawn`), `official_grade` (transcript letter or special grade) |
+| `grading_schemes` | `university_id`, `rounding` (`none` / `half_up_integer` / `half_up_one_decimal`) |
+| `assessments` | `replaces_assessment_id` — makeup link; composite FK `(replaces_assessment_id, user_id)`, `on delete set null`, may not reference itself |
+
+`supabase/tests/30_university_rls.test.sql` covers the new constraints and cross-user makeup links. The course catalog itself is static JSON (see [IUS integration](IUS_INTEGRATION.md)).
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):

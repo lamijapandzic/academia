@@ -67,7 +67,7 @@ export const IUS_RULES: UniversityRules = {
     minCgpa: 2.0,
     minSemesterCredits: 30,
     disqualifyingGrades: ["F"],
-    note: "Lists are published by IUS at the end of each academic year. Academia's indicator is an estimate from the grades you enter.",
+    note: "Lists are published by IUS at the end of each academic year. Academia's indicator is an estimate from the grades you enter. The rule names only F; an E is also failing and earns no ECTS, so it can still take you below the credit minimum.",
   },
   // Article 30 (talented students).
   extraLoad: {

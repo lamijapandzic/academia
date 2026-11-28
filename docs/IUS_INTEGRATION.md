@@ -1,0 +1,156 @@
+# IUS integration
+
+Academia ships optional, university-specific rules for students of the
+International University of Sarajevo (IUS). Students of other universities keep
+the general grading features; choosing IUS in **Settings → Academic** (or during
+onboarding) turns on the IUS grade scale, GPA/CGPA rules, standing, honour lists
+and the course catalog.
+
+> Academia is an independent student tool. It is **not affiliated with, endorsed
+> by or an official product of IUS**. Official grades, GPA and honours are those
+> on your IUS transcript and E-Campus. When Academia and an official document
+> disagree, the official document wins.
+
+## Sources
+
+| Source | What we use | URL | Verified |
+| --- | --- | --- | --- |
+| IUS Study Rules (May 2024, IUS-SENAT-11-1615/24) | Grading table, special grades, pass mark, GPA/CGPA, repeats, withdrawal, standing, honour lists, extra load | linked from https://www.ius.edu.ba (Regulations) | 2026-11-28 |
+| IUS E-Campus public syllabi | Course code, title, ECTS, academic year, semester, cycle, prerequisites, assessment components (name, weight, quantity) | https://ecampus.ius.edu.ba/syllabi | 2026-11-28 (crawl date per course in `retrieved_at`) |
+| IUS curricula PDFs (first cycle) | Program semester plans for course recommendations | https://www.ius.edu.ba/en/curricula | 2026-11-28 |
+
+Only public pages are used. No login, E-Campus session, API key or private data
+is accessed, and authentication is never bypassed. `robots.txt` on E-Campus
+requests `Crawl-delay: 10`; the crawler waits at least 10 seconds between
+requests and identifies itself as `AcademiaCatalogBot/0.1`.
+
+**Privacy:** lecturer names, e-mail addresses, phone numbers and office details
+that appear on syllabus pages are not stored. A unit test asserts the published
+snapshot contains no `@ius.edu.ba` address.
+
+## Grade scale (Study Rules)
+
+| Percent | Letter | Coefficient | B&H local | Passing |
+| --- | --- | --- | --- | --- |
+| 95–100 | A | 4.0 | 10 (A) | yes |
+| 85–94 | A- | 3.7 | 9 (B) | yes |
+| 80–84 | B+ | 3.3 | 8 (C) | yes |
+| 75–79 | B | 3.0 | 8 (C) | yes |
+| 70–74 | B- | 2.7 | 7 (D) | yes |
+| 65–69 | C+ | 2.3 | 7 (D) | yes |
+| 55–64 | C | 2.0 | 6 (E) | yes |
+| 45–54 | E | 1.0 | 5 (F) | no |
+| 0–44 | F | 0.0 | 5 (F) | no |
+
+Special grades: **IP** (in progress), **S** (satisfactory), **U**
+(unsatisfactory), **W** (withdrawn) are excluded from GPA. **N/A** (not
+attended) counts in GPA — see unresolved questions.
+
+Bands are evaluated on the exact result. Decimal results between bands (e.g.
+94.6) fall into the lower band (A-) unless a rounding rule is chosen — see
+below. No letters beyond the table are invented.
+
+## Calculations
+
+All maths is deterministic and lives in `src/lib/universities/` and
+`src/lib/domain/grades.ts`; nothing is computed by AI.
+
+- **Course result** = Σ (category weight × category average). A category's
+  weight is *not* multiplied by its quantity: "Quizzes 20 % × 3" means three
+  quizzes sharing 20 %.
+- **Pending vs zero:** an ungraded assessment is pending and excluded from the
+  current average; an explicit 0 counts. Excused/exempt items are removed and
+  the remaining weights renormalised.
+- **Makeups:** a graded makeup replaces the result of the assessment it makes up
+  for (`assessments.replaces_assessment_id`) and carries no weight of its own.
+- **GPA** = Σ(coefficient × ECTS) / Σ ECTS over GPA-eligible grades of a
+  semester. **CGPA** uses the same formula over all semesters.
+- **Repeats** (Art. 31/2): only the latest graded attempt of a course counts in
+  CGPA; earlier attempts stay in the semester GPA of their own semester. A later
+  W does not erase an earlier grade.
+- **Credits:** *registered* (every attempt), *GPA credits* (grades that count),
+  *earned* (passing grades only — E and F earn nothing).
+- **Grade provenance** is always shown: *Official* (transcript grade you
+  entered), *Calculated* (all work graded), *Projected* (course in progress),
+  *Hypothetical* (simulator).
+- **Standing** by earned ECTS: Freshman 0, Sophomore 48, Junior 108, Senior 168.
+- **Honour lists** per semester: Rector's 3.80–4.00, Dean's 3.50–3.79, with
+  CGPA ≥ 2.00, ≥ 30 ECTS that semester and no F. When credits or grades are
+  missing the status is "Eligibility not yet confirmed".
+- **Extra load** (Art. 30): CGPA ≥ 3.70 allows up to 42 ECTS.
+
+## Course catalog
+
+The catalog is a static, versioned snapshot in `public/data/ius/`:
+
+- `catalog.json` — one entry per course code with every retrieved syllabus
+  version (academic year, semester, ECTS, components, source URL,
+  `retrieved_at`) and a status: **current** (2026/2027 syllabus with weights
+  totalling 100 %), **historical** (older year — confirm before use),
+  **incomplete** (weights don't total 100 % on the source page),
+  **not retrieved** (listed in the index, page not fetched yet).
+- `curricula.json` — validated program semester plans (each semester's ECTS
+  checked against the PDF's "Semester Total") plus `unparsed` programs that are
+  shown as link-only.
+
+Why static files rather than database tables: the data is public, identical for
+every student and versioned by retrieval date, so it needs no RLS and can be
+cached by the CDN. A student's enrolled course is a normal row in `courses`
+that stores `catalog_code`, `catalog_source_url` and `syllabus_version`; its
+grading scheme is copied at import time and is **never overwritten** when the
+catalog is refreshed.
+
+Importing always shows a review sheet: the student picks the syllabus version,
+can edit components, sees the weight total and must confirm when the version is
+historical or incomplete. Syllabus URL import (`/api/catalog/ius/syllabus`)
+accepts only `https://ecampus.ius.edu.ba/syllabus/...` URLs and parses the page
+structurally (no AI), rate-limited and cached.
+
+### Template checks against the specification
+
+| Course | Specification | Official source (2026-11-28) |
+| --- | --- | --- |
+| ELIT100 | Final 30, Midterm 30, Project & Presentation 20, Quizzes 20 (×3) | Matches |
+| MATH101 | Final 40, Midterm 40, Quizzes/Homework 20 | See `catalog.json` after the crawl completes |
+| CULT101 | (as given in the specification) | **Differs:** Final 40, Midterm 20, Research Paper 20, Presentation 10, Participation and discussion 10. The official syllabus is used. |
+| ENS101 | — | See `catalog.json` |
+| MATH201 | historical | Marked historical unless a 2026/2027 syllabus exists |
+
+## Unresolved questions
+
+1. **Rounding.** The Study Rules don't say whether results such as 54.5 are
+   rounded before the letter is assigned. Default: exact values. Students can
+   pick "half up to a whole point" or "one decimal" per course.
+2. **N/A coefficient.** The rules say N/A counts in GPA but don't state its
+   value; we assume 0.0 and mark it unverified.
+3. **E and honour lists.** The honour rule disqualifies an F; E is also failing
+   (coefficient 1.0). We follow the literal text (only F disqualifies) and note
+   the ambiguity in the UI.
+4. **GPA rounding at honour boundaries** (e.g. 3.495). We compare the unrounded
+   GPA and show a note when it is within 0.005 of a boundary.
+5. Some curricula PDFs (Mechanical Engineering, current VACD, SPS, CULT, PSIR,
+   IR, HTM, CEIT, TLT, ELT and all double-degree programs) don't parse reliably
+   and are offered as links only.
+
+## Refreshing the data
+
+```bash
+python3 scripts/ius/fetch_catalog.py index /tmp/ius
+python3 scripts/ius/fetch_catalog.py details /tmp/ius --first-cycle
+python3 scripts/ius/fetch_catalog.py curricula /tmp/ius /tmp/ius/curricula.json
+python3 scripts/ius/fetch_catalog.py build /tmp/ius /tmp/ius/catalog-full.json
+python3 scripts/ius/fetch_catalog.py publish /tmp/ius public/data/ius
+```
+
+`details` is resumable (skips pages already downloaded) and honours the
+10-second crawl delay, so a full first-cycle crawl takes a few hours.
+`--priority=CODE,CODE` fetches the named courses first. Requires `pdftotext`
+(poppler-utils) for curricula. Then run `npm run check`; the snapshot tests
+validate the published files.
+
+## Adding another university
+
+Implement `UniversityRules` (`src/lib/universities/types.ts`) in
+`src/lib/universities/<id>/rules.ts`, register it in `registry.ts`, add tests
+for every band boundary and rule, and optionally publish a catalog under
+`public/data/<id>/`. The general academic-record maths is shared.

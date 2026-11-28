@@ -109,10 +109,14 @@ def is_first_cycle(row) -> bool:
     return bool(m) and 100 <= int(m.group(1)) < 500
 
 
-def cmd_details(out: str, limit: int | None, first_cycle_only: bool = False):
+def cmd_details(out: str, limit: int | None, first_cycle_only: bool = False, priority: list[str] | None = None):
     idx = json.load(open(os.path.join(out, "index.json")))
     if first_cycle_only:
         idx["rows"] = [r for r in idx["rows"] if is_first_cycle(r)]
+    if priority:
+        # Fetch the named course codes first (e.g. courses a test or template depends on).
+        wanted = [p.lower() for p in priority]
+        idx["rows"].sort(key=lambda r: 0 if any(r["slug"].startswith(w + "-") for w in wanted) else 1)
     pages = os.path.join(out, "pages")
     os.makedirs(pages, exist_ok=True)
     done = 0
@@ -441,7 +445,8 @@ if __name__ == "__main__":
         cmd_index(out)
     elif cmd == "details":
         args = [a for a in sys.argv[3:] if not a.startswith("--")]
-        cmd_details(out, int(args[0]) if args else None, "--first-cycle" in sys.argv)
+        prio = next((a.split("=", 1)[1].split(",") for a in sys.argv[3:] if a.startswith("--priority=")), None)
+        cmd_details(out, int(args[0]) if args else None, "--first-cycle" in sys.argv, prio)
     elif cmd == "build":
         cmd_build(out, sys.argv[3])
     elif cmd == "publish":

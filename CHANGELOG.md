@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] — 2026-11-29 — University rules: IUS
+
+### Added
+- **University rules adapters** (`src/lib/universities/`): `UniversityRules` interface, registry and shared academic-record maths (ECTS-weighted GPA/CGPA, latest-attempt repeats, special grades, registered/GPA/earned credits, standing, honour lists with "not yet confirmed" state). IUS adapter from the Study Rules (May 2024) with tests for every band boundary and rule.
+- **IUS course catalog**: static snapshot of public E-Campus syllabi and first-cycle curricula (`public/data/ius/`), with per-version status (current, historical, incomplete, not retrieved). Polite crawler `scripts/ius/fetch_catalog.py` (robots crawl-delay, no lecturer contact data).
+- **Course catalog page** (`/courses/catalog`): program recommendations by semester, search across all courses, syllabus-link import (`/api/catalog/ius/syllabus`, E-Campus URLs only); review sheet with version choice, editable components and confirmation for historical or incomplete syllabi.
+- University, enrollment year, program and track in onboarding and Settings → Academic.
+- **Academic Progress** page (`/progress`): GPA/CGPA, standing, honours, graduation progress, course comparison, GPA forecast, semester history and sources.
+- Course Grades tab: IUS record panel (enrollment status, official transcript grade, B&H equivalent, grade provenance), rounding rule per scheme, makeup assessments, projected semester GPA/CGPA and honours in the simulator.
+- Dashboard widget **Academic standing**; IUS scale preset.
+- Migration `20261129090000_university_integration.sql` and RLS tests.
+
 ## [0.2.0] — 2026-11-28 — Phase 2: Academic management
 
 ### Added
