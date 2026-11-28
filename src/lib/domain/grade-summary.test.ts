@@ -8,15 +8,15 @@ const us = SCALE_PRESETS.find((p) => p.id === "us_4")!;
 const sem: Semester = { id: "s", user_id: "u", academic_year_id: null, name: "W", start_date: "2026-10-01", end_date: "2027-01-31", target_gpa: null, notes: null, is_archived: false, created_at: ts, updated_at: ts };
 const course = (id: string, credits: number | null): Course => ({
   id, user_id: "u", semester_id: "s", name: id, code: null, description: null, credits, credit_unit: "ECTS", color: "sage", category: null, tags: [],
-  room: null, learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null, is_archived: false, position: 0, created_at: ts, updated_at: ts,
+  room: null, learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null, is_archived: false, position: 0, catalog_university: null, catalog_code: null, catalog_source_url: null, syllabus_version: null, section: null, enrollment_status: "in_progress", official_grade: null,  created_at: ts, updated_at: ts,
 });
 const scheme = (courseId: string, extra: Partial<GradingScheme> = {}): GradingScheme => ({
-  id: `g-${courseId}`, user_id: "u", course_id: courseId, mode: "weighted", pass_percent: us.pass_percent, scale: us.scale, pass_fail: false, counts_toward_gpa: true, manual_final_percent: null, created_at: ts, updated_at: ts, ...extra,
+  id: `g-${courseId}`, user_id: "u", course_id: courseId, mode: "weighted", pass_percent: us.pass_percent, scale: us.scale, pass_fail: false, counts_toward_gpa: true, manual_final_percent: null, university_id: null, rounding: "none", created_at: ts, updated_at: ts, ...extra,
 });
 const cat = (courseId: string): AssessmentCategory => ({ id: `c-${courseId}`, user_id: "u", course_id: courseId, name: "All", weight: 100, drop_lowest: 0, is_bonus: false, position: 0, created_at: ts, updated_at: ts });
 const item = (courseId: string, n: number, earned: number | null): Assessment => ({
   id: `a-${courseId}-${n}`, user_id: "u", course_id: courseId, category_id: `c-${courseId}`, name: "x", kind: "exam", max_points: 100, earned_points: earned,
-  status: earned == null ? "pending" : "graded", due_date: null, due_time: null, min_required_percent: null, location: null, notes: null, position: n, created_at: ts, updated_at: ts,
+  status: earned == null ? "pending" : "graded", due_date: null, due_time: null, min_required_percent: null, location: null, notes: null, position: n, replaces_assessment_id: null, created_at: ts, updated_at: ts,
 });
 
 describe("course summaries and GPA", () => {

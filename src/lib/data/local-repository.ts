@@ -32,6 +32,17 @@ import { buildDemoWorkspace } from "./demo-seed";
 export const LOCAL_STORAGE_KEYS = { empty: "academia:local:v1", demo: "academia:demo:v1" } as const;
 export const LOCAL_USER_ID = "00000000-0000-4000-8000-000000000001";
 
+const COURSE_COLUMN_DEFAULTS = {
+  catalog_university: null,
+  catalog_code: null,
+  catalog_source_url: null,
+  syllabus_version: null,
+  section: null,
+  enrollment_status: "in_progress" as const,
+  official_grade: null,
+};
+const PROFILE_COLUMN_DEFAULTS = { university_id: null, program_code: null, curriculum_ref: null, enrollment_year: null, degree_track: "standard" as const };
+
 interface LocalState extends WorkspaceSnapshot {
   is_demo: boolean;
 }
@@ -107,6 +118,11 @@ export class LocalRepository implements Repository {
       if (parsed?.version !== 1) return null;
       // Workspaces saved before a table existed simply get an empty list.
       for (const t of ENTITY_TABLES) if (!Array.isArray((parsed as unknown as Tables)[t])) (parsed as unknown as Tables)[t] = [];
+      // …and rows saved before a column existed get its default.
+      parsed.courses = parsed.courses.map((c) => ({ ...COURSE_COLUMN_DEFAULTS, ...c }));
+      if (parsed.profile) parsed.profile = { ...PROFILE_COLUMN_DEFAULTS, ...parsed.profile };
+      parsed.grading_schemes = (parsed.grading_schemes ?? []).map((g) => Object.assign({ university_id: null, rounding: "none" as const }, g));
+      parsed.assessments = (parsed.assessments ?? []).map((a) => Object.assign({ replaces_assessment_id: null }, a));
       return parsed;
     } catch {
       return null;

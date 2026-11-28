@@ -60,6 +60,26 @@ export const courseInputSchema = z.object({
   prerequisites: stringList,
   textbooks: stringList,
   target_grade: z.number().min(0).max(100).nullable().optional().transform((v) => v ?? null),
+  catalog_university: z.string().max(32).nullable().optional().transform((v) => v ?? null),
+  catalog_code: z.string().max(32).nullable().optional().transform((v) => v ?? null),
+  catalog_source_url: z
+    .string()
+    .max(500)
+    .regex(/^https:\/\//, "Must be an https link")
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  syllabus_version: z.string().max(120).nullable().optional().transform((v) => v ?? null),
+  section: trimmedOptional(40),
+  enrollment_status: z.enum(["in_progress", "completed", "withdrawn"]).default("in_progress"),
+  official_grade: z
+    .string()
+    .trim()
+    .max(8)
+    .transform((v) => (v === "" ? null : v.toUpperCase()))
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
 });
 export type CourseInput = z.input<typeof courseInputSchema>;
 export type CourseValues = z.output<typeof courseInputSchema>;
@@ -105,6 +125,11 @@ export const profileInputSchema = z.object({
   preferred_language: z.enum(["en", "bs", "tr"]).optional(),
   timezone: z.string().min(1).max(64).optional(),
   grading_system: z.enum(["percentage", "gpa_4", "ects", "letter", "points", "custom"]).optional(),
+  university_id: z.string().max(32).nullable().optional(),
+  program_code: z.string().max(64).nullable().optional(),
+  curriculum_ref: z.string().max(200).nullable().optional(),
+  enrollment_year: z.number().int().min(1990).max(2100).nullable().optional(),
+  degree_track: z.enum(["standard", "double_degree"]).optional(),
 });
 export type ProfileInput = z.input<typeof profileInputSchema>;
 export type ProfileValues = z.output<typeof profileInputSchema>;
@@ -125,6 +150,7 @@ export const scaleBandSchema = z.object({
   min_percent: z.number().min(0).max(100),
   label: z.string().trim().min(1).max(12),
   points: z.number().min(0).max(100).nullable(),
+  local: z.string().max(20).nullable().optional(),
 });
 
 export const gradingSchemeInputSchema = z.object({
@@ -135,6 +161,8 @@ export const gradingSchemeInputSchema = z.object({
   pass_fail: z.boolean().default(false),
   counts_toward_gpa: z.boolean().default(true),
   manual_final_percent: nullableNumber(0, 200),
+  university_id: z.string().max(32).nullable().optional().transform((v) => v ?? null),
+  rounding: z.enum(["none", "half_up_integer", "half_up_one_decimal"]).default("none"),
 });
 
 export const assessmentCategoryInputSchema = z.object({
@@ -160,6 +188,7 @@ export const assessmentInputSchema = z.object({
   location: optionalText(120),
   notes: optionalText(2000),
   position: z.number().int().default(0),
+  replaces_assessment_id: uuidish.nullable().optional().transform((v) => v ?? null),
 });
 
 export const gradeScenarioInputSchema = z.object({
@@ -303,6 +332,7 @@ export type EntityValues<K extends EntityName> = z.output<(typeof ENTITY_SCHEMAS
 /** Cross-field rules checked on the complete (merged) row. Return an error message or null. */
 export const ENTITY_RULES: Partial<Record<EntityName, (row: Record<string, unknown>) => string | null>> = {
   assessments: (r) => {
+    if (r.replaces_assessment_id != null && r.replaces_assessment_id === r.id) return "A makeup can't replace itself";
     if (r.status === "graded" && r.earned_points == null) return "Enter the points earned, or mark the assessment as pending";
     if (typeof r.earned_points === "number" && typeof r.max_points === "number" && r.earned_points > r.max_points * 2) return "Earned points look too high for the maximum";
     return null;

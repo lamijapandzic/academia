@@ -32,6 +32,13 @@ export interface Profile {
   timezone: string;
   grading_system: GradingSystem;
   onboarding_completed_at: string | null;
+  /** University adapter id (e.g. "ius"); null for the general mode. */
+  university_id: string | null;
+  program_code: string | null;
+  /** Curriculum document the student follows (catalog file id). */
+  curriculum_ref: string | null;
+  enrollment_year: number | null;
+  degree_track: "standard" | "double_degree";
   created_at: string;
   updated_at: string;
 }
@@ -126,6 +133,16 @@ export interface Course {
   target_grade: number | null;
   is_archived: boolean;
   position: number;
+  /** Link to a public university catalog entry (null for manually created courses). */
+  catalog_university: string | null;
+  catalog_code: string | null;
+  catalog_source_url: string | null;
+  /** Syllabus version the grading scheme was copied from. */
+  syllabus_version: string | null;
+  section: string | null;
+  enrollment_status: "in_progress" | "completed" | "withdrawn";
+  /** Grade recorded on the official transcript (letter or special grade). */
+  official_grade: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -207,6 +224,8 @@ export interface ScaleBandRow {
   min_percent: number;
   label: string;
   points: number | null;
+  /** Local / national equivalent, e.g. "6 (E)" for Bosnia and Herzegovina. */
+  local?: string | null;
 }
 
 export interface GradingScheme {
@@ -221,6 +240,9 @@ export interface GradingScheme {
   counts_toward_gpa: boolean;
   /** Final result entered directly (e.g. a past course without itemised grades). */
   manual_final_percent: number | null;
+  /** University adapter the scale came from, e.g. "ius". */
+  university_id: string | null;
+  rounding: "none" | "half_up_integer" | "half_up_one_decimal";
   created_at: string;
   updated_at: string;
 }
@@ -258,6 +280,8 @@ export interface Assessment {
   location: string | null;
   notes: string | null;
   position: number;
+  /** For makeup exams: the assessment whose result this one replaces. */
+  replaces_assessment_id: string | null;
   created_at: string;
   updated_at: string;
 }

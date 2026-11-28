@@ -57,6 +57,7 @@ export function buildDemoWorkspace(
     target_grade: null,
     is_archived: false,
     position: n - 1,
+    catalog_university: null, catalog_code: null, catalog_source_url: null, syllabus_version: null, section: null, enrollment_status: "in_progress", official_grade: null, 
     ...extra,
   });
 
@@ -142,6 +143,8 @@ export function buildDemoWorkspace(
     pass_fail: false,
     counts_toward_gpa: true,
     manual_final_percent: null,
+    university_id: null,
+    rounding: "none",
   }));
 
   const catRow = (n: number, course: Course, name: string, weight: number, extra: Partial<AssessmentCategory> = {}): AssessmentCategory => ({
@@ -176,7 +179,7 @@ export function buildDemoWorkspace(
     min_required_percent: null,
     location: null,
     notes: null,
-    position: n,
+    position: n, replaces_assessment_id: null,
     ...extra,
   });
   const assessments: Assessment[] = [
@@ -280,6 +283,11 @@ export function buildDemoWorkspace(
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       grading_system: "percentage",
       onboarding_completed_at: stamp,
+      university_id: null,
+      program_code: null,
+      curriculum_ref: null,
+      enrollment_year: null,
+      degree_track: "standard",
       created_at: stamp,
       updated_at: stamp,
     },

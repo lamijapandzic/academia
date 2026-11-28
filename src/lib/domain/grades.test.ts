@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bandFor,
+  checkWeights,
   computeCourseGrade,
   computeGpa,
   isPassing,
@@ -296,5 +297,63 @@ describe("impact ranking", () => {
     expect(ranked.map((r) => r.assessment_id)).toEqual(["f", "m", "h"]);
     expect(ranked[0]!.points_per_10).toBeCloseTo(5, 10);
     expect(ranked[2]!.reasons.join(" ")).toMatch(/Due in 3 days/);
+  });
+});
+
+
+describe("makeup exams", () => {
+  const cats = [cat("work", 60), cat("final", 40)];
+  const final = pending("final", "final");
+  const makeup = (earned: number | null): AssessmentLike => ({ ...pending("mk", "final"), name: "Makeup", earned_points: earned, status: earned == null ? "pending" : "graded", replaces_assessment_id: "final" });
+
+  it("replaces the final exam once graded and carries no weight of its own", () => {
+    const g = computeCourseGrade(W, cats, [graded("w", "work", 70), { ...final, status: "graded", earned_points: 20 }, makeup(80)]);
+    expect(g.final_percent).toBeCloseTo(0.6 * 70 + 0.4 * 80, 10);
+    expect(g.assessments.find((a) => a.id === "mk")).toMatchObject({ effective_weight: 0, makeup_for: "final" });
+    expect(g.assessments.find((a) => a.id === "final")?.replaced_by).toBe("mk");
+  });
+
+  it("is ignored until it is graded", () => {
+    const g = computeCourseGrade(W, cats, [graded("w", "work", 70), final, makeup(null)]);
+    expect(g.remaining_weight).toBe(40);
+    expect(g.total_weight).toBe(100);
+  });
+
+  it("can be simulated", () => {
+    const g = computeCourseGrade(W, cats, [graded("w", "work", 70), { ...final, status: "graded", earned_points: 10 }, makeup(null)], { mk: 90 });
+    expect(g.final_percent).toBeCloseTo(42 + 36, 10);
+  });
+});
+
+describe("multiple quizzes in one category", () => {
+  it("share the category weight instead of multiplying it", () => {
+    // Quizzes worth 20% in total, three quizzes: each is 6.67%, not 20%.
+    const g = computeCourseGrade(W, [cat("q", 20), cat("rest", 80)], [graded("q1", "q", 10, 10), graded("q2", "q", 5, 10), pending("q3", "q", 10), graded("r", "rest", 50)]);
+    expect(g.total_weight).toBe(100);
+    expect(g.assessments.find((a) => a.id === "q1")!.effective_weight).toBeCloseTo(20 / 3, 10);
+    expect(g.earned_points).toBeCloseTo((20 / 3) * 1 + (20 / 3) * 0.5 + 40, 10);
+  });
+
+  it("supports explicit zero distinct from pending", () => {
+    const zero = computeCourseGrade(W, [cat("q", 100)], [graded("q1", "q", 0, 10), pending("q2", "q", 10)]);
+    expect(zero.current_percent).toBe(0);
+    expect(zero.remaining_weight).toBeCloseTo(50, 10);
+    const none = computeCourseGrade(W, [cat("q", 100)], [pending("q1", "q", 10), pending("q2", "q", 10)]);
+    expect(none.current_percent).toBeNull();
+  });
+
+  it("handles decimal scores", () => {
+    const g = computeCourseGrade(W, [cat("e", 100)], [graded("x", "e", 37.75, 40)]);
+    expect(g.final_percent).toBeCloseTo(94.375, 10);
+  });
+});
+
+describe("checkWeights", () => {
+  it("accepts valid templates and rejects invalid ones", () => {
+    expect(checkWeights([{ name: "Midterm", weight: 40 }, { name: "Final", weight: 40 }, { name: "Quizzes", weight: 20, quantity: 3 }]).ok).toBe(true);
+    expect(checkWeights([{ name: "Midterm", weight: 40 }, { name: "Final", weight: 40 }]).problems[0]).toMatch(/80%/);
+    expect(checkWeights([{ name: "X", weight: -5 }, { name: "Y", weight: 105 }]).ok).toBe(false);
+    expect(checkWeights([{ name: "Q", weight: 100, quantity: 0 }]).ok).toBe(false);
+    expect(checkWeights([]).ok).toBe(false);
   });
 });

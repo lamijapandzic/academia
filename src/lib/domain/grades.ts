@@ -66,6 +66,8 @@ export interface AssessmentLike {
   status: AssessmentStatus;
   min_required_percent: number | null;
   due_date?: string | null;
+  /** A makeup exam: when graded, its result replaces this assessment's result. */
+  replaces_assessment_id?: string | null;
 }
 
 /** Hypothetical percentages keyed by assessment id (simulator). They never modify stored grades. */
@@ -85,6 +87,10 @@ export interface AssessmentResult {
   effective_weight: number;
   /** Weighted points earned toward the final grade. */
   earned: number;
+  /** Set on a makeup exam: the assessment whose result it replaces. */
+  makeup_for?: string | null;
+  /** Set on an assessment whose result was replaced by a graded makeup. */
+  replaced_by?: string | null;
 }
 
 export interface CategoryResult {
@@ -163,11 +169,28 @@ function resultPercent(a: AssessmentLike, overrides: Overrides): { percent: numb
 export function computeCourseGrade(
   scheme: Pick<SchemeLike, "mode">,
   categories: CategoryLike[],
-  assessments: AssessmentLike[],
+  allAssessments: AssessmentLike[],
   overrides: Overrides = {},
 ): CourseGrade {
   const warnings: GradeWarning[] = [];
   if (categories.length === 0) warnings.push("no_categories");
+
+  // Makeup exams carry no weight of their own: once graded, their percentage
+  // replaces the result of the assessment they make up for.
+  const makeups = allAssessments.filter((a) => a.replaces_assessment_id);
+  const replacedBy = new Map<string, AssessmentLike>();
+  for (const m of makeups) {
+    const p = resultPercent(m, overrides);
+    if (p.percent != null && m.replaces_assessment_id) replacedBy.set(m.replaces_assessment_id, m);
+  }
+  const assessments: AssessmentLike[] = allAssessments
+    .filter((a) => !a.replaces_assessment_id)
+    .map((a) => {
+      const m = replacedBy.get(a.id);
+      if (!m || a.status === "excused") return a;
+      const pct = resultPercent(m, overrides).percent!;
+      return { ...a, status: "graded", earned_points: (pct / 100) * a.max_points };
+    });
   if (assessments.length === 0) warnings.push("no_assessments");
 
   const results = new Map<string, AssessmentResult>();
@@ -316,7 +339,16 @@ export function computeCourseGrade(
     max_possible_percent: maxPossible,
     projected_percent: current == null ? null : pct(earned + bonus + (remaining * current) / 100),
     final_percent: remaining <= EPS && total > EPS ? minPossible : null,
-    assessments: assessments.map((a) => results.get(a.id)).filter((r): r is AssessmentResult => Boolean(r)),
+    assessments: allAssessments
+      .map((a): AssessmentResult | undefined => {
+        if (a.replaces_assessment_id) {
+          const p = resultPercent(a, overrides);
+          return { id: a.id, category_id: a.category_id, name: a.name, percent: p.percent, simulated: p.simulated, dropped: false, excused: a.status === "excused", bonus: false, effective_weight: 0, earned: 0, makeup_for: a.replaces_assessment_id };
+        }
+        const r = results.get(a.id);
+        return r ? { ...r, replaced_by: replacedBy.get(a.id)?.id ?? null } : undefined;
+      })
+      .filter((r): r is AssessmentResult => Boolean(r)),
     categories: categoryResults,
     minimums,
     warnings,
@@ -575,3 +607,27 @@ export const SCALE_PRESETS: { id: string; label: string; description: string; pa
     ],
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Template validation                                                 */
+/* ------------------------------------------------------------------ */
+
+export interface WeightCheck {
+  ok: boolean;
+  total: number;
+  problems: string[];
+}
+
+/** Validates assessment-category weights from a syllabus or template (they must total 100%). */
+export function checkWeights(components: { name: string; weight: number; quantity?: number }[]): WeightCheck {
+  const problems: string[] = [];
+  if (components.length === 0) problems.push("No assessment components were found.");
+  for (const c of components) {
+    if (!Number.isFinite(c.weight) || c.weight < 0) problems.push(`${c.name}: weight must be a positive number.`);
+    if (c.weight > 100) problems.push(`${c.name}: weight is above 100%.`);
+    if (c.quantity != null && (!Number.isInteger(c.quantity) || c.quantity < 1)) problems.push(`${c.name}: quantity must be a whole number of at least 1.`);
+  }
+  const total = Math.round(components.reduce((s, c) => s + (Number.isFinite(c.weight) ? c.weight : 0), 0) * 100) / 100;
+  if (components.length && Math.abs(total - 100) > 0.01) problems.push(`Weights add up to ${total}%, not 100%.`);
+  return { ok: problems.length === 0, total, problems };
+}

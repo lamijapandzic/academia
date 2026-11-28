@@ -80,13 +80,13 @@ describe("expandOccurrences", () => {
 
 const course: Course = {
   id: "c1", user_id: "u", semester_id: "s1", name: "Mechanics", code: null, description: null, credits: 6, credit_unit: "ECTS", color: "sage",
-  category: null, tags: [], room: "Hall 2", learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null, is_archived: false, position: 0, created_at: ts, updated_at: ts,
+  category: null, tags: [], room: "Hall 2", learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null, is_archived: false, position: 0, catalog_university: null, catalog_code: null, catalog_source_url: null, syllabus_version: null, section: null, enrollment_status: "in_progress", official_grade: null,  created_at: ts, updated_at: ts,
 };
 const semester: Semester = { id: "s1", user_id: "u", academic_year_id: null, name: "W", start_date: "2026-10-01", end_date: "2027-01-31", target_gpa: null, notes: null, is_archived: false, created_at: ts, updated_at: ts };
 const lecture: CourseSchedule = { id: "l1", user_id: "u", course_id: "c1", kind: "lecture", weekday: 1, start_time: "10:30", end_time: "12:00", location: null, created_at: ts, updated_at: ts };
 const exam: Assessment = {
   id: "a1", user_id: "u", course_id: "c1", category_id: "k", name: "Midterm", kind: "midterm", max_points: 100, earned_points: null, status: "pending",
-  due_date: "2026-11-30", due_time: "09:00", min_required_percent: null, location: "Hall 1", notes: null, position: 0, created_at: ts, updated_at: ts,
+  due_date: "2026-11-30", due_time: "09:00", min_required_percent: null, location: "Hall 1", notes: null, position: 0, replaces_assessment_id: null, created_at: ts, updated_at: ts,
 };
 const input: AgendaInput = { events: [ev()], schedules: [lecture], courses: [course], semesters: [semester], assessments: [exam], tasks: [], attendance: [] };
 

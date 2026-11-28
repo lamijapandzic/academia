@@ -19,6 +19,7 @@ export const RELATIONS: Relation[] = [
   { child: "assessment_categories", column: "course_id", parent: "courses", onDelete: "cascade" },
   { child: "assessments", column: "course_id", parent: "courses", onDelete: "cascade" },
   { child: "assessments", column: "category_id", parent: "assessment_categories", onDelete: "cascade" },
+  { child: "assessments", column: "replaces_assessment_id", parent: "assessments", onDelete: "set_null" },
   { child: "grade_scenarios", column: "course_id", parent: "courses", onDelete: "cascade" },
   { child: "tasks", column: "course_id", parent: "courses", onDelete: "set_null" },
   { child: "tasks", column: "assessment_id", parent: "assessments", onDelete: "set_null" },

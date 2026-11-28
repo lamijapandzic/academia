@@ -115,6 +115,14 @@ describe("relation map matches the SQL migrations", () => {
     }
   }
 
+  // Foreign keys added later with "alter table … add constraint … foreign key …".
+  for (const m of sql.matchAll(/alter table public\.(\w+)[\s\S]*?;/g)) {
+    for (const fk of m[0].matchAll(/foreign key \((\w+), user_id\)\s+references public\.(\w+) \(id, user_id\)\s+on delete (cascade|set null)/g)) {
+      if (m[1] === "user_preferences") continue; // handled explicitly by the repositories
+      fks.push({ child: m[1]!, column: fk[1]!, parent: fk[2]!, onDelete: fk[3] === "cascade" ? "cascade" : "set_null" });
+    }
+  }
+
   it("covers every foreign key with the same delete behaviour", () => {
     const key = (r: { child: string; column: string }) => `${r.child}.${r.column}`;
     expect(fks.length).toBeGreaterThan(15);

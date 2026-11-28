@@ -3,9 +3,9 @@ import { upcomingDeadlines, upcomingExams } from "./upcoming";
 import type { Assessment, Course, Task } from "./types";
 
 const ts = "2026-01-01T00:00:00.000Z";
-const course: Course = { id: "c", user_id: "u", semester_id: "s", name: "Physics", code: null, description: null, credits: 6, credit_unit: "ECTS", color: "sage", category: null, tags: [], room: null, learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null, is_archived: false, position: 0, created_at: ts, updated_at: ts };
+const course: Course = { id: "c", user_id: "u", semester_id: "s", name: "Physics", code: null, description: null, credits: 6, credit_unit: "ECTS", color: "sage", category: null, tags: [], room: null, learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null, is_archived: false, position: 0, catalog_university: null, catalog_code: null, catalog_source_url: null, syllabus_version: null, section: null, enrollment_status: "in_progress", official_grade: null,  created_at: ts, updated_at: ts };
 const a = (id: string, kind: Assessment["kind"], due: string | null, extra: Partial<Assessment> = {}): Assessment => ({
-  id, user_id: "u", course_id: "c", category_id: "k", name: id, kind, max_points: 100, earned_points: null, status: "pending", due_date: due, due_time: null, min_required_percent: null, location: null, notes: null, position: 0, created_at: ts, updated_at: ts, ...extra,
+  id, user_id: "u", course_id: "c", category_id: "k", name: id, kind, max_points: 100, earned_points: null, status: "pending", due_date: due, due_time: null, min_required_percent: null, location: null, notes: null, position: 0, replaces_assessment_id: null, created_at: ts, updated_at: ts, ...extra,
 });
 const t = (id: string, due: string | null, extra: Partial<Task> = {}): Task => ({
   id, user_id: "u", course_id: "c", assessment_id: null, title: id, description: null, status: "not_started", priority: "medium", due_date: due, due_time: null, estimated_minutes: null, actual_minutes: null, tags: [], progress: null, submission_url: null, recurrence: "none", completed_at: null, position: 0, created_at: ts, updated_at: ts, ...extra,

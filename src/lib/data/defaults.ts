@@ -73,6 +73,11 @@ export function defaultProfile(userId: string, now: string, timezone: string): P
     timezone,
     grading_system: "percentage",
     onboarding_completed_at: null,
+    university_id: null,
+    program_code: null,
+    curriculum_ref: null,
+    enrollment_year: null,
+    degree_track: "standard",
     created_at: now,
     updated_at: now,
   };
