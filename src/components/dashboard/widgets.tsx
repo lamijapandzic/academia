@@ -11,8 +11,14 @@ import { CourseDot } from "@/components/academic/course-dot";
 import { useShell } from "@/components/shell/shell-context";
 import { classesOn, creditSummary, nextClass, semesterProgress, weeklyLoad } from "@/lib/domain/academic";
 import { formatDuration, WEEKDAYS, weekdayName } from "@/lib/domain/time";
-import { formatCredits, formatDate, formatDateRange, SESSION_KIND_LABEL } from "@/lib/format";
-import { useInstructors, useUpdatePreferences } from "@/lib/data/hooks";
+import { ASSESSMENT_KIND_LABEL, formatCredits, formatDate, formatDateRange, formatNumber, formatPercent, SESSION_KIND_LABEL } from "@/lib/format";
+import { useEntities, useInstructors, useUpdatePreferences } from "@/lib/data/hooks";
+import { upcomingDeadlines, upcomingExams } from "@/lib/domain/upcoming";
+import { computeCourseGrade, requiredForTarget } from "@/lib/domain/grades";
+import { useGradeBook } from "@/lib/workspace/use-grade-book";
+import { useAttendanceData } from "@/components/attendance/attendance";
+import { useTaskActions } from "@/components/tasks/use-task-actions";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { useWorkspace } from "@/lib/workspace/use-workspace";
 import type { WidgetId } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
@@ -20,7 +26,7 @@ import { cn } from "@/lib/utils";
 export type Workspace = ReturnType<typeof useWorkspace>;
 
 export const WIDGET_META: Record<WidgetId, { title: string; description: string }> = {
-  today_focus: { title: "Today's focus", description: "A summary of today built from your timetable and semester." },
+  today_focus: { title: "Today's focus", description: "A summary of today built from your timetable, deadlines, exams and grades." },
   getting_started: { title: "Getting started", description: "Set up your workspace step by step." },
   timetable_today: { title: "Today's timetable", description: "Classes scheduled for today." },
   next_class: { title: "Next class", description: "Your next session, its location and countdown." },
@@ -28,6 +34,9 @@ export const WIDGET_META: Record<WidgetId, { title: string; description: string 
   courses: { title: "Courses", description: "Courses in the current semester." },
   weekly_load: { title: "Weekly class load", description: "Scheduled class hours per weekday." },
   credit_summary: { title: "Credit load", description: "Credits across this semester's courses." },
+  upcoming_deadlines: { title: "Deadlines", description: "Overdue and upcoming tasks and assignments." },
+  upcoming_exams: { title: "Upcoming exams", description: "Exams with countdowns and the score you need." },
+  grades_overview: { title: "Grades", description: "Current results and semester GPA." },
 };
 
 export function WidgetFrame({
@@ -73,6 +82,12 @@ function NoSemester() {
 
 export function TodayFocusWidget({ ws }: { ws: Workspace }) {
   const sem = ws.currentSemester;
+  const tasksQ = useEntities("tasks");
+  const assessmentsQ = useEntities("assessments");
+  const book = useGradeBook();
+  const attendance = useAttendanceData();
+  const exams = upcomingExams(assessmentsQ.data ?? [], ws.courses, ws.clock.date, sem?.id ?? null, 14);
+  const deadlines = upcomingDeadlines(tasksQ.data ?? [], assessmentsQ.data ?? [], ws.courses, ws.clock.date, ws.clock.minutes, sem?.id ?? null, 1);
   const today = sem ? classesOn(ws.clock.date, ws.clock.weekday, ws.semesterSchedules, ws.semesterCourses, sem) : [];
   const remaining = today.filter((c) => c.endMinutes > ws.clock.minutes);
   const progress = sem ? semesterProgress(sem, ws.clock.date) : null;
@@ -109,13 +124,45 @@ export function TodayFocusWidget({ ws }: { ws: Workspace }) {
           </React.Fragment>,
         );
       }
+      const exam = exams[0];
+      if (exam) {
+        const req = exam.course.target_grade != null ? requiredForTarget(book.summaryFor(exam.course.id)?.grade ?? computeCourseGrade({ mode: "weighted" }, [], []), exam.course.target_grade) : null;
+        sentences.push(
+          <React.Fragment key="exam">
+            Your <span className="font-medium text-foreground">{exam.course.name}</span> {exam.assessment.name.toLowerCase().includes(ASSESSMENT_KIND_LABEL[exam.assessment.kind].toLowerCase()) ? exam.assessment.name : `${exam.assessment.name} (${ASSESSMENT_KIND_LABEL[exam.assessment.kind].toLowerCase()})`} is{" "}
+            {exam.days === 0 ? "today" : exam.days === 1 ? "tomorrow" : `in ${exam.days} days`}
+            {req?.status === "achievable" ? (
+              <>
+                {" "}— averaging <span className="font-mono text-foreground tabular">{formatPercent(req.required_percent)}</span> on the remaining work would reach your {exam.course.target_grade}% target
+              </>
+            ) : null}
+            .
+          </React.Fragment>,
+        );
+      }
+      const overdue = deadlines.filter((d) => d.overdue);
+      const soon = deadlines.filter((d) => !d.overdue);
+      if (soon.length) {
+        const d0 = soon[0]!;
+        sentences.push(
+          <React.Fragment key="due">
+            <span className="font-medium text-foreground">{d0.title}</span>
+            {d0.course ? ` for ${d0.course.name}` : ""} is due {d0.days === 0 ? "today" : "tomorrow"}
+            {d0.due_time ? ` at ${d0.due_time}` : ""}
+            {soon.length > 1 ? `, along with ${soon.length - 1} more` : ""}.
+          </React.Fragment>,
+        );
+      }
+      if (overdue.length) sentences.push(`${overdue.length} task${overdue.length === 1 ? " is" : "s are"} overdue.`);
+      const atLimit = attendance.data.filter((d) => d.stats.status === "warning" || d.stats.status === "exceeded");
+      if (atLimit.length) sentences.push(`Attendance in ${atLimit.map((d) => d.course.name).join(" and ")} is close to the limit.`);
       sentences.push(`Week ${progress.week} of ${progress.totalWeeks} — ${Math.round(progress.percent)}% of the semester is behind you.`);
     }
     if (ws.semesterCourses.length === 0) sentences.push("Add your courses to see your timetable here.");
   }
 
   return (
-    <WidgetFrame title="Today's focus" action={<span className="text-[11px] text-subtle-foreground">From your timetable</span>}>
+    <WidgetFrame title="Today's focus" action={<span className="text-[11px] text-subtle-foreground">Built from your own data</span>}>
       <p className="max-w-3xl text-[14.5px] leading-relaxed text-muted-foreground compact:text-[13.5px]">
         {sentences.map((s, i) => (
           <React.Fragment key={i}>
@@ -468,6 +515,125 @@ export function CreditSummaryWidget({ ws }: { ws: Workspace }) {
         </p>
         <p className="text-[11.5px] text-subtle-foreground">For reference, a full-time ECTS semester is typically 30 credits.</p>
       </div>
+    </WidgetFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+export function UpcomingDeadlinesWidget({ ws }: { ws: Workspace }) {
+  const tasks = useEntities("tasks");
+  const assessments = useEntities("assessments");
+  const actions = useTaskActions();
+  const list = upcomingDeadlines(tasks.data ?? [], assessments.data ?? [], ws.courses, ws.clock.date, ws.clock.minutes, ws.currentSemester?.id ?? null, 14).slice(0, 6);
+  return (
+    <WidgetFrame title="Deadlines" action={<Link href="/tasks" className="text-[11px] text-subtle-foreground hover:text-foreground">All tasks</Link>}>
+      {list.length === 0 ? (
+        <EmptyState compact icon={Check} title="Nothing due in the next two weeks" description="Tasks and assignments with due dates show up here." />
+      ) : (
+        <ul className="grid gap-0.5">
+          {list.map((d) => (
+            <li key={`${d.source}:${d.id}`} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2">
+              {d.task ? (
+                <Checkbox className="size-4 rounded-full" checked={false} onCheckedChange={() => void actions.toggleDone(d.task!)} aria-label={`Mark "${d.title}" as done`} />
+              ) : (
+                <Circle className="size-4 text-border-strong" aria-hidden />
+              )}
+              <Link href={d.task ? `/tasks?task=${d.id}` : `/courses/${d.course?.id}?tab=grades`} className="min-w-0 flex-1">
+                <p className="truncate text-[13px]">{d.title}</p>
+                {d.course ? (
+                  <p className="flex items-center gap-1.5 truncate text-[11.5px] text-muted-foreground">
+                    <CourseDot color={d.course.color} /> {d.course.name}
+                  </p>
+                ) : null}
+              </Link>
+              <span className={cn("shrink-0 text-[11.5px] tabular", d.overdue ? "font-medium text-danger" : d.days <= 1 ? "text-warning" : "text-muted-foreground")}>
+                {d.overdue ? "Overdue" : d.days === 0 ? `Today${d.due_time ? ` ${d.due_time}` : ""}` : d.days === 1 ? "Tomorrow" : `${d.days} days`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </WidgetFrame>
+  );
+}
+
+export function UpcomingExamsWidget({ ws }: { ws: Workspace }) {
+  const assessments = useEntities("assessments");
+  const book = useGradeBook();
+  const exams = upcomingExams(assessments.data ?? [], ws.courses, ws.clock.date, ws.currentSemester?.id ?? null).slice(0, 4);
+  return (
+    <WidgetFrame title="Upcoming exams">
+      {exams.length === 0 ? (
+        <EmptyState compact icon={CalendarClock} title="No exams scheduled" description="Add exams with dates in a course's Grades tab." />
+      ) : (
+        <ul className="grid gap-3">
+          {exams.map((e) => {
+            const summary = book.summaryFor(e.course.id);
+            const target = e.course.target_grade;
+            const req = summary && target != null ? requiredForTarget(summary.grade, target) : null;
+            return (
+              <li key={e.assessment.id}>
+                <Link href={`/courses/${e.course.id}?tab=grades`} className="flex items-start gap-3 rounded-md">
+                  <div className="flex w-12 shrink-0 flex-col items-center rounded-md border border-border py-1">
+                    <span className="font-mono text-[17px] leading-tight font-medium tabular">{e.days}</span>
+                    <span className="text-[10px] text-muted-foreground">{e.days === 1 ? "day" : "days"}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-medium">{e.assessment.name}</p>
+                    <p className="flex items-center gap-1.5 truncate text-[11.5px] text-muted-foreground">
+                      <CourseDot color={e.course.color} /> {e.course.name} · {formatDate(e.assessment.due_date!, { weekday: "short", day: "numeric", month: "short" })}
+                      {e.assessment.due_time ? ` ${e.assessment.due_time}` : ""}
+                    </p>
+                    {req?.status === "achievable" ? (
+                      <p className="text-[11.5px] text-muted-foreground">
+                        Need <span className="font-mono text-foreground tabular">{formatPercent(req.required_percent)}</span> average on remaining work for {target}%
+                      </p>
+                    ) : req?.status === "unreachable" ? (
+                      <p className="text-[11.5px] text-warning">{target}% is no longer reachable</p>
+                    ) : null}
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </WidgetFrame>
+  );
+}
+
+export function GradesOverviewWidget({ ws }: { ws: Workspace }) {
+  const book = useGradeBook();
+  const sem = ws.currentSemester;
+  const rows = book.summaries.filter((s) => s.course.semester_id === sem?.id && !s.course.is_archived && s.scheme);
+  const gpa = sem ? book.bySemester.find((x) => x.semester.id === sem.id) : null;
+  return (
+    <WidgetFrame title="Grades" action={<Link href="/grades" className="text-[11px] text-subtle-foreground hover:text-foreground">All grades</Link>}>
+      {rows.length === 0 ? (
+        <EmptyState compact icon={GraduationCap} title="No grading set up yet" description="Open a course's Grades tab to add its assessments." />
+      ) : (
+        <div className="grid gap-3">
+          {gpa?.gpa.gpa != null ? (
+            <p className="text-[12px] text-muted-foreground">
+              Semester GPA <span className="font-mono text-[15px] font-medium text-foreground tabular">{formatNumber(gpa.gpa.gpa)}</span>
+              {gpa.provisional ? " · provisional" : ""}
+            </p>
+          ) : null}
+          <ul className="grid gap-1.5">
+            {rows.map((r) => (
+              <li key={r.course.id}>
+                <Link href={`/courses/${r.course.id}?tab=grades`} className="flex items-center gap-2.5 text-[13px] hover:underline">
+                  <CourseDot color={r.course.color} />
+                  <span className="min-w-0 flex-1 truncate">{r.course.name}</span>
+                  <span className={cn("font-mono tabular", r.passing === false && "text-danger")}>{formatPercent(r.display_percent)}</span>
+                  <span className="w-7 text-right text-[12px] text-muted-foreground">{r.band?.label ?? ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </WidgetFrame>
   );
 }

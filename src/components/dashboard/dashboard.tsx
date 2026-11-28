@@ -32,6 +32,9 @@ import {
   TimetableTodayWidget,
   TodayFocusWidget,
   WeeklyLoadWidget,
+  UpcomingDeadlinesWidget,
+  UpcomingExamsWidget,
+  GradesOverviewWidget,
   WIDGET_META,
   type Workspace,
 } from "./widgets";
@@ -54,6 +57,12 @@ function renderWidget(id: WidgetId, ws: Workspace, hide: () => void) {
       return <WeeklyLoadWidget ws={ws} />;
     case "credit_summary":
       return <CreditSummaryWidget ws={ws} />;
+    case "upcoming_deadlines":
+      return <UpcomingDeadlinesWidget ws={ws} />;
+    case "upcoming_exams":
+      return <UpcomingExamsWidget ws={ws} />;
+    case "grades_overview":
+      return <GradesOverviewWidget ws={ws} />;
   }
 }
 

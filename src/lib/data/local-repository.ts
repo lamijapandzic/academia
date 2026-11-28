@@ -15,10 +15,17 @@ import {
   profileInputSchema,
   scheduleInputSchema,
   semesterInputSchema,
+  ENTITY_SCHEMAS,
+  validateEntity,
+  type EntityInput,
+  type EntityName,
 } from "@/lib/domain/schemas";
 import { browserTimeZone } from "@/lib/domain/time";
 import { defaultPreferences, defaultProfile, normalizeDashboardLayout } from "./defaults";
-import { RepositoryError, type PreferencesPatch, type ProfilePatch, type Repository, type SessionUser } from "./repository";
+import { RepositoryError, type EntityTypes, type PreferencesPatch, type ProfilePatch, type Repository, type SessionUser } from "./repository";
+import { deleteWithRelations, parentsOf, UNIQUE_KEYS, type Tables } from "./relations";
+
+const ENTITY_TABLES = Object.keys(ENTITY_SCHEMAS) as EntityName[];
 import { buildDemoWorkspace } from "./demo-seed";
 
 /** Separate keys so opening the demo can never overwrite a real local workspace. */
@@ -87,6 +94,7 @@ export class LocalRepository implements Repository {
       courses: [],
       instructors: [],
       course_schedules: [],
+      ...(Object.fromEntries(ENTITY_TABLES.map((t) => [t, []])) as Partial<WorkspaceSnapshot>),
     };
     return seed === "demo" ? { ...base, ...buildDemoWorkspace(LOCAL_USER_ID, this.now()) } : base;
   }
@@ -96,7 +104,10 @@ export class LocalRepository implements Repository {
       const raw = this.storage.getItem(this.key);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as LocalState;
-      return parsed?.version === 1 ? parsed : null;
+      if (parsed?.version !== 1) return null;
+      // Workspaces saved before a table existed simply get an empty list.
+      for (const t of ENTITY_TABLES) if (!Array.isArray((parsed as unknown as Tables)[t])) (parsed as unknown as Tables)[t] = [];
+      return parsed;
     } catch {
       return null;
     }
@@ -184,10 +195,7 @@ export class LocalRepository implements Repository {
   }
 
   async deleteAcademicYear(id: string): Promise<void> {
-    this.mutate((s) => {
-      s.academic_years = s.academic_years.filter((y) => y.id !== id);
-      for (const sem of s.semesters) if (sem.academic_year_id === id) sem.academic_year_id = null;
-    });
+    this.mutate((s) => deleteWithRelations(s as unknown as Tables, "academic_years", new Set([id])));
   }
 
   async listSemesters(): Promise<Semester[]> {
@@ -217,10 +225,7 @@ export class LocalRepository implements Repository {
   async deleteSemester(id: string): Promise<void> {
     this.mutate((s) => {
       const courseIds = new Set(s.courses.filter((c) => c.semester_id === id).map((c) => c.id));
-      s.semesters = s.semesters.filter((x) => x.id !== id);
-      s.courses = s.courses.filter((c) => !courseIds.has(c.id));
-      s.instructors = s.instructors.filter((i) => !courseIds.has(i.course_id));
-      s.course_schedules = s.course_schedules.filter((c) => !courseIds.has(c.course_id));
+      deleteWithRelations(s as unknown as Tables, "semesters", new Set([id]));
       if (s.preferences?.current_semester_id === id) s.preferences.current_semester_id = null;
       if (s.preferences) s.preferences.pinned_course_ids = s.preferences.pinned_course_ids.filter((c) => !courseIds.has(c));
     });
@@ -258,9 +263,7 @@ export class LocalRepository implements Repository {
 
   async deleteCourse(id: string): Promise<void> {
     this.mutate((s) => {
-      s.courses = s.courses.filter((c) => c.id !== id);
-      s.instructors = s.instructors.filter((i) => i.course_id !== id);
-      s.course_schedules = s.course_schedules.filter((c) => c.course_id !== id);
+      deleteWithRelations(s as unknown as Tables, "courses", new Set([id]));
       if (s.preferences) s.preferences.pinned_course_ids = s.preferences.pinned_course_ids.filter((c) => c !== id);
     });
   }
@@ -323,8 +326,80 @@ export class LocalRepository implements Repository {
 
   async deleteSchedule(id: string): Promise<void> {
     this.mutate((s) => {
-      s.course_schedules = s.course_schedules.filter((c) => c.id !== id);
+      deleteWithRelations(s as unknown as Tables, "course_schedules", new Set([id]));
     });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Generic entities                                                  */
+  /* ---------------------------------------------------------------- */
+
+  private table<K extends EntityName>(name: K): EntityTypes[K][] {
+    const t = this.state as unknown as Record<string, EntityTypes[K][]>;
+    if (!Array.isArray(t[name])) t[name] = [];
+    return t[name]!;
+  }
+
+  /** Mirrors foreign-key existence and unique constraints from SQL. */
+  private checkIntegrity(name: EntityName, row: Record<string, unknown>, selfId?: string) {
+    const tables = this.state as unknown as Tables;
+    for (const rel of parentsOf(name)) {
+      const ref = row[rel.column];
+      if (ref == null) continue;
+      if (!(tables[rel.parent] ?? []).some((p) => p.id === ref)) throw new RepositoryError("A linked item no longer exists", "validation");
+    }
+    for (const cols of UNIQUE_KEYS[name] ?? []) {
+      if (cols.some((c) => row[c] == null)) continue;
+      const clash = (tables[name] ?? []).some((r) => r.id !== selfId && cols.every((c) => r[c] === row[c]));
+      if (clash) throw new RepositoryError("This item already exists", "conflict");
+    }
+  }
+
+  async list<K extends EntityName>(name: K): Promise<EntityTypes[K][]> {
+    return structuredClone(this.table(name));
+  }
+
+  async create<K extends EntityName>(name: K, input: EntityInput<K>): Promise<EntityTypes[K]> {
+    const [row] = await this.createMany(name, [input]);
+    return row!;
+  }
+
+  async createMany<K extends EntityName>(name: K, inputs: EntityInput<K>[]): Promise<EntityTypes[K][]> {
+    const now = this.stamp();
+    const rows = inputs.map((input) => ({ id: uuid(), user_id: LOCAL_USER_ID, ...validateEntity(name, input), created_at: now, updated_at: now }) as unknown as EntityTypes[K]);
+    const pending: Record<string, unknown>[] = [];
+    for (const r of rows) {
+      const rec = r as unknown as Record<string, unknown>;
+      this.checkIntegrity(name, rec);
+      for (const cols of UNIQUE_KEYS[name] ?? []) {
+        if (cols.every((c) => rec[c] != null) && pending.some((p) => cols.every((c) => p[c] === rec[c]))) throw new RepositoryError("Duplicate items in this batch", "conflict");
+      }
+      pending.push(rec);
+    }
+    return this.mutate(() => {
+      this.table(name).push(...rows);
+      return rows;
+    });
+  }
+
+  async update<K extends EntityName>(name: K, id: string, patch: Partial<EntityInput<K>>): Promise<EntityTypes[K]> {
+    return this.mutate(() => {
+      const list = this.table(name) as unknown as ({ id: string } & Record<string, unknown>)[];
+      const row = this.find(list, id, "Item");
+      const { id: _id, user_id: _u, created_at: _c, updated_at: _up, ...current } = row;
+      void _id;
+      void _u;
+      void _c;
+      void _up;
+      const merged = validateEntity(name, { ...current, ...stripUndefined(patch as object) }) as Record<string, unknown>;
+      this.checkIntegrity(name, merged, id);
+      Object.assign(row, merged, { updated_at: this.stamp() });
+      return row as unknown as EntityTypes[K];
+    });
+  }
+
+  async remove(name: EntityName, id: string): Promise<void> {
+    this.mutate((s) => deleteWithRelations(s as unknown as Tables, name, new Set([id])));
   }
 
   async exportSnapshot(): Promise<WorkspaceSnapshot> {

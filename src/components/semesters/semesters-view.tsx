@@ -114,7 +114,7 @@ export function SemesterRow({ semester }: { semester: Semester }) {
     success: (s) => (s.is_archived ? `${s.name} archived` : `${s.name} restored`),
   });
   const remove = useRepoMutation((repo) => repo.deleteSemester(semester.id), {
-    invalidate: [qk.semesters, qk.courses, qk.schedules, qk.instructors, qk.preferences],
+    invalidate: [qk.semesters, qk.courses, qk.schedules, qk.instructors, qk.preferences, ["entity"]],
     success: "Semester deleted",
   });
 

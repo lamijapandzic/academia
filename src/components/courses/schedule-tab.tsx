@@ -23,7 +23,7 @@ export function ScheduleTab({ course }: { course: Course }) {
   const courses = useCourses();
   const [dialog, setDialog] = React.useState<{ open: boolean; session?: CourseSchedule | null }>({ open: false });
   const [toDelete, setToDelete] = React.useState<CourseSchedule | null>(null);
-  const remove = useRepoMutation((repo, id: string) => repo.deleteSchedule(id), { invalidate: [qk.schedules], success: "Session removed" });
+  const remove = useRepoMutation((repo, id: string) => repo.deleteSchedule(id), { invalidate: [qk.schedules, ["entity"]], success: "Session removed" });
 
   const mine = (schedules.data ?? []).filter((s) => s.course_id === course.id).sort((a, b) => a.weekday - b.weekday || a.start_time.localeCompare(b.start_time));
 

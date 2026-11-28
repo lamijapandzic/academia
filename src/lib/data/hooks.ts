@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useRepository } from "./provider";
-import type { PreferencesPatch, ProfilePatch, Repository } from "./repository";
+import type { EntityInput, EntityName, EntityTypes, PreferencesPatch, ProfilePatch, Repository } from "./repository";
 import type { UserPreferences } from "@/lib/domain/types";
 
 export const qk = {
@@ -107,4 +107,72 @@ export function useUpdateProfile(success?: string) {
     invalidate: [qk.profile],
     success,
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Generic entities (Phase 2+)                                         */
+/* ------------------------------------------------------------------ */
+
+
+export const entityKey = (name: EntityName) => ["entity", name] as const;
+
+export function useEntities<K extends EntityName>(name: K) {
+  const repo = useRepository();
+  return useQuery({ queryKey: entityKey(name), queryFn: () => repo.list(name) });
+}
+
+/**
+ * Create / update / remove for one entity table. Updates are optimistic.
+ * Removals invalidate every entity table, because deletes can cascade.
+ */
+export function useEntityMutations<K extends EntityName>(name: K, messages: { created?: string; updated?: string; removed?: string } = {}) {
+  const repo = useRepository();
+  const qc = useQueryClient();
+  const key = entityKey(name);
+
+  const create = useMutation({
+    mutationFn: (input: EntityInput<K>) => repo.create(name, input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: key });
+      if (messages.created) toast.success(messages.created);
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  const createMany = useMutation({
+    mutationFn: (inputs: EntityInput<K>[]) => repo.createMany(name, inputs),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: key });
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<EntityInput<K>> }) => repo.update(name, id, patch),
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<EntityTypes[K][]>(key);
+      if (previous) qc.setQueryData<EntityTypes[K][]>(key, previous.map((r) => ((r as { id: string }).id === id ? ({ ...r, ...patch } as EntityTypes[K]) : r)));
+      return { previous };
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      toast.error(errorMessage(err));
+    },
+    onSuccess: () => {
+      if (messages.updated) toast.success(messages.updated);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => repo.remove(name, id),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["entity"] });
+      if (messages.removed) toast.success(messages.removed);
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  return { create, createMany, update, remove };
 }

@@ -1,3 +1,4 @@
+import { parseScore, formatPercent } from "@/lib/format";
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, formatDuration, isoWeekday, minutesToTime, timeToMinutes, wallClock } from "./time";
 
@@ -52,5 +53,25 @@ describe("formatDuration", () => {
     [-5, "0m"],
   ])("%i minutes → %s", (m, expected) => {
     expect(formatDuration(m)).toBe(expected);
+  });
+});
+
+describe("score entry", () => {
+  it("accepts points, fractions and percentages", () => {
+    expect(parseScore("17", 20)).toEqual({ earned: 17 });
+    expect(parseScore("17/20", 50)).toEqual({ earned: 17, max: 20 });
+    expect(parseScore("85%", 20)).toEqual({ earned: 17 });
+    expect(parseScore("8,5", 10)).toEqual({ earned: 8.5 });
+    expect(parseScore("abc", 10)).toBeNull();
+    expect(parseScore("3/0", 10)).toBeNull();
+  });
+  it("formats percentages", () => {
+    expect(formatPercent(79.375)).toBe("79.4%");
+    expect(formatPercent(80)).toBe("80%");
+    expect(formatPercent(null)).toBe("—");
+    // 38.25 / 60 is exactly 63.75, but floating point computes 63.74999…
+    expect(formatPercent(((19.25 + 8.2 + 10.8) / 60) * 100)).toBe("63.8%");
+    expect(formatPercent(79.375, 2)).toBe("79.38%");
+    expect(formatPercent(-0.04)).toBe("0%");
   });
 });

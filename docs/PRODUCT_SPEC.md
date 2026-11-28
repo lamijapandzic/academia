@@ -48,6 +48,14 @@ Detailed requirements per module follow the original brief and are tracked phase
 - Semesters and academic years; courses with schedules and instructors; archive.
 - Local and demo modes for use without an account.
 
+## Phase 2 scope (implemented)
+
+- Grade Intelligence and the What-if Simulator (see the roadmap for the full list), with all arithmetic deterministic and unit-tested.
+- Calendar with five views, derived academic items, recurrence, conflicts and ICS import/export.
+- Tasks with quick capture, views, Kanban, subtasks, templates, dependencies and recurrence.
+- Attendance with course-specific policies; goals measured from real data.
+- Dashboard and Today's focus grounded in grades, exams, deadlines and attendance — still without AI.
+
 ## Non-goals (for now)
 
 - Scraping university systems or bypassing authentication.

@@ -4,9 +4,12 @@ export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetConfig[] = [
   { id: "today_focus", visible: true, size: "wide" },
   { id: "getting_started", visible: true, size: "wide" },
   { id: "timetable_today", visible: true, size: "normal" },
+  { id: "upcoming_deadlines", visible: true, size: "normal" },
   { id: "next_class", visible: true, size: "normal" },
+  { id: "upcoming_exams", visible: true, size: "normal" },
   { id: "semester_progress", visible: true, size: "normal" },
   { id: "courses", visible: true, size: "wide" },
+  { id: "grades_overview", visible: true, size: "normal" },
   { id: "weekly_load", visible: true, size: "normal" },
   { id: "credit_summary", visible: true, size: "normal" },
 ];
@@ -23,7 +26,15 @@ export function normalizeDashboardLayout(stored: DashboardWidgetConfig[] | null 
     seen.add(w.id);
     result.push({ id: w.id, visible: Boolean(w.visible), size: w.size === "wide" ? "wide" : "normal" });
   }
-  for (const w of DEFAULT_DASHBOARD_LAYOUT) if (!seen.has(w.id)) result.push({ ...w });
+  for (const [i, w] of DEFAULT_DASHBOARD_LAYOUT.entries()) {
+    if (seen.has(w.id)) continue;
+    // Place a new widget after its predecessor in the default order, if present.
+    const before = DEFAULT_DASHBOARD_LAYOUT[i - 1]?.id;
+    const at = before ? result.findIndex((r) => r.id === before) : -1;
+    if (at >= 0) result.splice(at + 1, 0, { ...w });
+    else result.push({ ...w });
+    seen.add(w.id);
+  }
   return result;
 }
 

@@ -28,10 +28,11 @@
   --primary-soft: color-mix(in oklab, var(--primary) 10%, transparent);
   --secondary-accent: #8795b5;
 
-  --success: #3f7a5a;
-  --warning: #a46a1f;
-  --danger: #b5463d;
-  --info: #4f6f9a;
+  /* Dark enough for 4.5:1 text on their own 12% tints (badges) on every surface. */
+  --success: #356b4e;
+  --warning: #7d5014;
+  --danger: #a23d35;
+  --info: #44628a;
 
   --ring: color-mix(in oklab, var(--primary) 55%, transparent);
   --shadow-color: 220 15% 20%;

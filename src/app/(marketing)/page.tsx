@@ -60,7 +60,7 @@ function Hero() {
     <Section className="pt-16 pb-20 sm:pt-24">
       <div className="mx-auto grid max-w-3xl justify-items-center gap-6 text-center">
         <Badge variant="outline" className="h-6 gap-1.5 rounded-full px-2.5 text-[11.5px]">
-          <span className="size-1.5 rounded-full bg-primary" /> Early access · Foundation release
+          <span className="size-1.5 rounded-full bg-primary" /> Early access · Academic management release
         </Badge>
         <h1 className="text-[40px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance sm:text-[56px]">
           Your entire academic life.{" "}
@@ -163,7 +163,7 @@ function AcademicManagement() {
             <div className="flex items-center gap-2 text-[13px] font-medium">
               <Target className="size-4 text-muted-foreground" /> Grade Intelligence
             </div>
-            <Availability available={false} />
+            <Availability available />
           </div>
           <p className="text-[13.5px] text-muted-foreground">
             Midterm 55% (35%), quizzes 82% (10%), assignments 72% (15%). Final exam worth 40% still to come. Target: 70% overall.
@@ -198,7 +198,7 @@ function AcademicManagement() {
           <FeatureRow icon={GraduationCap} title="Semesters and courses" available text="Credits, instructors, office hours, rooms, objectives and textbooks — each course gets its own workspace." />
           <FeatureRow icon={CalendarRange} title="Timetable" available text="Weekly lectures, tutorials and labs, with your next class and the time until it begins." />
           <FeatureRow icon={Command} title="Command palette" available text="Navigate, search and create from anywhere with ⌘K." />
-          <FeatureRow icon={CalendarRange} title="Calendar, tasks and attendance" text="Exams, deadlines, recurring events, ICS import, and attendance limits per course policy." />
+          <FeatureRow icon={CalendarRange} title="Calendar, tasks and attendance" available text="Exams, deadlines, recurring events, ICS import and export, a Kanban task board, and attendance limits per course policy." />
         </div>
       </div>
     </Section>
@@ -298,7 +298,7 @@ function Privacy() {
 const faqs = [
   {
     q: "What can I use today?",
-    a: "The foundation release includes accounts, onboarding, semesters, courses with instructors and weekly timetables, a customisable dashboard, the command palette, and light and dark themes. Grades, calendar, notes and AI features follow in subsequent releases; anything not yet available is labelled as such inside the app.",
+    a: "Accounts, onboarding, semesters and courses with timetables, a customisable dashboard, grade tracking with a what-if simulator and GPA, a calendar with ICS import and export, tasks with a Kanban board, attendance and goals. Notes, documents and AI features follow in later releases; anything not yet available is labelled as such inside the app.",
   },
   {
     q: "Does Academia replace my university's learning platform?",

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedModule } from "@/components/shell/planned-module";
+import { AttendanceOverview } from "@/components/attendance/attendance";
 
-// Roadmap placeholder — replaced when the module ships. See ROADMAP.md.
 export const metadata: Metadata = { title: "Attendance" };
 
-export default function Page() {
-  return <PlannedModule id="attendance" />;
+export default function AttendancePage() {
+  return <AttendanceOverview />;
 }

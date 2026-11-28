@@ -31,7 +31,7 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Roadmap phase in which the module ships. Phase 1 items are available now. */
+  /** Roadmap phase in which the module ships; available when ≤ SHIPPED_PHASE. */
   phase: number;
   description: string;
   /** Items that cannot be hidden (so users can always reach settings). */
@@ -102,14 +102,17 @@ export const NAV_SECTIONS: NavSection[] = [
 
 export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
-export const PLANNED_MODULES = ALL_NAV_ITEMS.filter((i) => i.phase > 1);
+/** The latest roadmap phase that has shipped. Modules from later phases are shown as "Soon". */
+export const SHIPPED_PHASE = 2;
+
+export const PLANNED_MODULES = ALL_NAV_ITEMS.filter((i) => i.phase > SHIPPED_PHASE);
 
 export function findNavItem(id: string): NavItem | undefined {
   return ALL_NAV_ITEMS.find((i) => i.id === id);
 }
 
 export function isAvailable(item: NavItem): boolean {
-  return item.phase <= 1;
+  return item.phase <= SHIPPED_PHASE;
 }
 
 /** Applies the user's ordering and visibility preferences to the section catalogue. */

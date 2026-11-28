@@ -111,3 +111,39 @@ export const WEEKDAYS = [
 export function weekdayName(weekday: number, variant: "short" | "long" = "long"): string {
   return WEEKDAYS.find((w) => w.value === weekday)?.[variant] ?? "";
 }
+
+/** Offset of `timeZone` from UTC at `instant`, in minutes (e.g. +60 for CET). */
+export function zoneOffsetMinutes(instant: Date, timeZone: string): number {
+  const wc = wallClock(instant, timeZone);
+  const asUtc = isoToUTC(wc.date) + wc.minutes * 60_000;
+  const actual = Math.floor(instant.getTime() / 60_000) * 60_000;
+  return Math.round((asUtc - actual) / 60_000);
+}
+
+/**
+ * The instant at which the wall clock in `timeZone` shows `date` + `minutes`.
+ * Uses two passes so it is correct across daylight-saving transitions; for
+ * non-existent local times (spring-forward gap) it returns the shifted instant.
+ */
+export function zonedToInstant(date: ISODate, minutes: number, timeZone: string): Date {
+  const tz = isValidTimeZone(timeZone) ? timeZone : "UTC";
+  const naive = isoToUTC(date) + minutes * 60_000;
+  let guess = naive - zoneOffsetMinutes(new Date(naive), tz) * 60_000;
+  guess = naive - zoneOffsetMinutes(new Date(guess), tz) * 60_000;
+  return new Date(guess);
+}
+
+/** ISO date of the Monday on or before `date`. */
+export function startOfIsoWeek(date: ISODate): ISODate {
+  return addDays(date, 1 - isoWeekday(date));
+}
+
+/** Adds whole months, clamping to the month's last day (Jan 31 + 1 month = Feb 28/29). */
+export function addMonths(date: ISODate, months: number): ISODate {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = total % 12;
+  const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+  return utcToISO(Date.UTC(ny, nm, Math.min(d, last)));
+}

@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] — 2026-11-28 — Phase 2: Academic management
+
+### Added
+- **Grade Intelligence** (`src/lib/domain/grades.ts`): deterministic engine for weighted and points-based grading with drop-lowest, bonus, excused work, minimum-score rules, required-score solving, GPA and impact ranking. Scale presets: percentage, US 4.0, Bosnia and Herzegovina 10-point, Turkish 4.0, ECTS. 31 tests including the specification's worked example (79.375% needed on the final).
+- Course **Grades** tab with inline score entry (`17`, `17/20` or `85%`), grading settings, categories and assessments; **What-if Simulator** with projection chart, grade-band table, solve-for and saved scenarios; **/grades** overview with semester and cumulative GPA, forecast and semester comparison.
+- **Tasks** (`/tasks` and each course's Assignments tab): quick capture, inbox, views, grouping, Kanban board, subtasks, step templates, dependencies, recurrence, submissions.
+- **Calendar** (`/calendar`): five views, recurrence, drag to reschedule, conflicts, filters, ICS import and export.
+- **Attendance** (`/attendance` and course tab) with per-course policies; **Goals** (`/goals`) measured from real data.
+- Dashboard widgets: Deadlines, Upcoming exams, Grades. Today's focus now includes exams, deadlines and attendance.
+- Command palette: new task/event, add grades per course, upcoming exams, task search. Quick create: task, event, goal.
+- Migration `20261128120000_phase2_academic_management.sql`: 11 tables with RLS and composite ownership keys; RLS tests in `supabase/tests/20_phase2_rls.test.sql`.
+- Generic entity layer (`list/create/createMany/update/remove`) in both repositories, with a relation map that a unit test checks against every foreign key in the migrations.
+- Demo workspace extended with grades, tasks, events, attendance and goals.
+
+### Changed
+- Semantic colours (success, warning, danger, info) darkened in light mode so badge text meets 4.5:1 on its tint.
+- Module availability is driven by `SHIPPED_PHASE` in `src/lib/navigation.ts`.
+
+### Fixed
+- Percentages that are exactly halfway (e.g. 63.75%) could round down because of floating-point error; display rounding now strips binary noise first.
+
 ## [0.1.0] — 2026-11-28 — Phase 1: Foundation
 
 ### Added

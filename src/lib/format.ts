@@ -44,3 +44,52 @@ export function formatCredits(credits: number | null, unit: "ECTS" | "credits"):
   const n = Number.isInteger(credits) ? String(credits) : credits.toFixed(1);
   return unit === "ECTS" ? `${n} ECTS` : `${n} credit${credits === 1 ? "" : "s"}`;
 }
+
+/**
+ * Half-up rounding that first strips binary floating-point noise, so a value
+ * that is mathematically 63.75 (but computed as 63.74999999999999) rounds to 63.8.
+ */
+export function roundHalfUp(value: number, decimals: number): number {
+  const f = 10 ** decimals;
+  const scaled = Number((value * f).toPrecision(12));
+  return Math.round(scaled) / f;
+}
+
+/** "79.4%" — trailing zeros trimmed; em dash for null. */
+export function formatPercent(value: number | null | undefined, decimals = 1): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${roundHalfUp(value, decimals).toString()}%`;
+}
+
+export function formatNumber(value: number | null | undefined, decimals = 2): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return roundHalfUp(value, decimals).toString();
+}
+
+/** Parses "17", "17/20" or "85%" into earned points for an assessment out of `max`. */
+export function parseScore(input: string, max: number): { earned: number; max?: number } | null {
+  const v = input.trim().replace(",", ".");
+  if (!v) return null;
+  const pct = /^(\d+(?:\.\d+)?)\s*%$/.exec(v);
+  if (pct) return { earned: (Number(pct[1]) / 100) * max };
+  const frac = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(v);
+  if (frac) {
+    const d = Number(frac[2]);
+    if (d <= 0) return null;
+    return { earned: Number(frac[1]), max: d };
+  }
+  if (/^\d+(?:\.\d+)?$/.test(v)) return { earned: Number(v) };
+  return null;
+}
+
+export const ASSESSMENT_KIND_LABEL: Record<string, string> = {
+  exam: "Exam",
+  midterm: "Midterm",
+  quiz: "Quiz",
+  assignment: "Assignment",
+  project: "Project",
+  presentation: "Presentation",
+  lab: "Lab",
+  participation: "Participation",
+  other: "Other",
+};

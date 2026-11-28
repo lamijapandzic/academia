@@ -49,6 +49,7 @@ export function useWorkspace() {
     currentSemester,
     semesterCourses,
     semesterSchedules,
+    allSchedules: schedules.data ?? [],
     isLoading: profile.isPending || preferences.isPending || semesters.isPending || courses.isPending || schedules.isPending,
     error: profile.error ?? preferences.error ?? semesters.error ?? courses.error ?? schedules.error,
   };

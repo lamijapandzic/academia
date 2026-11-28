@@ -1,4 +1,15 @@
 import type {
+  AcademicGoal,
+  Assessment,
+  AssessmentCategory,
+  AttendancePolicy,
+  AttendanceRecord,
+  CalendarEvent,
+  GradeScenario,
+  GradingScheme,
+  Subtask,
+  Task,
+  TaskDependency,
   AcademicYear,
   Course,
   CourseSchedule,
@@ -15,7 +26,25 @@ import type {
   ProfileInput,
   ScheduleInput,
   SemesterInput,
+  EntityInput,
+  EntityName,
 } from "@/lib/domain/schemas";
+
+/** Row type for each generic (Phase 2+) entity table. */
+export interface EntityTypes {
+  grading_schemes: GradingScheme;
+  assessment_categories: AssessmentCategory;
+  assessments: Assessment;
+  grade_scenarios: GradeScenario;
+  tasks: Task;
+  subtasks: Subtask;
+  task_dependencies: TaskDependency;
+  calendar_events: CalendarEvent;
+  attendance_policies: AttendancePolicy;
+  attendance_records: AttendanceRecord;
+  academic_goals: AcademicGoal;
+}
+export type { EntityName, EntityInput };
 
 export type DataMode = "supabase" | "local";
 
@@ -72,6 +101,14 @@ export interface Repository {
   createSchedule(input: ScheduleInput): Promise<CourseSchedule>;
   updateSchedule(id: string, patch: Partial<ScheduleInput>): Promise<CourseSchedule>;
   deleteSchedule(id: string): Promise<void>;
+
+  /* Generic CRUD for Phase 2+ tables. Inputs are validated with ENTITY_SCHEMAS. */
+  list<K extends EntityName>(name: K): Promise<EntityTypes[K][]>;
+  create<K extends EntityName>(name: K, input: EntityInput<K>): Promise<EntityTypes[K]>;
+  /** Creates several rows; all are validated before any is written. */
+  createMany<K extends EntityName>(name: K, inputs: EntityInput<K>[]): Promise<EntityTypes[K][]>;
+  update<K extends EntityName>(name: K, id: string, patch: Partial<EntityInput<K>>): Promise<EntityTypes[K]>;
+  remove(name: EntityName, id: string): Promise<void>;
 
   exportSnapshot(): Promise<WorkspaceSnapshot>;
   /** Permanently removes the account (Supabase) or clears the browser workspace (local). */

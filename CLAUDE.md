@@ -20,6 +20,7 @@ Guidance for AI coding agents working on Academia. Read this, then `docs/ARCHITE
 
 ## Architecture rules
 
+- **New tables:** add the table to `ENTITY_SCHEMAS` (and `ENTITY_RULES` for cross-field checks), `EntityTypes`, `relations.ts` (FK behaviour) and `UNIQUE_KEYS`; `entities.test.ts` fails if the relation map and the SQL disagree. Use `useEntities` / `useEntityMutations` in the UI.
 - **UI never talks to Supabase directly.** Go through the `Repository` interface (`src/lib/data/repository.ts`) via hooks in `src/lib/data/hooks.ts`. Both `SupabaseRepository` and `LocalRepository` must implement every method.
 - **Validate at the boundary.** Every write goes through a Zod schema in `src/lib/domain/schemas.ts`; repositories re-validate. The database adds `check` constraints and RLS as the last line of defence.
 - **Domain logic is pure and tested.** Date, timetable, semester and (later) grade calculations live in `src/lib/domain/` with Vitest tests. Never compute grades or schedules with AI.

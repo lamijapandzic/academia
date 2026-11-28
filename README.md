@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 1 — Foundation.** Accounts, onboarding, the application shell, a customisable dashboard, and semester and course management are implemented and persisted. Everything else on the roadmap appears in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: Phase 2 — Academic management.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance and goals are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -17,6 +17,12 @@ Academia is a student operating system — one calm workspace for semesters, cou
 | Dashboard | Today's focus (built deterministically from your data), today's timetable, next class with countdown and location, semester progress, courses with pinning, weekly class load, credit load, getting-started checklist. Drag to reorder, hide, resize, compact/comfortable density. |
 | Semesters | Academic years, semesters with inclusive dates and teaching-week calculation, current-semester selection, archive/restore, delete with cascade. |
 | Courses | Per-course workspace: overview (description, objectives, textbooks, prerequisites), weekly schedule with overlap detection, instructors with office hours. Archive, pin, edit, delete. |
+| Grades | Weighted or points-based schemes, scale presets, drop-lowest, bonus, excused work, minimum-score rules, pass/fail. Banked points vs. current average, possible range, required average for any target, solve-for one assessment, impact ranking, semester and cumulative GPA, GPA forecast. All arithmetic is deterministic and tested. |
+| What-if simulator | Sliders for upcoming work, best/worst cases, projection chart, required average per grade, saved scenarios. Never changes recorded grades. |
+| Calendar | Day, week, month, agenda and semester views combining classes, exams, deadlines, tasks and your events; recurrence; drag to reschedule; conflict detection; ICS import (with review) and export. |
+| Tasks | Quick capture (`Read ch. 4 !high #exam tomorrow`), inbox, today/upcoming/overdue, list or Kanban, subtasks and step templates, dependencies, recurrence, submission tracking. |
+| Attendance | Per-course policies, quick marking, rates, absences remaining and warnings. |
+| Goals | GPA, course-grade, credit and task goals measured from your data; milestones; manual tracking. |
 | Settings | Profile, time zone, grading system, language preferences, study preferences, theme, accent colour, density, navigation, export, password change, account deletion. |
 | Modes | **Cloud** (Supabase, RLS-protected) · **Local** (browser-only workspace) · **Demo** (clearly labelled sample data in the browser). |
 
@@ -53,7 +59,7 @@ Email confirmation is on by default in Supabase; new users are sent to `/verify-
 | `npm run build` / `npm start` | Production build / server |
 | `npm run typecheck` | TypeScript (strict) |
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
-| `npm test` | Unit tests (Vitest) — domain logic, repositories, validation, navigation |
+| `npm test` | Unit tests (Vitest) — grade engine, calendar/ICS, tasks, attendance, goals, repositories, validation |
 | `npm run test:e2e` | Playwright end-to-end and axe accessibility tests against a production build (run `npm run build` first) |
 | `npm run test:db` | Applies migrations to a disposable PostgreSQL database and runs the Row Level Security tests (needs `psql`/`createdb` and `PG*` env vars) |
 | `npm run check` | Typecheck + lint + unit tests |
@@ -105,5 +111,7 @@ docs/                  Product, architecture, design, database and roadmap docs
 - **Interface localisation** (Bosnian, Turkish) is not implemented; the preference is stored and the UI is English-only.
 - **Local mode is per-browser.** It is not synced, and local data is not migrated when you create an account (export it first).
 - **PWA:** a web app manifest and icons are provided so the app is installable; there is no offline service worker yet.
-- **Grade, calendar, task and attendance modules** arrive in Phase 2. Their navigation entries and course tabs are labelled *Coming soon*.
+- **Calendar sync** with Google/Outlook and **reminders/notifications** are not implemented (Phases 7 and 6). Use ICS export to see Academia's schedule in another calendar.
+- **Timetable import** from PDFs or screenshots needs the AI layer (Phase 4); ICS import works now.
+- Each course has one weekly timetable; per-week timetable versions are not supported yet.
 - RLS is tested against PostgreSQL with a minimal Supabase shim (`supabase/tests/00_supabase_shim.sql`), not against a live Supabase stack.

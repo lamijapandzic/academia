@@ -115,6 +115,11 @@ A Content Security Policy is planned for Phase 8 (it needs nonce support for Nex
 | 5 | Small per-user dataset loaded whole (semesters, courses, sessions) | Simple, fast and correct for Phase 1 volumes; paginated queries will be introduced with notes/documents. |
 | 6 | Static placeholder pages per planned module | Compatible with Cache Components prerendering, and each is replaced when the module ships. |
 | 7 | Defer heavy libraries to their phase | Keeps the bundle and dependency surface minimal. |
+| 8 | Generic entity CRUD for Phase 2+ tables (`list/create/createMany/update/remove` keyed by table name, validated by `ENTITY_SCHEMAS`) | Eleven new tables without 100+ hand-written methods per backend. Cross-field rules (`ENTITY_RULES`) run on the merged row, so partial updates can't produce invalid records. |
+| 9 | Local cascades from a declarative relation map, verified against the SQL | Browser workspaces behave exactly like the database on delete; a unit test parses every foreign key in the migrations and fails if the map drifts. |
+| 10 | Calendar derives classes, exams and deadlines instead of copying them | One source of truth: editing a timetable or an exam date updates the calendar automatically. |
+| 11 | Custom calendar instead of FullCalendar | Smaller bundle, full control over design and accessibility, and a recurrence/ICS model that matches Academia's wall-clock time handling. Layout, recurrence and ICS are pure functions with tests. |
+| 12 | Grade engine is pure TypeScript with exhaustive tests; UI and simulator call the same function | The simulator, charts, dashboard and GPA can never disagree with each other, and AI is never involved in arithmetic. |
 
 ## AI architecture (planned, Phase 4)
 
@@ -130,7 +135,7 @@ Not implemented. The intended design:
 
 | Layer | Tool | Location |
 | --- | --- | --- |
-| Domain logic, validation, repositories, navigation | Vitest | `src/**/*.test.ts` |
+| Domain logic (grades, GPA, calendar, ICS, tasks, attendance, goals), validation, repositories, navigation | Vitest | `src/**/*.test.ts` |
 | Authorisation (RLS, cascades, storage policies) | psql + PostgreSQL 16 | `supabase/tests/` via `npm run test:db` |
-| User flows, responsive overflow, regressions | Playwright (desktop + mobile) | `e2e/smoke.spec.ts` |
+| User flows, responsive overflow, regressions | Playwright (desktop + mobile) | `e2e/smoke.spec.ts`, `e2e/phase2.spec.ts` |
 | Accessibility (WCAG 2.x A/AA, serious + critical) | axe-core | `e2e/a11y.spec.ts` |
