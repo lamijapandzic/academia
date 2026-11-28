@@ -35,6 +35,7 @@ import {
   UpcomingDeadlinesWidget,
   UpcomingExamsWidget,
   GradesOverviewWidget,
+  AcademicStandingWidget,
   WIDGET_META,
   type Workspace,
 } from "./widgets";
@@ -63,6 +64,8 @@ function renderWidget(id: WidgetId, ws: Workspace, hide: () => void) {
       return <UpcomingExamsWidget ws={ws} />;
     case "grades_overview":
       return <GradesOverviewWidget ws={ws} />;
+    case "academic_standing":
+      return <AcademicStandingWidget ws={ws} />;
   }
 }
 

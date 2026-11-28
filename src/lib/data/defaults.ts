@@ -10,6 +10,7 @@ export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetConfig[] = [
   { id: "semester_progress", visible: true, size: "normal" },
   { id: "courses", visible: true, size: "wide" },
   { id: "grades_overview", visible: true, size: "normal" },
+  { id: "academic_standing", visible: true, size: "normal" },
   { id: "weekly_load", visible: true, size: "normal" },
   { id: "credit_summary", visible: true, size: "normal" },
 ];

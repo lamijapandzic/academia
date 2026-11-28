@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { AssessmentDialog, CategoryDialog, SchemeDialog } from "./grade-dialogs";
 import { ScoreInput } from "./score-input";
 import { GradeSimulator } from "./simulator";
+import { UniversityRecord } from "./university-record";
 
 export function CourseGrades({ course }: { course: Course }) {
   const book = useGradeBook();
@@ -289,6 +290,8 @@ export function CourseGrades({ course }: { course: Course }) {
           <p className="text-[11.5px] text-muted-foreground">Ranked by minimum-score rules first, then weight, then how soon each is due. This is arithmetic about your grade, not a prediction of how hard each assessment is.</p>
         </section>
       ) : null}
+
+      <UniversityRecord course={course} summary={summary} />
 
       {/* Simulator */}
       <section aria-labelledby="sim-heading" className="grid gap-3">

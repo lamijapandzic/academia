@@ -13,6 +13,8 @@ import { bandFor, computeCourseGrade, isPassing, requiredForTarget, requiredOnAs
 import type { CourseGradeSummary } from "@/lib/domain/grade-summary";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { HonorsLine } from "@/components/progress/academic-progress";
+import { useAcademicRecord } from "@/lib/universities/use-academic-record";
 import { ProjectionChart } from "./projection-chart";
 
 /**
@@ -39,6 +41,11 @@ export function GradeSimulator({ summary, target, onTargetChange }: { summary: C
   const simPercent = simulated.final_percent ?? simulated.min_possible_percent;
   const simBand = bandFor(simPercent, scale);
   const simPass = isPassing(simPercent, simulated, passPercent);
+
+  const record = useAcademicRecord();
+  const { rules: uniRules, evaluate } = record;
+  const projected = uniRules ? evaluate({ hypothetical: { [course.id]: simPercent } }) : null;
+  const projectedTerm = projected?.terms.find((t) => t.semester.id === course.semester_id);
 
   const setAll = (v: number) => setValues(Object.fromEntries(pending.map((a) => [a.id, v])));
   const solve = solveFor ? requiredOnAssessment({ mode }, categories, assessments, solveFor, target, overrides) : null;
@@ -153,6 +160,20 @@ export function GradeSimulator({ summary, target, onTargetChange }: { summary: C
             <p className="text-[11.5px] text-muted-foreground">Result</p>
             <p className={cn("text-[14px] leading-8 font-medium", simPass ? "text-success" : "text-danger")}>{simPass == null ? "—" : simPass ? "Pass" : "Fail"}</p>
           </div>
+          {projected && record.rules ? (
+            <div className="col-span-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-3">
+              <div>
+                <p className="text-[11.5px] text-muted-foreground">Projected semester GPA</p>
+                <p className="font-mono text-[15px] font-medium tabular">{projectedTerm?.term.gpa != null ? projectedTerm.term.gpa.toFixed(2) : "—"}</p>
+              </div>
+              <div>
+                <p className="text-[11.5px] text-muted-foreground">Projected CGPA</p>
+                <p className="font-mono text-[15px] font-medium tabular">{projected.cumulative.gpa != null ? projected.cumulative.gpa.toFixed(2) : "—"}</p>
+              </div>
+              <div>{projectedTerm ? <HonorsLine honors={projectedTerm.honors} compact /> : null}</div>
+              <p className="text-[11.5px] text-muted-foreground sm:col-span-3">Hypothetical — uses {record.rules.shortName} rules with your other courses as they stand.</p>
+            </div>
+          ) : null}
           {simulated.minimums.some((m) => m.status === "failed") ? (
             <p className="col-span-3 text-[12px] text-danger">Fails a minimum-score rule: {simulated.minimums.filter((m) => m.status === "failed").map((m) => `${m.name} needs ${m.min_percent}%`).join(", ")}.</p>
           ) : null}

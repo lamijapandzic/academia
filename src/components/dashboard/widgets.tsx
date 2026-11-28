@@ -16,6 +16,8 @@ import { useEntities, useInstructors, useUpdatePreferences } from "@/lib/data/ho
 import { upcomingDeadlines, upcomingExams } from "@/lib/domain/upcoming";
 import { computeCourseGrade, requiredForTarget } from "@/lib/domain/grades";
 import { useGradeBook } from "@/lib/workspace/use-grade-book";
+import { HonorsLine } from "@/components/progress/academic-progress";
+import { useAcademicRecord } from "@/lib/universities/use-academic-record";
 import { useAttendanceData } from "@/components/attendance/attendance";
 import { useTaskActions } from "@/components/tasks/use-task-actions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,6 +39,7 @@ export const WIDGET_META: Record<WidgetId, { title: string; description: string 
   upcoming_deadlines: { title: "Deadlines", description: "Overdue and upcoming tasks and assignments." },
   upcoming_exams: { title: "Upcoming exams", description: "Exams with countdowns and the score you need." },
   grades_overview: { title: "Grades", description: "Current results and semester GPA." },
+  academic_standing: { title: "Academic standing", description: "GPA, CGPA, earned credits, standing and honours under your university's rules." },
 };
 
 export function WidgetFrame({
@@ -634,6 +637,58 @@ export function GradesOverviewWidget({ ws }: { ws: Workspace }) {
           </ul>
         </div>
       )}
+    </WidgetFrame>
+  );
+}
+
+export function AcademicStandingWidget({ ws }: { ws: Workspace }) {
+  const record = useAcademicRecord();
+  const r = record.current;
+  const action = (
+    <Link href="/progress" className="text-[11px] text-subtle-foreground hover:text-foreground">
+      Progress
+    </Link>
+  );
+  if (!record.rules || !r) {
+    return (
+      <WidgetFrame title="Academic standing" action={action}>
+        <EmptyState
+          compact
+          icon={GraduationCap}
+          title="No university rules selected"
+          description="Choose your university in Settings → Academic to see CGPA, standing and honours under its rules."
+        />
+      </WidgetFrame>
+    );
+  }
+  const term = r.terms.find((t) => t.semester.id === ws.currentSemester?.id);
+  const fmt = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(2));
+  return (
+    <WidgetFrame title={`${record.rules.shortName} standing`} action={action}>
+      <div className="grid gap-3">
+        <dl className="grid grid-cols-2 gap-3">
+          <div>
+            <dt className="text-[11.5px] text-muted-foreground">Semester GPA</dt>
+            <dd className="font-mono text-[17px] font-medium tabular">{fmt(term?.term.gpa)}</dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] text-muted-foreground">CGPA</dt>
+            <dd className="font-mono text-[17px] font-medium tabular">{fmt(r.cumulative.gpa)}</dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] text-muted-foreground">Earned / registered</dt>
+            <dd className="font-mono text-[13px] tabular">
+              {formatNumber(r.officialCumulative.earnedCredits)} / {formatNumber(r.cumulative.registeredCredits)} {record.rules.creditUnit}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11.5px] text-muted-foreground">Standing</dt>
+            <dd className="text-[13px]">{r.standing.current.label}</dd>
+          </div>
+        </dl>
+        {term ? <HonorsLine honors={term.honors} compact /> : null}
+        {r.cumulative.provisional ? <p className="text-[11.5px] text-muted-foreground">Includes projected grades for courses in progress.</p> : null}
+      </div>
     </WidgetFrame>
   );
 }
