@@ -1,0 +1,10 @@
+import type { Metadata } from "next";
+import { ResetPasswordForm } from "@/components/auth/auth-forms";
+import { AuthNotConfigured } from "@/components/auth/not-configured";
+import { isSupabaseConfigured } from "@/lib/config";
+
+export const metadata: Metadata = { title: "Choose a new password" };
+
+export default function ResetPasswordPage() {
+  return isSupabaseConfigured ? <ResetPasswordForm /> : <AuthNotConfigured />;
+}

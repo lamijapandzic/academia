@@ -1,0 +1,136 @@
+# Architecture
+
+## Stack
+
+| Concern | Choice | Notes |
+| --- | --- | --- |
+| Framework | Next.js 16 (App Router, Turbopack, Cache Components) | `src/proxy.ts` instead of middleware |
+| Language | TypeScript (strict) | |
+| Styling | Tailwind CSS v4 + hand-written shadcn-style primitives on Radix (`radix-ui`) | Tokens in `globals.css` |
+| Data | Supabase (PostgreSQL, Auth, Storage) | RLS on every table |
+| Client state | TanStack Query | Caching, invalidation, optimistic preference updates |
+| Forms | React Hook Form + Zod 4 | Same schemas validate forms and repository writes |
+| Motion | `motion` | 150–300 ms, reduced-motion aware |
+| Drag and drop | `@dnd-kit` | Dashboard widgets (pointer + keyboard) |
+| Command palette | `cmdk` | |
+| Tests | Vitest, Playwright, axe-core, PostgreSQL RLS tests | |
+
+Libraries named in the product spec for later phases (Recharts, React Flow, FullCalendar, Tiptap, KaTeX, pgvector, Anthropic SDK) are deliberately **not installed yet** — each is added in the phase that uses it.
+
+## Layers
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    UI["Pages & components<br/>(app/, components/)"]
+    Hooks["Data hooks<br/>TanStack Query (lib/data/hooks.ts)"]
+    Repo{{"Repository interface<br/>(lib/data/repository.ts)"}}
+    Local["LocalRepository<br/>localStorage"]
+    SupaRepo["SupabaseRepository<br/>supabase-js (user JWT)"]
+    Domain["Domain logic & Zod schemas<br/>(lib/domain/) — pure, tested"]
+  end
+  subgraph Server["Next.js server"]
+    Proxy["proxy.ts<br/>session refresh + redirects"]
+    Routes["Route handlers<br/>/auth/callback · /auth/confirm · /api/account · /local"]
+  end
+  subgraph Supabase
+    Auth["Auth"]
+    DB[("PostgreSQL<br/>RLS + constraints + triggers")]
+    Storage[("Storage<br/>private avatars bucket")]
+  end
+  UI --> Hooks --> Repo
+  UI --> Domain
+  Repo --> Local
+  Repo --> SupaRepo
+  Local --> Domain
+  SupaRepo --> Domain
+  SupaRepo --> DB
+  SupaRepo --> Storage
+  SupaRepo --> Auth
+  Proxy --> Auth
+  Routes --> Auth
+  Routes -- "service role (deletion only)" --> DB
+```
+
+## Data modes
+
+The workspace runs on one of three backends, chosen in `resolveRepository()`:
+
+| Mode | Selected when | Persistence | Purpose |
+| --- | --- | --- | --- |
+| Cloud | Supabase env vars set and the user is signed in | PostgreSQL via RLS | Real accounts |
+| Local | `academia_local=empty` cookie | `localStorage["academia:local:v1"]` | Use without an account / without Supabase |
+| Demo | `academia_local=demo` cookie | `localStorage["academia:demo:v1"]` | Clearly labelled sample workspace |
+
+The cookie only picks the storage backend; it grants no server-side access. Demo and local use separate keys so opening the demo can never overwrite a real local workspace. Links to `/local` are plain anchors and the route ignores prefetch requests, because a prefetched link would otherwise switch workspaces without a click (a bug found and covered by an e2e test).
+
+## Authentication flow
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant P as proxy.ts
+  participant A as Supabase Auth
+  participant C as /auth/callback
+  B->>A: signUp / signInWithPassword / signInWithOAuth (PKCE)
+  A-->>B: email link or OAuth redirect → /auth/callback?code=…
+  B->>C: GET /auth/callback?code&next
+  C->>A: exchangeCodeForSession(code)
+  C-->>B: Set session cookies, clear local-mode cookie, redirect to safe `next`
+  B->>P: any workspace route
+  P->>A: getClaims() (refreshes cookie)
+  P-->>B: continue, or redirect to /login?next=…
+```
+
+- `next` parameters are restricted to same-origin relative paths (`safeNext`, unit-tested).
+- Password reset uses the same callback with `next=/reset-password`.
+- `/auth/confirm` supports token-hash links for custom email templates.
+- Account deletion (`DELETE /api/account`) verifies the session server-side, requires a confirmation header and same origin, removes the user's storage objects, then deletes the auth user; all rows cascade.
+
+## Rendering
+
+- Marketing and auth pages are static (prerendered).
+- The workspace is client-rendered behind `DataProvider`: it is entirely user-specific, all reads are authorised by RLS, and the UI benefits from instant optimistic interactions. Server Components are used where content is not user-specific.
+- `AppShell` gates on profile load and redirects to `/onboarding` until `onboarding_completed_at` is set.
+
+## Security model
+
+1. **Database:** RLS on every table (owner-only `select/insert/update/delete`, `with check` on writes); `user_id` defaults to `auth.uid()`; composite foreign keys `(parent_id, user_id)` stop rows referencing another user's records; `check` constraints bound lengths and enumerations; `anon` has no table privileges. Verified by `supabase/tests/10_rls.test.sql`.
+2. **Storage:** private `avatars` bucket; objects must live under `<uid>/`; MIME and size limits; display via signed URLs.
+3. **Server:** service-role key used only in `/api/account` after verifying the session; never sent to the browser.
+4. **Input:** Zod validation in forms and repositories; React escapes output; no `dangerouslySetInnerHTML` except the static accent-colour bootstrap script.
+5. **Headers:** `X-Frame-Options: DENY`, `nosniff`, HSTS, strict referrer policy, restrictive permissions policy.
+6. **Secrets:** only `.env.example` is committed.
+
+A Content Security Policy is planned for Phase 8 (it needs nonce support for Next's inline scripts).
+
+## Decisions
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 1 | Repository interface with Supabase and local implementations | Lets the product run (and be tested) without credentials; isolates UI from the backend; makes the demo honest instead of hardcoded. |
+| 2 | Client-side data access with RLS rather than server actions | RLS is the real authorisation boundary either way; client access gives optimistic UI and avoids duplicating every query on the server. Server code is reserved for privileged operations. |
+| 3 | Domain types mirror column names | No mapping layer between DB rows, local storage and UI. |
+| 4 | Wall-clock time in the profile's time zone | Timetables are local wall-clock events; this avoids DST and server-zone bugs. |
+| 5 | Small per-user dataset loaded whole (semesters, courses, sessions) | Simple, fast and correct for Phase 1 volumes; paginated queries will be introduced with notes/documents. |
+| 6 | Static placeholder pages per planned module | Compatible with Cache Components prerendering, and each is replaced when the module ships. |
+| 7 | Defer heavy libraries to their phase | Keeps the bundle and dependency surface minimal. |
+
+## AI architecture (planned, Phase 4)
+
+Not implemented. The intended design:
+
+- `src/lib/ai/` provider interface (`generate`, `stream`, `embed`) with an Anthropic implementation and a configurable embedding provider; keys server-only.
+- Service modules per responsibility (syllabus extraction, tutoring, flashcards, planning…), each with a Zod output schema. Outputs that create records are shown for confirmation and validated before saving.
+- Retrieval: documents chunked server-side, embeddings in `document_embeddings` (pgvector), retrieval scoped by `user_id` under RLS; only retrieved chunks — never the whole database — are sent to the model.
+- Uploaded content is treated as untrusted: delimited in prompts, never allowed to change instructions or trigger actions.
+- `ai_usage` table for per-user token accounting and configurable limits; core features keep working when AI is unavailable.
+
+## Testing
+
+| Layer | Tool | Location |
+| --- | --- | --- |
+| Domain logic, validation, repositories, navigation | Vitest | `src/**/*.test.ts` |
+| Authorisation (RLS, cascades, storage policies) | psql + PostgreSQL 16 | `supabase/tests/` via `npm run test:db` |
+| User flows, responsive overflow, regressions | Playwright (desktop + mobile) | `e2e/smoke.spec.ts` |
+| Accessibility (WCAG 2.x A/AA, serious + critical) | axe-core | `e2e/a11y.spec.ts` |

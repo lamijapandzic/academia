@@ -1,0 +1,670 @@
+"use client";
+
+import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useTheme } from "next-themes";
+import { ArrowDown, ArrowUp, Check, Download, Eye, EyeOff, Monitor, Moon, Pin, RotateCcw, Sun } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConfirmDialog } from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip } from "@/components/ui/tooltip";
+import { errorMessage, useProfile, usePreferences, useSessionUser, useUpdatePreferences, useUpdateProfile } from "@/lib/data/hooks";
+import { useRepository } from "@/lib/data/provider";
+import { profileInputSchema, type ProfileInput, type ProfileValues } from "@/lib/domain/schemas";
+import type { AccentColor, Density, NavigationConfig, ThemePreference } from "@/lib/domain/types";
+import { NAV_SECTIONS } from "@/lib/navigation";
+import { GRADING_SYSTEMS, LANGUAGES, listTimeZones } from "@/lib/timezones";
+import { isSupabaseConfigured } from "@/lib/config";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signOutEverywhere } from "@/components/shell/sign-out";
+import { cn } from "@/lib/utils";
+import { AvatarUpload } from "./avatar-upload";
+
+const TABS = [
+  { id: "profile", label: "Profile" },
+  { id: "academic", label: "Academic" },
+  { id: "appearance", label: "Appearance" },
+  { id: "navigation", label: "Navigation" },
+  { id: "data", label: "Data & privacy" },
+  { id: "account", label: "Account" },
+];
+
+export function SettingsView() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const tab = TABS.some((t) => t.id === params.get("tab")) ? params.get("tab")! : "profile";
+  return (
+    <>
+      <PageHeader title="Settings" />
+      <Tabs className="min-w-0" value={tab} onValueChange={(t) => router.replace(t === "profile" ? "/settings" : `/settings?tab=${t}`, { scroll: false })}>
+        <TabsList aria-label="Settings sections">
+          {TABS.map((t) => (
+            <TabsTrigger key={t.id} value={t.id}>
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <div className="max-w-2xl pt-8">
+          <TabsContent value="profile">
+            <ProfileSettings />
+          </TabsContent>
+          <TabsContent value="academic">
+            <AcademicSettings />
+          </TabsContent>
+          <TabsContent value="appearance">
+            <AppearanceSettings />
+          </TabsContent>
+          <TabsContent value="navigation">
+            <NavigationSettings />
+          </TabsContent>
+          <TabsContent value="data">
+            <DataSettings />
+          </TabsContent>
+          <TabsContent value="account">
+            <AccountSettings />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </>
+  );
+}
+
+function SettingsSection({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-4 border-b border-border pb-8 last:border-b-0">
+      <div className="grid gap-1">
+        <h2 className="text-[14px] font-medium">{title}</h2>
+        {description ? <p className="text-[13px] text-muted-foreground">{description}</p> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const numberOrNull = (v: unknown) => (v === "" || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+
+function ProfileSettings() {
+  const profile = useProfile();
+  const update = useUpdateProfile("Profile saved");
+  const form = useForm<ProfileInput, unknown, ProfileValues>({ resolver: zodResolver(profileInputSchema) });
+  const p = profile.data;
+  React.useEffect(() => {
+    if (p)
+      form.reset({
+        full_name: p.full_name ?? "",
+        university: p.university ?? "",
+        faculty: p.faculty ?? "",
+        degree_program: p.degree_program ?? "",
+        academic_year: p.academic_year,
+      });
+  }, [p, form]);
+  if (!p) return <Skeleton className="h-64" />;
+  const errors = form.formState.errors;
+
+  return (
+    <div className="grid gap-8">
+      <SettingsSection title="Profile picture">
+        <AvatarUpload src={p.avatar_url} name={p.full_name} />
+      </SettingsSection>
+      <SettingsSection title="About you" description="Used to personalise your workspace. Everything here is optional.">
+        <form noValidate className="grid gap-4" onSubmit={form.handleSubmit((v) => update.mutate(v))}>
+          <Field id="profile-name" label="Full name" error={errors.full_name?.message}>
+            <Input autoComplete="name" {...form.register("full_name")} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="profile-university" label="University" optional>
+              <Input autoComplete="organization" {...form.register("university")} />
+            </Field>
+            <Field id="profile-faculty" label="Faculty" optional>
+              <Input {...form.register("faculty")} />
+            </Field>
+            <Field id="profile-degree" label="Degree programme" optional>
+              <Input {...form.register("degree_program")} />
+            </Field>
+            <Field id="profile-year" label="Year of study" optional error={errors.academic_year?.message}>
+              <Input type="number" min={1} max={12} className="tabular" {...form.register("academic_year", { setValueAs: numberOrNull })} />
+            </Field>
+          </div>
+          <div>
+            <Button type="submit" disabled={update.isPending || !form.formState.isDirty}>
+              Save profile
+            </Button>
+          </div>
+        </form>
+      </SettingsSection>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const STUDY_METHODS = ["Active recall", "Spaced repetition", "Practice problems", "Summaries", "Mind maps", "Group study", "Teaching others", "Past papers"];
+const STUDY_TIMES = [
+  { value: "early_morning", label: "Early morning" },
+  { value: "morning", label: "Morning" },
+  { value: "afternoon", label: "Afternoon" },
+  { value: "evening", label: "Evening" },
+  { value: "night", label: "Night" },
+] as const;
+
+function AcademicSettings() {
+  const profile = useProfile();
+  const prefs = usePreferences();
+  const updateProfile = useUpdateProfile();
+  const updatePrefs = useUpdatePreferences();
+  const zones = React.useMemo(() => listTimeZones(), []);
+  if (!profile.data || !prefs.data) return <Skeleton className="h-64" />;
+  const p = profile.data;
+  const pr = prefs.data;
+  const saved = () => toast.success("Saved");
+
+  return (
+    <div className="grid gap-8">
+      <SettingsSection title="Region" description="Dates, the timetable and countdowns use this time zone.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="tz" label="Time zone">
+            <Select value={p.timezone} onValueChange={(timezone) => updateProfile.mutate({ timezone }, { onSuccess: saved })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {zones.map((z) => (
+                  <SelectItem key={z} value={z}>
+                    {z.replaceAll("_", " ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="grading" label="Grading system" hint="Used by Grade Intelligence when it arrives.">
+            <Select value={p.grading_system} onValueChange={(v) => updateProfile.mutate({ grading_system: v as ProfileInput["grading_system"] }, { onSuccess: saved })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {GRADING_SYSTEMS.map((g) => (
+                  <SelectItem key={g.value} value={g.value}>
+                    {g.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="Language" description="Bosnian and Turkish are in progress. Your choice is saved and applied when they're available.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="ui-lang" label="Interface language">
+            <Select value={p.preferred_language} onValueChange={(v) => updateProfile.mutate({ preferred_language: v as "en" | "bs" | "tr" }, { onSuccess: saved })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map((l) => (
+                  <SelectItem key={l.value} value={l.value}>
+                    {l.label}
+                    {l.available ? "" : " (coming soon)"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="ai-lang" label="Explanation language" hint="For AI explanations, independent of the interface.">
+            <Select value={pr.explanation_language ?? "same"} onValueChange={(v) => updatePrefs.mutate({ explanation_language: v === "same" ? null : (v as "en" | "bs" | "tr") })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="same">Same as interface</SelectItem>
+                {LANGUAGES.map((l) => (
+                  <SelectItem key={l.value} value={l.value}>
+                    {l.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="Study preferences" description="The Study Planner will use these to build realistic plans.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="study-time" label="Preferred study time">
+            <Select value={pr.preferred_study_time ?? "none"} onValueChange={(v) => updatePrefs.mutate({ preferred_study_time: v === "none" ? null : (v as (typeof STUDY_TIMES)[number]["value"]) })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No preference</SelectItem>
+                {STUDY_TIMES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="study-hours" label="Weekly study availability (hours)">
+            <Input
+              type="number"
+              min={0}
+              max={120}
+              className="tabular"
+              defaultValue={pr.weekly_study_hours ?? ""}
+              onBlur={(e) => {
+                const v = e.target.value === "" ? null : Math.max(0, Math.min(120, Math.round(Number(e.target.value))));
+                if (v !== pr.weekly_study_hours) updatePrefs.mutate({ weekly_study_hours: v });
+              }}
+            />
+          </Field>
+        </div>
+        <ChipSelect
+          label="Study methods you like"
+          options={STUDY_METHODS}
+          value={pr.study_methods}
+          onChange={(study_methods) => updatePrefs.mutate({ study_methods })}
+        />
+      </SettingsSection>
+    </div>
+  );
+}
+
+export function ChipSelect({ label, options, value, onChange }: { label: string; options: string[]; value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-[13px] font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const on = value.includes(o);
+          return (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors duration-150",
+                on ? "border-primary/40 bg-primary-soft text-foreground" : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
+              )}
+            >
+              {on ? <Check className="size-3" /> : null}
+              {o}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const ACCENTS: { value: AccentColor; label: string; light: string; dark: string }[] = [
+  { value: "sage", label: "Sage", light: "#536B62", dark: "#91B4A3" },
+  { value: "slate", label: "Slate", light: "#5B6890", dark: "#A3AFCB" },
+  { value: "clay", label: "Clay", light: "#9A5F4A", dark: "#D29A84" },
+  { value: "plum", label: "Plum", light: "#7A5A78", dark: "#C4A2C1" },
+  { value: "ochre", label: "Ochre", light: "#8A6D2F", dark: "#D1B36F" },
+  { value: "ink", label: "Ink", light: "#2F3A4A", dark: "#C4CCD8" },
+];
+
+function AppearanceSettings() {
+  const prefs = usePreferences();
+  const update = useUpdatePreferences();
+  const { setTheme, resolvedTheme } = useTheme();
+  if (!prefs.data) return <Skeleton className="h-64" />;
+  const pr = prefs.data;
+
+  const themes: { value: ThemePreference; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { value: "light", label: "Light", icon: Sun },
+    { value: "dark", label: "Dark", icon: Moon },
+    { value: "system", label: "System", icon: Monitor },
+  ];
+
+  return (
+    <div className="grid gap-8">
+      <SettingsSection title="Theme">
+        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
+          {themes.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="radio"
+              aria-checked={pr.theme === t.value}
+              onClick={() => {
+                setTheme(t.value);
+                update.mutate({ theme: t.value });
+              }}
+              className={cn(
+                "grid justify-items-start gap-3 rounded-lg border p-3 text-left transition-colors",
+                pr.theme === t.value ? "border-primary/50 ring-2 ring-primary/15" : "border-border hover:border-border-strong",
+              )}
+            >
+              <ThemeSwatch mode={t.value} />
+              <span className="flex items-center gap-1.5 text-[13px] font-medium">
+                <t.icon className="size-3.5" /> {t.label}
+              </span>
+            </button>
+          ))}
+        </div>
+      </SettingsSection>
+      <SettingsSection title="Accent colour" description="Used for primary actions, focus rings and progress.">
+        <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-2">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.value}
+              type="button"
+              role="radio"
+              aria-checked={pr.accent_color === a.value}
+              onClick={() => update.mutate({ accent_color: a.value })}
+              className={cn(
+                "flex h-9 items-center gap-2 rounded-md border px-3 text-[13px] transition-colors",
+                pr.accent_color === a.value ? "border-foreground/30 bg-surface-2 font-medium" : "border-border hover:border-border-strong",
+              )}
+            >
+              <span className="size-3.5 rounded-full" style={{ background: resolvedTheme === "dark" ? a.dark : a.light }} />
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </SettingsSection>
+      <SettingsSection title="Density" description="Compact fits more on screen; comfortable gives content more room.">
+        <div role="radiogroup" aria-label="Density" className="flex gap-2">
+          {(["comfortable", "compact"] as Density[]).map((d) => (
+            <button
+              key={d}
+              type="button"
+              role="radio"
+              aria-checked={pr.density === d}
+              onClick={() => update.mutate({ density: d })}
+              className={cn(
+                "h-9 rounded-md border px-4 text-[13px] capitalize transition-colors",
+                pr.density === d ? "border-foreground/30 bg-surface-2 font-medium" : "border-border text-muted-foreground hover:border-border-strong",
+              )}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      </SettingsSection>
+    </div>
+  );
+}
+
+function ThemeSwatch({ mode }: { mode: ThemePreference }) {
+  const pane = (bg: string, surface: string, line: string) => (
+    <div className="flex h-full flex-1 gap-1 p-1.5" style={{ background: bg }}>
+      <div className="w-3 rounded-[2px]" style={{ background: surface }} />
+      <div className="grid flex-1 content-start gap-1">
+        <div className="h-1.5 w-3/4 rounded-full" style={{ background: line }} />
+        <div className="h-4 rounded-[2px]" style={{ background: surface }} />
+      </div>
+    </div>
+  );
+  return (
+    <div className="flex h-14 w-full overflow-hidden rounded-md border border-border" aria-hidden>
+      {mode !== "dark" ? pane("#F8F9FB", "#FFFFFF", "#E5E7EB") : null}
+      {mode !== "light" ? pane("#101112", "#202226", "#2B2D31") : null}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function NavigationSettings() {
+  const prefs = usePreferences();
+  const update = useUpdatePreferences();
+  if (!prefs.data) return <Skeleton className="h-64" />;
+  const nav = prefs.data.navigation;
+  const save = (next: NavigationConfig) => update.mutate({ navigation: next });
+
+  const orderFor = (sectionId: string) => {
+    const section = NAV_SECTIONS.find((s) => s.id === sectionId)!;
+    const order = nav.order[sectionId] ?? [];
+    const rank = new Map(order.map((id, i) => [id, i]));
+    return [...section.items].sort((a, b) => (rank.get(a.id) ?? 1000 + section.items.indexOf(a)) - (rank.get(b.id) ?? 1000 + section.items.indexOf(b)));
+  };
+
+  const move = (sectionId: string, index: number, delta: number) => {
+    const ids = orderFor(sectionId).map((i) => i.id);
+    const target = index + delta;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target]!, ids[index]!];
+    save({ ...nav, order: { ...nav.order, [sectionId]: ids } });
+  };
+  const toggle = (key: "hidden" | "pinned", id: string) => {
+    const list = nav[key];
+    save({ ...nav, [key]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
+  };
+
+  return (
+    <div className="grid gap-8">
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-[13px] text-muted-foreground">Reorder, hide or pin sidebar items. Pinned items appear at the top of the sidebar. Overview and Settings can&apos;t be hidden.</p>
+        <Button variant="ghost" size="sm" onClick={() => save({ order: {}, hidden: [], pinned: [] })}>
+          <RotateCcw /> Reset
+        </Button>
+      </div>
+      {NAV_SECTIONS.map((section) => (
+        <section key={section.id} className="grid gap-2">
+          <h2 className="text-[12px] font-medium text-subtle-foreground">{section.label}</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+            {orderFor(section.id).map((item, index, arr) => {
+              const hidden = nav.hidden.includes(item.id);
+              const pinned = nav.pinned.includes(item.id);
+              return (
+                <li key={item.id} className={cn("flex items-center gap-3 px-3 py-2", hidden && "bg-surface-2/50")}>
+                  <item.icon className={cn("size-4", hidden ? "text-subtle-foreground" : "text-muted-foreground")} />
+                  <span className={cn("flex-1 text-[13px]", hidden && "text-subtle-foreground line-through")}>{item.label}</span>
+                  {item.phase > 1 ? <Badge variant="outline">Phase {item.phase}</Badge> : null}
+                  <div className="flex items-center gap-0.5">
+                    <Tooltip content={pinned ? "Unpin" : "Pin to top"}>
+                      <Button variant="ghost" size="icon-xs" aria-pressed={pinned} aria-label={`${pinned ? "Unpin" : "Pin"} ${item.label}`} onClick={() => toggle("pinned", item.id)}>
+                        <Pin className={cn(pinned && "fill-current text-foreground")} />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content={item.locked ? "Always visible" : hidden ? "Show" : "Hide"}>
+                      <span>
+                        <Button variant="ghost" size="icon-xs" disabled={item.locked} aria-pressed={hidden} aria-label={`${hidden ? "Show" : "Hide"} ${item.label}`} onClick={() => toggle("hidden", item.id)}>
+                          {hidden ? <EyeOff /> : <Eye />}
+                        </Button>
+                      </span>
+                    </Tooltip>
+                    <Button variant="ghost" size="icon-xs" aria-label={`Move ${item.label} up`} disabled={index === 0} onClick={() => move(section.id, index, -1)}>
+                      <ArrowUp />
+                    </Button>
+                    <Button variant="ghost" size="icon-xs" aria-label={`Move ${item.label} down`} disabled={index === arr.length - 1} onClick={() => move(section.id, index, 1)}>
+                      <ArrowDown />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function DataSettings() {
+  const repo = useRepository();
+  const [busy, setBusy] = React.useState(false);
+
+  const exportData = async () => {
+    setBusy(true);
+    try {
+      const snapshot = await repo.exportSnapshot();
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `academia-export-${snapshot.exported_at.slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("Export downloaded");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-8">
+      <SettingsSection title="Where your data lives">
+        <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+          {repo.mode === "local"
+            ? "This workspace is stored only in this browser's local storage. It is not synced, and clearing site data or using another device will not show it. Export regularly if you rely on it."
+            : "Your workspace is stored in Academia's PostgreSQL database. Row Level Security ensures only your account can read or modify your records. Profile pictures are kept in private storage and served through short-lived signed links."}
+        </p>
+      </SettingsSection>
+      <SettingsSection title="AI and external services">
+        <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+          Nothing in your workspace is currently sent to an AI provider. When AI features become available, each will say what it sends before you use it, and you&apos;ll be able to turn them off.
+        </p>
+      </SettingsSection>
+      <SettingsSection title="Export" description="Download your profile, preferences, semesters, courses, instructors and timetable as JSON.">
+        <div>
+          <Button variant="secondary" onClick={() => void exportData()} disabled={busy}>
+            <Download /> {busy ? "Preparing…" : "Export my data"}
+          </Button>
+        </div>
+      </SettingsSection>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const passwordSchema = z
+  .object({ password: z.string().min(8, "Use at least 8 characters").max(72), confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { message: "Passwords don't match", path: ["confirm"] });
+
+function AccountSettings() {
+  const repo = useRepository();
+  const session = useSessionUser();
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
+  const pwForm = useForm<z.infer<typeof passwordSchema>>({ resolver: zodResolver(passwordSchema), defaultValues: { password: "", confirm: "" } });
+  const isLocal = repo.mode === "local";
+
+  const changePassword = pwForm.handleSubmit(async ({ password }) => {
+    const { error } = await getSupabaseBrowserClient().auth.updateUser({ password });
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Password updated");
+      pwForm.reset();
+    }
+  });
+
+  const deleteAccount = async () => {
+    try {
+      await repo.deleteAccount();
+      toast.success(isLocal ? "Workspace cleared" : "Account deleted");
+      await signOutEverywhere(repo);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  return (
+    <div className="grid gap-8">
+      <SettingsSection title="Account">
+        <dl className="grid gap-2 text-[13.5px]">
+          <div className="flex gap-3">
+            <dt className="w-28 text-muted-foreground">Type</dt>
+            <dd>{repo.isDemo ? "Demo workspace (sample data)" : isLocal ? "Local workspace (this browser only)" : "Academia account"}</dd>
+          </div>
+          {!isLocal ? (
+            <>
+              <div className="flex gap-3">
+                <dt className="w-28 text-muted-foreground">Email</dt>
+                <dd>{session.data?.email ?? "—"}</dd>
+              </div>
+              <div className="flex gap-3">
+                <dt className="w-28 text-muted-foreground">Sign-in method</dt>
+                <dd className="capitalize">{session.data?.provider ?? "email"}</dd>
+              </div>
+            </>
+          ) : null}
+        </dl>
+        <div>
+          <Button variant="secondary" onClick={() => void signOutEverywhere(repo)}>
+            {isLocal ? "Leave this workspace" : "Sign out"}
+          </Button>
+        </div>
+        {isLocal && isSupabaseConfigured ? (
+          <p className="text-[12.5px] text-muted-foreground">Create an account to sync across devices. Local data isn&apos;t migrated automatically yet — export it first.</p>
+        ) : null}
+      </SettingsSection>
+
+      {!isLocal && session.data?.provider !== "google" ? (
+        <SettingsSection title="Change password">
+          <form noValidate className="grid gap-4 sm:max-w-sm" onSubmit={changePassword}>
+            <Field id="new-password" label="New password" error={pwForm.formState.errors.password?.message}>
+              <Input type="password" autoComplete="new-password" {...pwForm.register("password")} />
+            </Field>
+            <Field id="confirm-password" label="Confirm password" error={pwForm.formState.errors.confirm?.message}>
+              <Input type="password" autoComplete="new-password" {...pwForm.register("confirm")} />
+            </Field>
+            <div>
+              <Button type="submit" disabled={pwForm.formState.isSubmitting}>
+                Update password
+              </Button>
+            </div>
+          </form>
+        </SettingsSection>
+      ) : null}
+
+      <SettingsSection
+        title={isLocal ? "Clear workspace" : "Delete account"}
+        description={
+          isLocal
+            ? "Removes everything stored for this workspace in this browser."
+            : "Permanently deletes your account, academic records and uploaded files. This cannot be undone. Consider exporting your data first."
+        }
+      >
+        <div>
+          <Button variant="danger-ghost" className="border border-danger/30" onClick={() => setConfirmOpen(true)}>
+            {isLocal ? "Clear workspace…" : "Delete account…"}
+          </Button>
+        </div>
+      </SettingsSection>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={(o) => {
+          setConfirmOpen(o);
+          if (!o) setTyped("");
+        }}
+        destructive
+        title={isLocal ? "Clear this workspace?" : "Delete your account permanently?"}
+        description={<>Type <span className="font-mono font-medium text-foreground">DELETE</span> to confirm.</>}
+        confirmLabel={isLocal ? "Clear workspace" : "Delete account"}
+        confirmDisabled={typed !== "DELETE"}
+        onConfirm={async () => {
+          await deleteAccount();
+          return false;
+        }}
+      >
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Type DELETE to confirm" autoComplete="off" />
+      </ConfirmDialog>
+    </div>
+  );
+}

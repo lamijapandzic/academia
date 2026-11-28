@@ -1,26 +1,180 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant compact (&:where([data-density="compact"] *));
+
+/* ---------------------------------------------------------------------------
+ * Academia design tokens
+ * All colours are defined as CSS variables so that light/dark themes and the
+ * user-selectable accent colour can be swapped at runtime. See DESIGN_SYSTEM.md.
+ * ------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
+  --background: #f8f9fb;
+  --surface: #ffffff;
+  --surface-2: #f1f3f5;
+  --surface-hover: #f4f5f7;
   --foreground: #171717;
+  /* #737373 from the brand palette falls to 4.26:1 on --surface-2, so secondary
+     text is nudged darker to keep WCAG AA (4.5:1) on every surface. */
+  --muted-foreground: #696b70;
+  --subtle-foreground: #6f7176;
+  --border: #e5e7eb;
+  --border-strong: #d4d7dd;
+  --input: #e2e4e8;
+
+  --primary: #536b62;
+  --primary-hover: #465c54;
+  --primary-foreground: #ffffff;
+  --primary-soft: color-mix(in oklab, var(--primary) 10%, transparent);
+  --secondary-accent: #8795b5;
+
+  --success: #3f7a5a;
+  --warning: #a46a1f;
+  --danger: #b5463d;
+  --info: #4f6f9a;
+
+  --ring: color-mix(in oklab, var(--primary) 55%, transparent);
+  --shadow-color: 220 15% 20%;
+  --overlay: rgb(16 17 18 / 0.32);
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
 }
+
+:root[data-accent="slate"] { --primary: #5b6890; --primary-hover: #4d597d; }
+:root[data-accent="clay"] { --primary: #9a5f4a; --primary-hover: #84503e; }
+:root[data-accent="ink"] { --primary: #2f3a4a; --primary-hover: #252e3b; }
+:root[data-accent="plum"] { --primary: #7a5a78; --primary-hover: #684c66; }
+:root[data-accent="ochre"] { --primary: #8a6d2f; --primary-hover: #765d27; }
+
+.dark {
+  --background: #101112;
+  --surface: #17191c;
+  --surface-2: #202226;
+  --surface-hover: #1d1f23;
+  --foreground: #f5f5f5;
+  --muted-foreground: #a1a1aa;
+  --subtle-foreground: #8e8e97;
+  --border: #2b2d31;
+  --border-strong: #3a3d42;
+  --input: #2f3136;
+
+  --primary: #91b4a3;
+  --primary-hover: #a3c2b3;
+  --primary-foreground: #0f1512;
+  --secondary-accent: #a3afcb;
+
+  --success: #79b593;
+  --warning: #d6a45c;
+  --danger: #e0786e;
+  --info: #8fa9d1;
+
+  --shadow-color: 0 0% 0%;
+  --overlay: rgb(0 0 0 / 0.55);
+}
+
+.dark[data-accent="slate"] { --primary: #a3afcb; --primary-hover: #b4bed6; }
+.dark[data-accent="clay"] { --primary: #d29a84; --primary-hover: #dcab98; }
+.dark[data-accent="ink"] { --primary: #c4ccd8; --primary-hover: #d2d8e1; }
+.dark[data-accent="plum"] { --primary: #c4a2c1; --primary-hover: #cfb2cc; }
+.dark[data-accent="ochre"] { --primary: #d1b36f; --primary-hover: #dbc184; }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-hover: var(--surface-hover);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary-accent: var(--secondary-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.05);
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 1px 3px hsl(var(--shadow-color) / 0.04);
+  --shadow-md: 0 4px 12px -2px hsl(var(--shadow-color) / 0.08), 0 2px 4px -2px hsl(var(--shadow-color) / 0.05);
+  --shadow-lg: 0 16px 40px -12px hsl(var(--shadow-color) / 0.18), 0 4px 12px -4px hsl(var(--shadow-color) / 0.08);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --animate-fade-in: fade-in 200ms var(--ease-out-quart);
+  --animate-scale-in: scale-in 180ms var(--ease-out-quart);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.97) translateY(2px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Dialog overlays and transitions from Radix data attributes */
+  [data-state="open"][data-slot="overlay"] { animation: fade-in 180ms var(--ease-out-quart); }
+  [data-state="open"][data-slot="content"] { animation: scale-in 180ms var(--ease-out-quart); }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
