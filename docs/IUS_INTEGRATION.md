@@ -111,10 +111,10 @@ structurally (no AI), rate-limited and cached.
 | Course | Specification | Official source (2026-11-28) |
 | --- | --- | --- |
 | ELIT100 | Final 30, Midterm 30, Project & Presentation 20, Quizzes 20 (×3) | Matches |
-| MATH101 | Final 40, Midterm 40, Quizzes/Homework 20 | See `catalog.json` after the crawl completes |
+| MATH101 | Final 40, Midterm 40, Quizzes/Homework 20 | Matches (2026/2027 Fall: Final 40, Midterm 40, Assignments + Quizzes 20) |
 | CULT101 | (as given in the specification) | **Differs:** Final 40, Midterm 20, Research Paper 20, Presentation 10, Participation and discussion 10. The official syllabus is used. |
-| ENS101 | — | See `catalog.json` |
-| MATH201 | historical | Marked historical unless a 2026/2027 syllabus exists |
+| ENS101 | — | 2026/2027 Fall: Final 40, Midterm 20, Project 20, Tutorial 10 (×10), Tests 10 (×10) |
+| MATH201 | historical | Latest published syllabus is 2025/2026 Spring (Final 40, Midterm 30, Quizzes 30 ×2) → marked historical; import asks for confirmation |
 
 ## Unresolved questions
 

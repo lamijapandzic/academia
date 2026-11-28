@@ -17,6 +17,8 @@ const pages = [
   { name: "calendar semester", path: "/calendar?view=semester", demo: true },
   { name: "attendance", path: "/attendance", demo: true },
   { name: "goals", path: "/goals", demo: true },
+  { name: "academic progress", path: "/progress", demo: true },
+  { name: "course catalog", path: "/courses/catalog", demo: true },
 ];
 
 for (const p of pages) {

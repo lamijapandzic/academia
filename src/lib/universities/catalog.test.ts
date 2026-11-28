@@ -125,6 +125,22 @@ describe("published catalog snapshot", () => {
       }
     }
   });
+  // Templates named in the integration spec, checked against the official syllabi (retrieved 2026-11-28).
+  const latest = (code: string) => snap.courses.find((c: { code: string }) => c.code === code)?.syllabi[0] as CatalogSyllabus | undefined;
+  const weights = (s: CatalogSyllabus | undefined) => (s?.components ?? []).map((c) => [c.name, c.weight, c.quantity]);
+  it("matches the official ELIT100, MATH101 and ENS101 2026/2027 syllabi", () => {
+    expect(latest("ELIT100")?.status).toBe("current");
+    expect(weights(latest("ELIT100"))).toEqual(expect.arrayContaining([["Final Exam", 30, 1], ["Midterm Exam", 30, 1], ["Project and Presentation", 20, 1], ["Quizzes", 20, 3]]));
+    expect(latest("MATH101")?.status).toBe("current");
+    expect(weights(latest("MATH101"))).toEqual(expect.arrayContaining([["Final Exam", 40, 1], ["Midterm exam", 40, 1], ["Assignments + Quizzes", 20, 1]]));
+    expect(latest("ENS101")?.status).toBe("current");
+  });
+  it("uses the official CULT101 weights and marks MATH201 as historical", () => {
+    expect(weights(latest("CULT101"))).toEqual(
+      expect.arrayContaining([["Final Exam", 40, 1], ["Midterm Exam", 20, 1], ["Research Paper", 20, 1], ["Presentation", 10, 1], ["Participation and discussion", 10, 1]]),
+    );
+    expect(latest("MATH201")?.status).toBe("historical");
+  });
   it("contains no lecturer e-mail addresses", () => {
     expect(JSON.stringify(snap)).not.toMatch(/@ius\.edu\.ba/);
   });

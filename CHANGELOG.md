@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Course Grades tab: IUS record panel (enrollment status, official transcript grade, B&H equivalent, grade provenance), rounding rule per scheme, makeup assessments, projected semester GPA/CGPA and honours in the simulator.
 - Dashboard widget **Academic standing**; IUS scale preset.
 - Migration `20261129090000_university_integration.sql` and RLS tests.
+- E2E flow `e2e/ius.spec.ts`; Academic Progress and catalog pages added to the axe suite.
+
+### Fixed
+- Select fields inside a `Field` had no accessible name (the label's `id` landed on Radix's root instead of the trigger). `Select` now forwards `id`/`aria-*` to its trigger, including inside react-hook-form `Controller`s.
 
 ## [0.2.0] — 2026-11-28 — Phase 2: Academic management
 
