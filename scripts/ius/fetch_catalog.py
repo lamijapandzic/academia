@@ -104,8 +104,15 @@ def cmd_index(out: str):
 
 
 # ---------------------------------------------------------------- details
-def cmd_details(out: str, limit: int | None):
+def is_first_cycle(row) -> bool:
+    m = re.match(r"^[A-Z]{2,5}\s?(\d{3})", row["title_full"])
+    return bool(m) and 100 <= int(m.group(1)) < 500
+
+
+def cmd_details(out: str, limit: int | None, first_cycle_only: bool = False):
     idx = json.load(open(os.path.join(out, "index.json")))
+    if first_cycle_only:
+        idx["rows"] = [r for r in idx["rows"] if is_first_cycle(r)]
     pages = os.path.join(out, "pages")
     os.makedirs(pages, exist_ok=True)
     done = 0
@@ -150,7 +157,8 @@ def parse_syllabus(page: str) -> dict:
     comps = []
     sect = re.search(r'(?s)id="courseAssessment".*?(?:id="gradingsystem"|</section>)', page)
     if sect:
-        for item in re.findall(r'(?s)<div class="criteria-item">(.*?)<p class="criteriadetails"', sect.group(0)):
+        # Split on every component block; markup differs slightly between syllabi.
+        for item in re.split(r'<div[^>]*class="[^"]*criteria-item[^"]*"[^>]*>', sect.group(0))[1:]:
             pct = re.search(r'criteria-percent">\s*([\d.,]+)\s*%', item)
             qty = re.search(r'assestmentQty[^>]*>\s*x?(\d+)', item)
             name = re.search(r"(?s)<h5>(.*?)</h5>", item)
@@ -359,6 +367,71 @@ def cmd_curricula(out: str, json_out: str):
         json.dump({"source": f"{WWW}/en/curricula", "fetched_at": date.today().isoformat(), "curricula": results}, f, ensure_ascii=False, indent=1)
 
 
+# ---------------------------------------------------------------- publish
+CURRENT_YEAR = "2026/2027"
+
+
+def norm_year(y):
+    m = re.match(r"(\d{4})\s*[-/–]\s*(\d{4})", y or "")
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def cmd_publish(out: str, public_dir: str):
+    """Writes the app-facing, versioned catalog + curricula snapshots (validated data only)."""
+    full = json.load(open(os.path.join(out, "catalog-full.json")))
+    cur = json.load(open(os.path.join(out, "curricula.json")))
+    by_code: dict[str, dict] = {}
+    for c in full["courses"]:
+        e = by_code.setdefault(c["code"], {"code": c["code"], "title": c["title"], "ects": c.get("ects"), "unit": c.get("academic_unit"), "syllabi": []})
+        if "components" not in c:
+            status = "not_retrieved"
+        else:
+            total = round(sum(x["weight"] for x in c["components"]), 2)
+            year = norm_year(c.get("academic_year"))
+            if not c["components"] or abs(total - 100) > 0.01:
+                status = "incomplete"
+            elif year is None or year < CURRENT_YEAR:
+                status = "historical"
+            else:
+                status = "current"
+        e["syllabi"].append(
+            {
+                "slug": c["slug"],
+                "url": c["source_url"],
+                "academic_year": norm_year(c.get("academic_year")),
+                "semester": c.get("semester") if c.get("semester") not in (None, "-") else None,
+                "retrieved_at": c.get("retrieved_at"),
+                "status": status,
+                "components": c.get("components", []),
+                "prerequisites": c.get("prerequisites", []),
+                "weekly_hours": c.get("weekly_hours"),
+                "learning_outcomes": c.get("learning_outcomes", []),
+                "weekly_topics": c.get("weekly_topics", []),
+            }
+        )
+    rank = {"current": 0, "historical": 1, "incomplete": 2, "not_retrieved": 3}
+    courses = []
+    for e in by_code.values():
+        e["syllabi"].sort(key=lambda x: (rank[x["status"]], -int((x["academic_year"] or "0000/0000")[:4])))
+        courses.append(e)
+    courses.sort(key=lambda e: e["code"])
+    valid, unparsed = [], []
+    for c in cur["curricula"]:
+        n = len(c["semesters"])
+        tot = sum(sm["ects"] for sm in c["semesters"])
+        ok = n >= 8 and not c["parse_warnings"] and c["total_ects"] and abs(tot - c["total_ects"]) < 0.01
+        meta = {k: c[k] for k in ("file", "label", "source_url", "historical", "double_degree", "partner", "program_title", "academic_year", "total_ects", "applies_from_intake")}
+        meta["id"] = c["file"].removesuffix(".pdf").replace(" ", "")
+        (valid.append({**meta, "semesters": c["semesters"]}) if ok else unparsed.append(meta))
+    os.makedirs(public_dir, exist_ok=True)
+    stamp = date.today().isoformat()
+    head = {"university": "ius", "generated_at": stamp, "current_academic_year": CURRENT_YEAR, "notice": full["notice"]}
+    json.dump({**head, "source": full["source"], "courses": courses}, open(os.path.join(public_dir, "catalog.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({**head, "source": cur["source"], "curricula": valid, "unparsed": unparsed}, open(os.path.join(public_dir, "curricula.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    counts = {k: sum(1 for c in courses for sy in c["syllabi"] if sy["status"] == k) for k in rank}
+    print(f"{len(courses)} course codes; syllabi by status {counts}; {len(valid)} curricula validated, {len(unparsed)} need manual import")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         print(__doc__)
@@ -367,9 +440,12 @@ if __name__ == "__main__":
     if cmd == "index":
         cmd_index(out)
     elif cmd == "details":
-        cmd_details(out, int(sys.argv[3]) if len(sys.argv) > 3 else None)
+        args = [a for a in sys.argv[3:] if not a.startswith("--")]
+        cmd_details(out, int(args[0]) if args else None, "--first-cycle" in sys.argv)
     elif cmd == "build":
         cmd_build(out, sys.argv[3])
+    elif cmd == "publish":
+        cmd_publish(out, sys.argv[3])
     elif cmd == "curricula":
         cmd_curricula(out, sys.argv[3])
     else:

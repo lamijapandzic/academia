@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { CourseDot } from "@/components/academic/course-dot";
 import { ChipSelect } from "@/components/settings/settings-view";
 import { AvatarUpload } from "@/components/settings/avatar-upload";
+import { UniversitySettings } from "@/components/settings/university-settings";
 import { errorMessage, useProfile, usePreferences } from "@/lib/data/hooks";
 import { useRepository } from "@/lib/data/provider";
 import { DEFAULT_DASHBOARD_LAYOUT } from "@/lib/data/defaults";
@@ -236,7 +237,8 @@ function OnboardingFlow({ initialName, prefs }: { initialName: string; prefs: Us
 
             {step === 1 ? (
               <>
-                <StepTitle eyebrow="Step 2 of 5" title="Region and grading" description="We detected your time zone from this device." />
+                <StepTitle eyebrow="Step 2 of 5" title="University, region and grading" description="Choose your university if it's supported, so Academia can use its grading scale and course catalog. We detected your time zone from this device." />
+                <UniversitySettings profile={profile} compact />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field id="ob-tz" label="Time zone">
                     <Select value={region.timezone} onValueChange={(timezone) => setRegion({ ...region, timezone })}>

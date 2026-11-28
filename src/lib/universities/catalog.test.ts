@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { curriculumSemesterFor, itemName, kindForComponent, planImport, searchCatalog, type CatalogSyllabus } from "./catalog";
+import { IUS_RULES } from "./ius/rules";
+import { IUS_SYLLABUS_URL, parseIusSyllabus } from "./ius/syllabus-parser";
+
+const syllabus = (extra: Partial<CatalogSyllabus> = {}): CatalogSyllabus => ({
+  slug: "math101-calculus-i",
+  url: "https://ecampus.ius.edu.ba/syllabus/math101-calculus-i",
+  academic_year: "2026/2027",
+  semester: "Fall",
+  retrieved_at: "2026-11-28",
+  status: "current",
+  components: [
+    { name: "Final Exam", weight: 40, quantity: 1 },
+    { name: "Midterm exam", weight: 40, quantity: 1 },
+    { name: "Quizzes", weight: 20, quantity: 3 },
+  ],
+  prerequisites: [],
+  weekly_hours: "3 + 2",
+  learning_outcomes: ["Compute derivatives"],
+  weekly_topics: [],
+  ...extra,
+});
+const opts = { semester_id: "s", color: "sage" as const, rules: IUS_RULES };
+
+describe("planImport", () => {
+  it("keeps category weights and splits multi-item components", () => {
+    const p = planImport({ code: "MATH101", title: "Calculus I", ects: 6 }, syllabus(), opts);
+    expect(p.categories.map((c) => [c.name, c.weight])).toEqual([["Final Exam", 40], ["Midterm exam", 40], ["Quizzes", 20]]);
+    expect(p.assessments.filter((a) => a.categoryKey === 2).map((a) => a.name)).toEqual(["Quiz 1", "Quiz 2", "Quiz 3"]);
+    expect(p.categories.reduce((s, c) => s + c.weight, 0)).toBe(100);
+    expect(p.needsConfirmation).toBe(false);
+    expect(p.scheme).toMatchObject({ pass_percent: 55, university_id: "ius", rounding: "none" });
+    expect(p.scheme.scale.find((b) => b.label === "C")).toMatchObject({ min_percent: 55, points: 2, local: "6 (E)" });
+    expect(p.course).toMatchObject({ catalog_code: "MATH101", syllabus_version: "2026-2027 Fall · retrieved 2026-11-28", credits: 6 });
+  });
+
+  it("requires confirmation for historical or incomplete syllabi", () => {
+    const hist = planImport({ code: "MATH201", title: "Linear Algebra", ects: 6 }, syllabus({ status: "historical", academic_year: "2025/2026" }), opts);
+    expect(hist.needsConfirmation).toBe(true);
+    expect(hist.warnings[0]).toMatch(/2025\/2026/);
+    const inc = planImport({ code: "X", title: "X", ects: null }, syllabus({ status: "incomplete", components: [{ name: "Final Exam", weight: 40, quantity: 1 }] }), opts);
+    expect(inc.needsConfirmation).toBe(true);
+    expect(inc.warnings.join(" ")).toMatch(/40%/);
+    expect(inc.warnings.join(" ")).toMatch(/ECTS/);
+  });
+
+  it("names individual items sensibly", () => {
+    expect(itemName("Quizzes")).toBe("Quiz");
+    expect(itemName("Labs")).toBe("Lab");
+    expect(itemName("Activities")).toBe("Activity");
+    expect(itemName("Assignments + Quizzes")).toBe("Assignments + Quizzes");
+    expect(itemName("Class")).toBe("Class");
+  });
+
+  it("maps component names to assessment kinds", () => {
+    expect(kindForComponent("Midterm exam")).toBe("midterm");
+    expect(kindForComponent("Final Exam")).toBe("exam");
+    expect(kindForComponent("Quizzes")).toBe("quiz");
+    expect(kindForComponent("Project and Presentation")).toBe("presentation");
+    expect(kindForComponent("Attendance")).toBe("participation");
+  });
+});
+
+describe("catalog search and curriculum semester", () => {
+  const courses = [
+    { code: "MATH101", title: "Calculus I", ects: 6, unit: "Mathematics", syllabi: [] },
+    { code: "ELIT100", title: "Academic English and Effective Communication", ects: 6, unit: "English", syllabi: [] },
+  ];
+  it("matches codes with or without spaces and titles", () => {
+    expect(searchCatalog(courses, "math 101").map((c) => c.code)).toEqual(["MATH101"]);
+    expect(searchCatalog(courses, "academic english").map((c) => c.code)).toEqual(["ELIT100"]);
+    expect(searchCatalog(courses, "", { unit: "English" })).toHaveLength(1);
+  });
+  it("derives the curriculum semester from intake year and term", () => {
+    expect(curriculumSemesterFor(2026, "2026-10-01")).toBe(1);
+    expect(curriculumSemesterFor(2026, "2027-02-20")).toBe(2);
+    expect(curriculumSemesterFor(2025, "2026-10-01")).toBe(3);
+    expect(curriculumSemesterFor(2023, "2027-02-20")).toBe(8);
+  });
+});
+
+describe("parseIusSyllabus", () => {
+  const html = readFileSync(path.join(import.meta.dirname, "__fixtures__", "ius-syllabus.html"), "utf8");
+  const p = parseIusSyllabus(html);
+  it("extracts identity, credits, term and prerequisites", () => {
+    expect(p).toMatchObject({ code: "TEST101", title: "Sample Course", ects: 6, academic_year: "2026/2027", semester: "Fall" });
+    expect(p.prerequisites).toEqual(["MATH101", "CS103"]);
+  });
+  it("extracts components with quantities and validates weights", () => {
+    expect(p.components).toEqual([
+      { name: "Final Exam", weight: 40, quantity: 1 },
+      { name: "Midterm exam", weight: 40, quantity: 1 },
+      { name: "Assignments + Quizzes", weight: 20, quantity: 3 },
+    ]);
+    expect(p.problems).toEqual([]);
+  });
+  it("ignores commented-out template content", () => {
+    expect(p.learning_outcomes).toEqual(["Explain limits & continuity.", "Compute derivatives."]);
+    expect(p.weekly_topics).toEqual(["Functions", "Limits"]);
+  });
+  it("flags missing data", () => {
+    expect(parseIusSyllabus("<html><title>Nothing</title></html>").problems.length).toBeGreaterThan(1);
+  });
+  it("only accepts E-Campus syllabus URLs", () => {
+    expect(IUS_SYLLABUS_URL.test("https://ecampus.ius.edu.ba/syllabus/math101-calculus-i")).toBe(true);
+    expect(IUS_SYLLABUS_URL.test("https://ecampus.ius.edu.ba/user/login")).toBe(false);
+    expect(IUS_SYLLABUS_URL.test("https://evil.example/syllabus/x")).toBe(false);
+    expect(IUS_SYLLABUS_URL.test("http://ecampus.ius.edu.ba/syllabus/x")).toBe(false);
+  });
+});
+
+describe("published catalog snapshot", () => {
+  const snap = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "..", "public", "data", "ius", "catalog.json"), "utf8"));
+  it("has source URLs and statuses on every syllabus, and current ones total 100%", () => {
+    for (const c of snap.courses) {
+      for (const s of c.syllabi) {
+        expect(s.url).toMatch(/^https:\/\/ecampus\.ius\.edu\.ba\/syllabus\//);
+        if (s.status === "current") {
+          expect(s.retrieved_at).toBeTruthy();
+          expect(Math.abs(s.components.reduce((t: number, x: { weight: number }) => t + x.weight, 0) - 100)).toBeLessThan(0.01);
+        }
+      }
+    }
+  });
+  it("contains no lecturer e-mail addresses", () => {
+    expect(JSON.stringify(snap)).not.toMatch(/@ius\.edu\.ba/);
+  });
+});

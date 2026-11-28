@@ -29,6 +29,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { signOutEverywhere } from "@/components/shell/sign-out";
 import { cn } from "@/lib/utils";
 import { AvatarUpload } from "./avatar-upload";
+import { UniversitySettings } from "./university-settings";
 
 const TABS = [
   { id: "profile", label: "Profile" },
@@ -172,6 +173,9 @@ function AcademicSettings() {
 
   return (
     <div className="grid gap-8">
+      <SettingsSection title="University" description="Optional. Supported universities bring their official grading scale, public course catalog and academic rules.">
+        <UniversitySettings profile={p} />
+      </SettingsSection>
       <SettingsSection title="Region" description="Dates, the timetable and countdowns use this time zone.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="tz" label="Time zone">

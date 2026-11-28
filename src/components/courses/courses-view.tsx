@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Archive, GraduationCap, Plus } from "lucide-react";
+import { Archive, BookOpenCheck, GraduationCap, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -69,6 +69,13 @@ export function CoursesView() {
                   ))}
                 </SelectContent>
               </Select>
+            ) : null}
+            {ws.profile?.university_id === "ius" ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href="/courses/catalog">
+                  <BookOpenCheck /> Add from IUS catalog
+                </Link>
+              </Button>
             ) : null}
             <Button size="sm" onClick={() => shell.openCourseDialog({ semesterId: sem.id })}>
               <Plus /> New course
