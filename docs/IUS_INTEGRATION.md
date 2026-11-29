@@ -90,6 +90,14 @@ The catalog is a static, versioned snapshot in `public/data/ius/`:
   totalling 100 %), **historical** (older year — confirm before use),
   **incomplete** (weights don't total 100 % on the source page),
   **not retrieved** (listed in the index, page not fetched yet).
+
+  Snapshot of 2026-11-29: all 1,747 listed courses (undergraduate and
+  graduate) retrieved. Latest syllabus per course: 352 current, 796 historical,
+  599 incomplete (450 total under 100 %, 15 over 100 %, 134 list no components).
+  Spot checks (e.g. ARCH406 2026/2027 lists only a 40 % final; CS555 lists four
+  40 % components) confirm these totals are as published, not parser errors.
+  Incomplete and historical plans are never imported without the student's
+  confirmation.
 - `curricula.json` — validated program semester plans (each semester's ECTS
   checked against the PDF's "Semester Total") plus `unparsed` programs that are
   shown as link-only.
@@ -152,7 +160,7 @@ python3 scripts/ius/fetch_catalog.py publish /tmp/ius public/data/ius
 ```
 
 `details` is resumable (skips pages already downloaded) and honours the
-10-second crawl delay, so a full first-cycle crawl takes a few hours.
+10-second crawl delay, so a full crawl (≈1,750 pages) takes about 5½ hours.
 `--priority=CODE,CODE` fetches the named courses first. Requires `pdftotext`
 (poppler-utils) for curricula. Then run `npm run check`; the snapshot tests
 validate the published files.
