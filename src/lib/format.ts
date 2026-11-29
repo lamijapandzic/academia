@@ -93,3 +93,13 @@ export const ASSESSMENT_KIND_LABEL: Record<string, string> = {
   participation: "Participation",
   other: "Other",
 };
+
+/** "just now", "5 min ago", "3 h ago", "yesterday", then a date. */
+export function formatRelative(iso: string, now: Date = new Date()): string {
+  const diff = (now.getTime() - new Date(iso).getTime()) / 1000;
+  if (diff < 45) return "just now";
+  if (diff < 3600) return `${Math.max(1, Math.round(diff / 60))} min ago`;
+  if (diff < 86400) return `${Math.round(diff / 3600)} h ago`;
+  if (diff < 172800) return "yesterday";
+  return formatDate(iso.slice(0, 10));
+}

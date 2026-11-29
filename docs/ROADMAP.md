@@ -29,13 +29,16 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Dashboard: deadlines, upcoming exams with required scores, grades; Today's focus extended with exams, deadlines, overdue work and attendance warnings
 - [ ] Carried forward: Google Calendar / Outlook sync (Phase 7, authorised APIs), timetable import from PDF/images (Phase 4, AI-assisted), reminders and notifications (Phase 6), AI task breakdown (Phase 4), separate timetable versions per academic week
 
-## Phase 3 — Knowledge workspace
+## Phase 3 — Knowledge workspace ✅
 
-- [ ] Document uploads, library, processing states, signed URLs
-- [ ] Rich-text notes (Tiptap): slash commands, templates, KaTeX, backlinks, version history, export
-- [ ] Global keyword search
-- [ ] Formula library
-- [ ] Document viewer
+- [x] Document uploads (drag and drop, multiple files, 25 MB), library with course/type filters, processing states (uploading → processing → ready / failed), private storage with signed URLs; IndexedDB storage in local workspaces
+- [x] Browser-side text extraction (PDF text layer, text/Markdown) for search inside documents; scanned PDFs flagged as not searchable
+- [x] Rich-text notes (Tiptap): toolbar, slash commands, seven templates, KaTeX inline and block equations, tables, to-do lists, `[[links]]` with backlinks and one-click creation of missing notes, autosave, version history with line diff and restore, Markdown export, print to PDF, tags, pin, archive
+- [x] Global keyword search in the command palette across notes, documents and formulas (diacritic-insensitive, snippets with highlights)
+- [x] Formula library with live KaTeX preview, variable tables (symbols suggested from the LaTeX), units, worked examples, tags, favourites
+- [x] Document viewer: PDF (lazy page rendering, zoom, page navigation), images, text; download for Word/PowerPoint
+- [x] Course workspace tabs: Notes, Materials, Formulas
+- [ ] Carried forward: OCR for scanned PDFs and semantic search (Phase 4), PDF annotations/highlights (Phase 4 Study Studio), real-time collaboration (Phase 7)
 
 ## Phase 4 — AI integration
 

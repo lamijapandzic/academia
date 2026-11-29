@@ -19,6 +19,11 @@ const pages = [
   { name: "goals", path: "/goals", demo: true },
   { name: "academic progress", path: "/progress", demo: true },
   { name: "course catalog", path: "/courses/catalog", demo: true },
+  { name: "notes", path: "/notes", demo: true },
+  { name: "note editor", path: "/notes/d0000000-0000-4000-8000-710000000001", demo: true },
+  { name: "library", path: "/library", demo: true },
+  { name: "formulas", path: "/formulas", demo: true },
+  { name: "course notes", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=notes", demo: true },
 ];
 
 for (const p of pages) {

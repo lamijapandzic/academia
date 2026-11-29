@@ -4,7 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { BookPlus, CalendarClock, CalendarPlus, CalendarRange, ChartNoAxesColumn, Circle, GraduationCap, Keyboard, LayoutGrid, ListTodo, LogOut, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import { BookPlus, CalendarClock, CalendarPlus, CalendarRange, ChartNoAxesColumn, Circle, FilePlus2, FileText, GraduationCap, Keyboard, LayoutGrid, ListTodo, LogOut, Moon, NotebookPen, PanelLeft, Search, Sigma, Sun } from "lucide-react";
+import { searchItems, type SearchItem } from "@/lib/domain/search";
 import { useEntities } from "@/lib/data/hooks";
 import { isDone } from "@/lib/domain/tasks";
 import { upcomingExams } from "@/lib/domain/upcoming";
@@ -36,6 +37,27 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const assessments = useEntities("assessments");
   const openTasks = (tasks.data ?? []).filter((t) => !isDone(t));
   const exams = upcomingExams(assessments.data ?? [], ws.courses, ws.clock.date);
+  const notes = useEntities("notes");
+  const documents = useEntities("documents");
+  const formulas = useEntities("formulas");
+  // Full-text search over notes, documents and formulas (cmdk's own filter only sees item labels).
+  const knowledge = React.useMemo(() => {
+    if (search.trim().length < 2) return [];
+    const courseName = (id: string | null) => ws.courses.find((c) => c.id === id)?.name;
+    const items: SearchItem[] = [
+      ...(notes.data ?? []).filter((n) => !n.is_archived).map((n) => ({ kind: "note" as const, id: n.id, title: n.title, body: n.content_text, meta: courseName(n.course_id), href: `/notes/${n.id}` })),
+      ...(documents.data ?? []).map((d) => ({ kind: "document" as const, id: d.id, title: d.title, body: d.extracted_text ?? "", meta: courseName(d.course_id), href: `/library/${d.id}` })),
+      ...(formulas.data ?? []).map((f) => ({
+        kind: "formula" as const,
+        id: f.id,
+        title: f.name,
+        body: [f.latex, f.description, ...f.variables.map((v) => `${v.symbol} ${v.meaning}`)].filter(Boolean).join("\n"),
+        meta: courseName(f.course_id),
+        href: f.course_id ? `/courses/${f.course_id}?tab=formulas` : "/formulas",
+      })),
+    ];
+    return searchItems(items, search, 12);
+  }, [search, notes.data, documents.data, formulas.data, ws.courses]);
 
   const run = (fn: () => void) => {
     onOpenChange(false);
@@ -63,7 +85,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               <Command.Input
                 value={search}
                 onValueChange={setSearch}
-                placeholder="Search courses, pages and actions…"
+                placeholder="Search notes, documents, formulas, courses and actions…"
                 className="h-12 flex-1 bg-transparent text-[14px] outline-none placeholder:text-subtle-foreground"
               />
               <Kbd>Esc</Kbd>
@@ -103,6 +125,30 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 </Command.Group>
               ) : null}
 
+              {knowledge.length ? (
+                <Command.Group heading="Notes, documents and formulas" className={groupClass} forceMount>
+                  {knowledge.map((h) => {
+                    const Icon = h.kind === "note" ? NotebookPen : h.kind === "document" ? FileText : Sigma;
+                    return (
+                      <Command.Item key={`${h.kind}-${h.id}`} forceMount value={`${h.kind} ${h.title} ${h.id}`} onSelect={() => run(() => router.push(h.href))} className={`${itemClass} h-auto min-h-9 py-1.5`}>
+                        <Icon />
+                        <span className="grid min-w-0">
+                          <span className="truncate">{h.title}</span>
+                          {h.snippet ? (
+                            <span className="truncate text-[11.5px] text-muted-foreground">
+                              {h.snippet.text.slice(0, h.snippet.start)}
+                              <mark className="rounded-sm bg-warning/20 text-foreground">{h.snippet.text.slice(h.snippet.start, h.snippet.end)}</mark>
+                              {h.snippet.text.slice(h.snippet.end)}
+                            </span>
+                          ) : null}
+                        </span>
+                        {h.meta ? <span className="ml-auto shrink-0 text-[11px] text-subtle-foreground">{h.meta}</span> : null}
+                      </Command.Item>
+                    );
+                  })}
+                </Command.Group>
+              ) : null}
+
               {openTasks.length && search ? (
                 <Command.Group heading="Tasks" className={groupClass}>
                   {openTasks.slice(0, 50).map((t) => (
@@ -126,6 +172,15 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 </Command.Item>
                 <Command.Item value="new event create calendar schedule" onSelect={() => run(() => router.push("/calendar?new=1"))} className={itemClass}>
                   <CalendarClock /> New calendar event
+                </Command.Item>
+                <Command.Item value="new note write create page" onSelect={() => run(() => router.push("/notes?new=1"))} className={itemClass}>
+                  <NotebookPen /> New note
+                </Command.Item>
+                <Command.Item value="upload document file pdf library slides" onSelect={() => run(() => router.push("/library"))} className={itemClass}>
+                  <FilePlus2 /> Upload a document
+                </Command.Item>
+                <Command.Item value="new formula equation latex" onSelect={() => run(() => router.push("/formulas?new=1"))} className={itemClass}>
+                  <Sigma /> New formula
                 </Command.Item>
                 {ws.semesterCourses.map((c) => (
                   <Command.Item key={`grade-${c.id}`} value={`add grade score result ${c.name} ${c.code ?? ""}`} onSelect={() => run(() => router.push(`/courses/${c.id}?tab=grades`))} className={itemClass}>

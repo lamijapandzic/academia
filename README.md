@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 2 — Academic management.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance and goals are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: Phase 3 — Knowledge workspace.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library and a formula library are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -24,6 +24,10 @@ Academia is a student operating system — one calm workspace for semesters, cou
 | Attendance | Per-course policies, quick marking, rates, absences remaining and warnings. |
 | Goals | GPA, course-grade, credit and task goals measured from your data; milestones; manual tracking. |
 | University rules (IUS) | Optional IUS mode: official grade scale with B&H equivalents, ECTS-weighted GPA/CGPA, repeats, special grades, standing, Dean's/Rector's list indicators, course catalog from public E-Campus syllabi with program recommendations and syllabus-link import, Academic Progress page and dashboard widget. Independent tool — not affiliated with IUS. See [IUS integration](docs/IUS_INTEGRATION.md). |
+| Notes | Rich-text editor with slash commands, templates, KaTeX equations, tables, to-dos, `[[links]]` and backlinks, autosave, version history with diff/restore, Markdown export. |
+| Library | Upload PDFs, images, text, Word and PowerPoint (private storage); PDF viewer; search inside documents (text extracted in your browser). |
+| Formula library | LaTeX formulas with live preview, variables and units, worked examples, favourites. |
+| Global search | ⌘K searches notes, documents and formulas with highlighted snippets. |
 | Settings | Profile, time zone, grading system, language preferences, study preferences, theme, accent colour, density, navigation, export, password change, account deletion. |
 | Modes | **Cloud** (Supabase, RLS-protected) · **Local** (browser-only workspace) · **Demo** (clearly labelled sample data in the browser). |
 

@@ -1,5 +1,6 @@
-import type { AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
+import type { Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
 import { SCALE_PRESETS } from "@/lib/domain/grades";
+import { richTextToPlain } from "@/lib/domain/notes";
 import { expectedSessions } from "@/lib/domain/attendance";
 import { addDays, isoWeekday, utcToISO } from "@/lib/domain/time";
 
@@ -258,7 +259,61 @@ export function buildDemoWorkspace(
     },
   ];
 
+  // Knowledge workspace (Phase 3): two linked notes and a small formula sheet.
+  const t = (text: string, marks?: string[]): RichNode => ({ type: "text", text, ...(marks ? { marks: marks.map((m) => ({ type: m })) } : {}) });
+  const para = (...c: RichNode[]): RichNode => ({ type: "paragraph", content: c });
+  const head = (text: string): RichNode => ({ type: "heading", attrs: { level: 2 }, content: [t(text)] });
+  const kinematicsDoc: RichNode = {
+    type: "doc",
+    content: [
+      head("Key ideas"),
+      para(t("Velocity is the "), t("rate of change", ["bold"]), t(" of position: "), { type: "inlineMath", attrs: { latex: "v = \\frac{dx}{dt}" } }, t(".")),
+      para(t("With constant acceleration the position is")),
+      { type: "blockMath", attrs: { latex: "x(t) = x_0 + v_0 t + \\tfrac{1}{2} a t^2" } },
+      head("Questions to follow up"),
+      { type: "taskList", content: [{ type: "taskItem", attrs: { checked: false }, content: [para(t("Why is the area under v(t) the displacement?"))] }] },
+      para(t("Forces come next — see [[Newton's laws]].")),
+    ],
+  };
+  const newtonDoc: RichNode = {
+    type: "doc",
+    content: [
+      head("The three laws"),
+      { type: "orderedList", content: ["Inertia: no net force, no change in velocity.", "F = ma — net force equals mass times acceleration.", "Every action has an equal and opposite reaction."].map((x) => ({ type: "listItem", content: [para(t(x))] })) },
+      para(t("Builds on [[Kinematics]].")),
+    ],
+  };
+  const notes: Note[] = [
+    { ...base, id: id("71", 1), course_id: mech.id, document_id: null, title: "Kinematics", content: kinematicsDoc, content_text: richTextToPlain(kinematicsDoc), template: "lecture", tags: ["week 1"], is_pinned: true, is_archived: false },
+    { ...base, id: id("71", 2), course_id: mech.id, document_id: null, title: "Newton's laws", content: newtonDoc, content_text: richTextToPlain(newtonDoc), template: "lecture", tags: ["week 2"], is_pinned: false, is_archived: false },
+  ];
+  const note_links: NoteLink[] = [
+    { ...base, id: id("72", 1), source_note_id: notes[0]!.id, target_note_id: notes[1]!.id },
+    { ...base, id: id("72", 2), source_note_id: notes[1]!.id, target_note_id: notes[0]!.id },
+  ];
+  const formulas: Formula[] = [
+    {
+      ...base, id: id("73", 1), course_id: mech.id, name: "Newton's second law", latex: "\\vec{F}_{net} = m \\vec{a}", description: "Net force on a body of constant mass.",
+      variables: [{ symbol: "F_{net}", meaning: "net force", unit: "N" }, { symbol: "m", meaning: "mass", unit: "kg" }, { symbol: "a", meaning: "acceleration", unit: "m/s²" }],
+      example: "A 2 kg cart accelerating at 3 m/s² needs a net force of 6 N.", tags: ["dynamics"], is_favorite: true, position: 0,
+    },
+    {
+      ...base, id: id("73", 2), course_id: mech.id, name: "Kinetic energy", latex: "E_k = \\frac{1}{2} m v^2", description: null,
+      variables: [{ symbol: "E_k", meaning: "kinetic energy", unit: "J" }, { symbol: "m", meaning: "mass", unit: "kg" }, { symbol: "v", meaning: "speed", unit: "m/s" }],
+      example: null, tags: ["energy"], is_favorite: false, position: 1,
+    },
+    {
+      ...base, id: id("73", 3), course_id: calc.id, name: "Integration by parts", latex: "\\int u \\, dv = uv - \\int v \\, du", description: "Choose u so that du is simpler than u (LIATE).",
+      variables: [], example: null, tags: ["integration"], is_favorite: false, position: 2,
+    },
+  ];
+
   return {
+    documents: [],
+    notes,
+    note_versions: [],
+    note_links,
+    formulas,
     grading_schemes,
     assessment_categories,
     assessments,
