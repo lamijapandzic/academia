@@ -4,7 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { BookPlus, CalendarPlus, CalendarRange, Keyboard, LayoutGrid, LogOut, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import { BookPlus, CalendarClock, CalendarPlus, CalendarRange, ChartNoAxesColumn, Circle, GraduationCap, Keyboard, LayoutGrid, ListTodo, LogOut, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import { useEntities } from "@/lib/data/hooks";
+import { isDone } from "@/lib/domain/tasks";
+import { upcomingExams } from "@/lib/domain/upcoming";
+import { formatDate } from "@/lib/format";
 import { useTheme } from "next-themes";
 import { ALL_NAV_ITEMS, isAvailable } from "@/lib/navigation";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
@@ -28,6 +32,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const { resolvedTheme, setTheme } = useTheme();
   const updatePrefs = useUpdatePreferences();
   const [search, setSearch] = React.useState("");
+  const tasks = useEntities("tasks");
+  const assessments = useEntities("assessments");
+  const openTasks = (tasks.data ?? []).filter((t) => !isDone(t));
+  const exams = upcomingExams(assessments.data ?? [], ws.courses, ws.clock.date);
 
   const run = (fn: () => void) => {
     onOpenChange(false);
@@ -83,6 +91,29 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 </Command.Group>
               ) : null}
 
+              {exams.length ? (
+                <Command.Group heading="Upcoming exams" className={groupClass}>
+                  {exams.slice(0, 8).map((e) => (
+                    <Command.Item key={e.assessment.id} value={`exam ${e.assessment.name} ${e.course.name} ${e.assessment.id}`} onSelect={() => run(() => router.push(`/courses/${e.course.id}?tab=grades`))} className={itemClass}>
+                      <GraduationCap /> {e.assessment.name}
+                      <span className="truncate text-[11px] text-subtle-foreground">{e.course.name}</span>
+                      <span className="ml-auto text-[11px] text-subtle-foreground">{e.days === 0 ? "Today" : `in ${e.days} d`}</span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              ) : null}
+
+              {openTasks.length && search ? (
+                <Command.Group heading="Tasks" className={groupClass}>
+                  {openTasks.slice(0, 50).map((t) => (
+                    <Command.Item key={t.id} value={`task ${t.title} ${t.tags.join(" ")} ${t.id}`} onSelect={() => run(() => router.push(`/tasks?task=${t.id}`))} className={itemClass}>
+                      <Circle /> <span className="truncate">{t.title}</span>
+                      {t.due_date ? <span className="ml-auto text-[11px] text-subtle-foreground">{formatDate(t.due_date, { day: "numeric", month: "short" })}</span> : null}
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              ) : null}
+
               <Command.Group heading="Actions" className={groupClass}>
                 <Command.Item value="new course create add" onSelect={() => run(() => shell.openCourseDialog({ semesterId: ws.currentSemester?.id }))} className={itemClass}>
                   <BookPlus /> New course
@@ -90,6 +121,17 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 <Command.Item value="new semester create term" onSelect={() => run(shell.openSemesterDialog)} className={itemClass}>
                   <CalendarPlus /> New semester
                 </Command.Item>
+                <Command.Item value="new task create assignment todo capture" onSelect={() => run(() => router.push("/tasks?new=1"))} className={itemClass}>
+                  <ListTodo /> New task
+                </Command.Item>
+                <Command.Item value="new event create calendar schedule" onSelect={() => run(() => router.push("/calendar?new=1"))} className={itemClass}>
+                  <CalendarClock /> New calendar event
+                </Command.Item>
+                {ws.semesterCourses.map((c) => (
+                  <Command.Item key={`grade-${c.id}`} value={`add grade score result ${c.name} ${c.code ?? ""}`} onSelect={() => run(() => router.push(`/courses/${c.id}?tab=grades`))} className={itemClass}>
+                    <ChartNoAxesColumn /> Add grades in {c.name}
+                  </Command.Item>
+                ))}
                 <Command.Item value="customize dashboard widgets layout" onSelect={() => run(() => router.push("/overview?customize=1"))} className={itemClass}>
                   <LayoutGrid /> Customize dashboard
                 </Command.Item>

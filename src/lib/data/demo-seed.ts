@@ -1,5 +1,7 @@
-import type { AcademicYear, Course, CourseSchedule, Instructor, Semester, WorkspaceSnapshot } from "@/lib/domain/types";
-import { addDays, utcToISO } from "@/lib/domain/time";
+import type { AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
+import { SCALE_PRESETS } from "@/lib/domain/grades";
+import { expectedSessions } from "@/lib/domain/attendance";
+import { addDays, isoWeekday, utcToISO } from "@/lib/domain/time";
 
 /**
  * Sample data for the demonstration workspace. Every screen that shows it is
@@ -9,7 +11,7 @@ import { addDays, utcToISO } from "@/lib/domain/time";
 export function buildDemoWorkspace(
   userId: string,
   now: Date,
-): Pick<WorkspaceSnapshot, "academic_years" | "semesters" | "courses" | "instructors" | "course_schedules" | "profile"> {
+): Partial<WorkspaceSnapshot> & Pick<WorkspaceSnapshot, "academic_years" | "semesters" | "courses" | "instructors" | "course_schedules" | "profile"> {
   const stamp = now.toISOString();
   const today = utcToISO(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const start = addDays(today, -33);
@@ -55,6 +57,7 @@ export function buildDemoWorkspace(
     target_grade: null,
     is_archived: false,
     position: n - 1,
+    catalog_university: null, catalog_code: null, catalog_source_url: null, syllabus_version: null, section: null, enrollment_status: "in_progress", official_grade: null, 
     ...extra,
   });
 
@@ -65,6 +68,7 @@ export function buildDemoWorkspace(
       category: "Core",
       learning_objectives: ["Apply Newton's laws to multi-body systems", "Use conservation of momentum and energy", "Analyse simple harmonic motion"],
       textbooks: ["Any standard university physics textbook"],
+      target_grade: 70,
     }),
     course(2, "Calculus II", "MAT 152", 7, "sage", {
       description: "Integration techniques, sequences and series, and an introduction to multivariable calculus.",
@@ -124,7 +128,148 @@ export function buildDemoWorkspace(
     instructor(4, 2, "Sample Professor", "professor", "Computing Building, 4.02", "Wed 12:00–13:00"),
   ];
 
+  /* ---- Phase 2 sample data ------------------------------------------ */
+  const id = (prefix: string, n: number) => `d0000000-0000-4000-8000-${prefix}${String(n).padStart(12 - prefix.length, "0")}`;
+  const [mech, calc, ds, writing, linalg] = courses as [Course, Course, Course, Course, Course];
+  const us4 = SCALE_PRESETS.find((p) => p.id === "us_4")!;
+
+  const grading_schemes: GradingScheme[] = [mech, calc, ds, writing].map((c, i) => ({
+    ...base,
+    id: id("5a", i + 1),
+    course_id: c.id,
+    mode: "weighted",
+    pass_percent: us4.pass_percent,
+    scale: us4.scale,
+    pass_fail: false,
+    counts_toward_gpa: true,
+    manual_final_percent: null,
+    university_id: null,
+    rounding: "none",
+  }));
+
+  const catRow = (n: number, course: Course, name: string, weight: number, extra: Partial<AssessmentCategory> = {}): AssessmentCategory => ({
+    ...base, id: id("5b", n), course_id: course.id, name, weight, drop_lowest: 0, is_bonus: false, position: n, ...extra,
+  });
+  const assessment_categories: AssessmentCategory[] = [
+    // The worked example from the product specification.
+    catRow(1, mech, "Midterm", 35),
+    catRow(2, mech, "Quizzes", 10),
+    catRow(3, mech, "Assignments", 15),
+    catRow(4, mech, "Final exam", 40),
+    catRow(5, calc, "Homework", 30),
+    catRow(6, calc, "Exams", 70),
+    catRow(7, ds, "Labs", 40),
+    catRow(8, ds, "Project", 30),
+    catRow(9, ds, "Exam", 30),
+    catRow(10, writing, "Essays", 100),
+  ];
+  const cat = (n: number) => assessment_categories[n - 1]!;
+  const asRow = (n: number, c: AssessmentCategory, name: string, kind: Assessment["kind"], earned: number | null, extra: Partial<Assessment> = {}): Assessment => ({
+    ...base,
+    id: id("5c", n),
+    course_id: c.course_id,
+    category_id: c.id,
+    name,
+    kind,
+    max_points: 100,
+    earned_points: earned,
+    status: earned == null ? "pending" : "graded",
+    due_date: null,
+    due_time: null,
+    min_required_percent: null,
+    location: null,
+    notes: null,
+    position: n, replaces_assessment_id: null,
+    ...extra,
+  });
+  const assessments: Assessment[] = [
+    asRow(1, cat(1), "Midterm exam", "midterm", 55, { due_date: addDays(today, -12), due_time: "09:00" }),
+    asRow(2, cat(2), "Quiz 1", "quiz", 9, { max_points: 10 }),
+    asRow(3, cat(2), "Quiz 2", "quiz", 7.4, { max_points: 10 }),
+    asRow(4, cat(2), "Quiz 3", "quiz", 8.2, { max_points: 10 }),
+    asRow(5, cat(3), "Problem sets", "assignment", 72),
+    asRow(6, cat(4), "Final exam", "exam", null, { due_date: addDays(today, 4), due_time: "10:00", location: "Physics Building, Hall 1", min_required_percent: 40 }),
+    asRow(7, cat(5), "Homework 1–4", "assignment", 88),
+    asRow(8, cat(5), "Homework 5", "assignment", null, { due_date: addDays(today, 1), due_time: "23:59" }),
+    asRow(9, cat(6), "Exam 1", "exam", 74, { due_date: addDays(today, -20) }),
+    asRow(10, cat(6), "Exam 2", "exam", null, { due_date: addDays(today, 18), due_time: "13:00" }),
+    asRow(11, cat(7), "Labs 1–5", "lab", 91),
+    asRow(12, cat(8), "Hash map project", "project", null, { due_date: addDays(today, 9), due_time: "23:59", max_points: 50 }),
+    asRow(13, cat(9), "Final exam", "exam", null, { due_date: addDays(today, 30), due_time: "09:00" }),
+    asRow(14, cat(10), "Argumentative essay", "assignment", 81, { max_points: 20, earned_points: 16.2 }),
+    asRow(15, cat(10), "Research essay", "assignment", null, { due_date: addDays(today, 12), max_points: 30 }),
+  ];
+
+  const taskRow = (n: number, title: string, extra: Partial<Task> = {}): Task => ({
+    ...base, id: id("5d", n), course_id: null, assessment_id: null, title, description: null, status: "not_started", priority: "medium",
+    due_date: null, due_time: null, estimated_minutes: null, actual_minutes: null, tags: [], progress: null, submission_url: null,
+    recurrence: "none", completed_at: null, position: n, ...extra,
+  });
+  const tasks: Task[] = [
+    taskRow(1, "Calculus homework 5", { course_id: calc.id, assessment_id: id("5c", 8), due_date: addDays(today, 1), due_time: "23:59", priority: "high", status: "in_progress", estimated_minutes: 120 }),
+    taskRow(2, "Revise collisions and impulse", { course_id: mech.id, assessment_id: id("5c", 6), due_date: addDays(today, 2), priority: "urgent", tags: ["exam"] }),
+    taskRow(3, "Hash map project", { course_id: ds.id, assessment_id: id("5c", 12), due_date: addDays(today, 9), priority: "high", estimated_minutes: 600, description: "Open addressing with linear probing; include benchmarks." }),
+    taskRow(4, "Research essay: outline", { course_id: writing.id, due_date: addDays(today, 5), status: "waiting", description: "Waiting for topic approval from the seminar leader." }),
+    taskRow(5, "Email TA about lab report feedback", { course_id: mech.id, due_date: addDays(today, -1), priority: "low" }),
+    taskRow(6, "Review lecture notes", { recurrence: "weekly", due_date: addDays(today, 7 - isoWeekday(today)), tags: ["routine"] }),
+    taskRow(7, "Buy linear algebra textbook", { course_id: linalg.id }),
+    taskRow(8, "Lab 5 write-up", { course_id: ds.id, status: "submitted", completed_at: stamp, due_date: addDays(today, -3), submission_url: "https://example.com/submission" }),
+  ];
+  const subtasks: Subtask[] = [
+    ["Problems 1–3", true], ["Problems 4–6", false], ["Check answers", false],
+  ].map(([title, done], i) => ({ ...base, id: id("5e", i + 1), task_id: tasks[0]!.id, title: title as string, done: done as boolean, position: i }))
+    .concat(["Design hashing scheme", "Implement insert/lookup", "Write benchmarks", "Report"].map((title, i) => ({ ...base, id: id("5e", i + 10), task_id: tasks[2]!.id, title, done: i === 0, position: i })));
+
+  const calendar_events: CalendarEvent[] = [
+    { ...base, id: id("5f", 1), course_id: mech.id, kind: "study", title: "Mechanics study group", location: "Library, room 3", notes: null, start_date: addDays(today, 1), end_date: addDays(today, 1), start_time: "16:00", end_time: "18:00", all_day: false, recurrence: { freq: "weekly", interval: 1 }, exdates: [], external_uid: null },
+    { ...base, id: id("5f", 2), course_id: null, kind: "university", title: "Career fair", location: "Main hall", notes: null, start_date: addDays(today, 6), end_date: addDays(today, 6), start_time: "10:00", end_time: "15:00", all_day: false, recurrence: null, exdates: [], external_uid: null },
+    { ...base, id: id("5f", 3), course_id: null, kind: "holiday", title: "Winter break", location: null, notes: null, start_date: addDays(end, -20), end_date: addDays(end, -7), start_time: null, end_time: null, all_day: true, recurrence: null, exdates: [], external_uid: null },
+  ];
+
+  const attendance_policies: AttendancePolicy[] = [
+    { ...base, id: id("60", 1), course_id: mech.id, min_percent: 80, max_absences: null, tracked_kinds: ["lab"], late_counts_as_absence: false, notes: "Labs are compulsory (80%)." },
+    { ...base, id: id("60", 2), course_id: writing.id, min_percent: null, max_absences: 3, tracked_kinds: ["seminar"], late_counts_as_absence: true, notes: null },
+  ];
+  const statuses: AttendanceRecord["status"][] = ["present", "present", "late", "present", "absent", "present"];
+  const attendance_records: AttendanceRecord[] = expectedSessions(course_schedules, semester, addDays(today, -1))
+    .filter((s) => s.schedule.course_id === mech.id || s.schedule.course_id === writing.id)
+    .map((s, i) => ({
+      ...base,
+      id: id("61", i + 1),
+      course_id: s.schedule.course_id,
+      schedule_id: s.schedule.id,
+      session_date: s.date,
+      kind: s.schedule.kind,
+      status: statuses[i % statuses.length]!,
+      note: null,
+    }));
+
+  const academic_goals: AcademicGoal[] = [
+    { ...base, id: id("62", 1), type: "target_course_grade", title: "Finish Classical Mechanics with at least 70%", semester_id: semester.id, course_id: mech.id, target_value: 70, manual_progress: null, deadline: end, status: "active", milestones: [], notes: null },
+    { ...base, id: id("62", 2), type: "target_gpa", title: "Semester GPA of 3.3", semester_id: semester.id, course_id: null, target_value: 3.3, manual_progress: null, deadline: end, status: "active", milestones: [], notes: null },
+    {
+      ...base, id: id("62", 3), type: "exam_preparation", title: "Be ready for the Mechanics final", semester_id: semester.id, course_id: mech.id, target_value: null, manual_progress: null, deadline: addDays(today, 4), status: "active",
+      milestones: [
+        { id: "m1", title: "Re-do midterm mistakes", done: true },
+        { id: "m2", title: "Past paper 2025", done: false },
+        { id: "m3", title: "Formula sheet", done: false },
+      ],
+      notes: null,
+    },
+  ];
+
   return {
+    grading_schemes,
+    assessment_categories,
+    assessments,
+    grade_scenarios: [],
+    tasks,
+    subtasks,
+    task_dependencies: [{ ...base, id: id("63", 1), task_id: tasks[2]!.id, depends_on_task_id: tasks[0]!.id }],
+    calendar_events,
+    attendance_policies,
+    attendance_records,
+    academic_goals,
     profile: {
       id: userId,
       full_name: "Demo Student",
@@ -138,6 +283,11 @@ export function buildDemoWorkspace(
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       grading_system: "percentage",
       onboarding_completed_at: stamp,
+      university_id: null,
+      program_code: null,
+      curriculum_ref: null,
+      enrollment_year: null,
+      degree_track: "standard",
       created_at: stamp,
       updated_at: stamp,
     },

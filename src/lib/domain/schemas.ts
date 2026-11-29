@@ -60,6 +60,26 @@ export const courseInputSchema = z.object({
   prerequisites: stringList,
   textbooks: stringList,
   target_grade: z.number().min(0).max(100).nullable().optional().transform((v) => v ?? null),
+  catalog_university: z.string().max(32).nullable().optional().transform((v) => v ?? null),
+  catalog_code: z.string().max(32).nullable().optional().transform((v) => v ?? null),
+  catalog_source_url: z
+    .string()
+    .max(500)
+    .regex(/^https:\/\//, "Must be an https link")
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  syllabus_version: z.string().max(120).nullable().optional().transform((v) => v ?? null),
+  section: trimmedOptional(40),
+  enrollment_status: z.enum(["in_progress", "completed", "withdrawn"]).default("in_progress"),
+  official_grade: z
+    .string()
+    .trim()
+    .max(8)
+    .transform((v) => (v === "" ? null : v.toUpperCase()))
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
 });
 export type CourseInput = z.input<typeof courseInputSchema>;
 export type CourseValues = z.output<typeof courseInputSchema>;
@@ -105,6 +125,232 @@ export const profileInputSchema = z.object({
   preferred_language: z.enum(["en", "bs", "tr"]).optional(),
   timezone: z.string().min(1).max(64).optional(),
   grading_system: z.enum(["percentage", "gpa_4", "ects", "letter", "points", "custom"]).optional(),
+  university_id: z.string().max(32).nullable().optional(),
+  program_code: z.string().max(64).nullable().optional(),
+  curriculum_ref: z.string().max(200).nullable().optional(),
+  enrollment_year: z.number().int().min(1990).max(2100).nullable().optional(),
+  degree_track: z.enum(["standard", "double_degree"]).optional(),
 });
 export type ProfileInput = z.input<typeof profileInputSchema>;
 export type ProfileValues = z.output<typeof profileInputSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Phase 2 entities                                                    */
+/* Plain object schemas (so `.partial()` works for updates); cross-field */
+/* rules live in ENTITY_RULES and run on the merged row.               */
+/* ------------------------------------------------------------------ */
+
+const uuidish = z.string().min(1).max(64);
+const optionalText = (max: number) => trimmedOptional(max);
+const optionalDate = isoDate.nullable().optional().transform((v) => v ?? null);
+const optionalTime = timeOfDay.nullable().optional().transform((v) => v ?? null);
+const nullableNumber = (min: number, max: number) => z.number().min(min).max(max).nullable().optional().transform((v) => v ?? null);
+
+export const scaleBandSchema = z.object({
+  min_percent: z.number().min(0).max(100),
+  label: z.string().trim().min(1).max(12),
+  points: z.number().min(0).max(100).nullable(),
+  local: z.string().max(20).nullable().optional(),
+});
+
+export const gradingSchemeInputSchema = z.object({
+  course_id: uuidish,
+  mode: z.enum(["weighted", "points"]).default("weighted"),
+  pass_percent: z.number().min(0).max(100).default(50),
+  scale: z.array(scaleBandSchema).max(30).default([]),
+  pass_fail: z.boolean().default(false),
+  counts_toward_gpa: z.boolean().default(true),
+  manual_final_percent: nullableNumber(0, 200),
+  university_id: z.string().max(32).nullable().optional().transform((v) => v ?? null),
+  rounding: z.enum(["none", "half_up_integer", "half_up_one_decimal"]).default("none"),
+});
+
+export const assessmentCategoryInputSchema = z.object({
+  course_id: uuidish,
+  name: z.string().trim().min(1, "Name the category").max(80),
+  weight: z.number({ message: "Enter a weight" }).min(0).max(100).default(0),
+  drop_lowest: z.number().int().min(0).max(50).default(0),
+  is_bonus: z.boolean().default(false),
+  position: z.number().int().default(0),
+});
+
+export const assessmentInputSchema = z.object({
+  course_id: uuidish,
+  category_id: z.string().min(1, "Choose a category"),
+  name: z.string().trim().min(1, "Name the assessment").max(120),
+  kind: z.enum(["exam", "midterm", "quiz", "assignment", "project", "presentation", "lab", "participation", "other"]).default("assignment"),
+  max_points: z.number({ message: "Enter the maximum points" }).gt(0, "Must be more than 0").max(100000).default(100),
+  earned_points: nullableNumber(0, 100000),
+  status: z.enum(["pending", "graded", "excused"]).default("pending"),
+  due_date: optionalDate,
+  due_time: optionalTime,
+  min_required_percent: nullableNumber(0, 100),
+  location: optionalText(120),
+  notes: optionalText(2000),
+  position: z.number().int().default(0),
+  replaces_assessment_id: uuidish.nullable().optional().transform((v) => v ?? null),
+});
+
+export const gradeScenarioInputSchema = z.object({
+  course_id: uuidish,
+  name: z.string().trim().min(1).max(80),
+  overrides: z.record(z.string(), z.number().min(0).max(200)).default({}),
+  target_percent: nullableNumber(0, 100),
+});
+
+export const taskInputSchema = z.object({
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  assessment_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  title: z.string().trim().min(1, "Give the task a title").max(200),
+  description: optionalText(8000),
+  status: z.enum(["not_started", "in_progress", "waiting", "completed", "submitted"]).default("not_started"),
+  priority: z.enum(["low", "medium", "high", "urgent"]).default("medium"),
+  due_date: optionalDate,
+  due_time: optionalTime,
+  estimated_minutes: z.number().int().min(0).max(100000).nullable().optional().transform((v) => v ?? null),
+  actual_minutes: z.number().int().min(0).max(100000).nullable().optional().transform((v) => v ?? null),
+  tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  progress: z.number().int().min(0).max(100).nullable().optional().transform((v) => v ?? null),
+  submission_url: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((v) => (v === "" ? null : v))
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null)
+    .refine((v) => v === null || /^https?:\/\//i.test(v), "Use a link starting with https://"),
+  recurrence: z.enum(["none", "daily", "weekly", "monthly"]).default("none"),
+  completed_at: z.string().nullable().optional().transform((v) => v ?? null),
+  position: z.number().int().default(0),
+});
+
+export const subtaskInputSchema = z.object({
+  task_id: uuidish,
+  title: z.string().trim().min(1).max(200),
+  done: z.boolean().default(false),
+  position: z.number().int().default(0),
+});
+
+export const taskDependencyInputSchema = z.object({
+  task_id: uuidish,
+  depends_on_task_id: uuidish,
+});
+
+export const eventRecurrenceSchema = z.object({
+  freq: z.enum(["daily", "weekly", "monthly"]),
+  interval: z.number().int().min(1).max(52).default(1),
+  weekdays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
+  until: isoDate.nullable().optional(),
+  count: z.number().int().min(1).max(1000).nullable().optional(),
+});
+
+export const calendarEventInputSchema = z.object({
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  kind: z
+    .enum(["lecture", "tutorial", "lab", "exam", "quiz", "assignment", "presentation", "study", "office_hours", "university", "personal", "holiday"])
+    .default("personal"),
+  title: z.string().trim().min(1, "Give the event a title").max(200),
+  location: optionalText(200),
+  notes: optionalText(4000),
+  start_date: isoDate,
+  end_date: isoDate,
+  start_time: optionalTime,
+  end_time: optionalTime,
+  all_day: z.boolean().default(false),
+  recurrence: eventRecurrenceSchema.nullable().optional().transform((v) => v ?? null),
+  exdates: z.array(isoDate).max(500).default([]),
+  external_uid: z.string().max(500).nullable().optional().transform((v) => v ?? null),
+});
+
+export const attendancePolicyInputSchema = z.object({
+  course_id: uuidish,
+  min_percent: nullableNumber(0, 100),
+  max_absences: z.number().int().min(0).max(500).nullable().optional().transform((v) => v ?? null),
+  tracked_kinds: z.array(z.enum(["lecture", "tutorial", "lab", "seminar", "office_hours"])).default([]),
+  late_counts_as_absence: z.boolean().default(false),
+  notes: optionalText(2000),
+});
+
+export const attendanceRecordInputSchema = z.object({
+  course_id: uuidish,
+  schedule_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  session_date: isoDate,
+  kind: z.enum(["lecture", "tutorial", "lab", "seminar", "office_hours"]).default("lecture"),
+  status: z.enum(["present", "absent", "late", "excused", "cancelled"]),
+  note: optionalText(500),
+});
+
+export const goalMilestoneSchema = z.object({
+  id: z.string().min(1).max(64),
+  title: z.string().trim().min(1).max(160),
+  done: z.boolean().default(false),
+  due_date: isoDate.nullable().optional(),
+});
+
+export const academicGoalInputSchema = z.object({
+  type: z.enum([
+    "target_gpa",
+    "target_course_grade",
+    "weekly_study_hours",
+    "exam_preparation",
+    "assignment_completion",
+    "skill_development",
+    "course_mastery",
+    "credit_completion",
+    "custom",
+  ]),
+  title: z.string().trim().min(1, "Give the goal a title").max(160),
+  semester_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  target_value: z.number().min(0).max(100000).nullable().optional().transform((v) => v ?? null),
+  manual_progress: z.number().min(0).max(100000).nullable().optional().transform((v) => v ?? null),
+  deadline: optionalDate,
+  status: z.enum(["active", "achieved", "archived"]).default("active"),
+  milestones: z.array(goalMilestoneSchema).max(50).default([]),
+  notes: optionalText(4000),
+});
+
+export const ENTITY_SCHEMAS = {
+  grading_schemes: gradingSchemeInputSchema,
+  assessment_categories: assessmentCategoryInputSchema,
+  assessments: assessmentInputSchema,
+  grade_scenarios: gradeScenarioInputSchema,
+  tasks: taskInputSchema,
+  subtasks: subtaskInputSchema,
+  task_dependencies: taskDependencyInputSchema,
+  calendar_events: calendarEventInputSchema,
+  attendance_policies: attendancePolicyInputSchema,
+  attendance_records: attendanceRecordInputSchema,
+  academic_goals: academicGoalInputSchema,
+} as const;
+
+export type EntityName = keyof typeof ENTITY_SCHEMAS;
+export type EntityInput<K extends EntityName> = z.input<(typeof ENTITY_SCHEMAS)[K]>;
+export type EntityValues<K extends EntityName> = z.output<(typeof ENTITY_SCHEMAS)[K]>;
+
+/** Cross-field rules checked on the complete (merged) row. Return an error message or null. */
+export const ENTITY_RULES: Partial<Record<EntityName, (row: Record<string, unknown>) => string | null>> = {
+  assessments: (r) => {
+    if (r.replaces_assessment_id != null && r.replaces_assessment_id === r.id) return "A makeup can't replace itself";
+    if (r.status === "graded" && r.earned_points == null) return "Enter the points earned, or mark the assessment as pending";
+    if (typeof r.earned_points === "number" && typeof r.max_points === "number" && r.earned_points > r.max_points * 2) return "Earned points look too high for the maximum";
+    return null;
+  },
+  calendar_events: (r) => {
+    if ((r.end_date as string) < (r.start_date as string)) return "The event ends before it starts";
+    if (!r.all_day) {
+      if (!r.start_time || !r.end_time) return "Set a start and end time, or make it all-day";
+      if ((r.end_time as string) <= (r.start_time as string)) return "The end time must be after the start time";
+    }
+    return null;
+  },
+  task_dependencies: (r) => (r.task_id === r.depends_on_task_id ? "A task can't depend on itself" : null),
+};
+
+export function validateEntity<K extends EntityName>(name: K, row: unknown): EntityValues<K> {
+  const parsed = ENTITY_SCHEMAS[name].parse(row) as EntityValues<K>;
+  const err = ENTITY_RULES[name]?.(parsed as Record<string, unknown>);
+  if (err) throw new z.ZodError([{ code: "custom", message: err, path: [], input: row }]);
+  return parsed;
+}

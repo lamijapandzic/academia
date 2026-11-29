@@ -2,6 +2,44 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] — 2026-11-29 — University rules: IUS
+
+### Added
+- **University rules adapters** (`src/lib/universities/`): `UniversityRules` interface, registry and shared academic-record maths (ECTS-weighted GPA/CGPA, latest-attempt repeats, special grades, registered/GPA/earned credits, standing, honour lists with "not yet confirmed" state). IUS adapter from the Study Rules (May 2024) with tests for every band boundary and rule.
+- **IUS course catalog**: static snapshot of public E-Campus syllabi and first-cycle curricula (`public/data/ius/`), with per-version status (current, historical, incomplete, not retrieved). Polite crawler `scripts/ius/fetch_catalog.py` (robots crawl-delay, no lecturer contact data).
+- **Course catalog page** (`/courses/catalog`): program recommendations by semester, search across all courses, syllabus-link import (`/api/catalog/ius/syllabus`, E-Campus URLs only); review sheet with version choice, editable components and confirmation for historical or incomplete syllabi.
+- University, enrollment year, program and track in onboarding and Settings → Academic.
+- **Academic Progress** page (`/progress`): GPA/CGPA, standing, honours, graduation progress, course comparison, GPA forecast, semester history and sources.
+- Course Grades tab: IUS record panel (enrollment status, official transcript grade, B&H equivalent, grade provenance), rounding rule per scheme, makeup assessments, projected semester GPA/CGPA and honours in the simulator.
+- Dashboard widget **Academic standing**; IUS scale preset.
+- Migration `20261129090000_university_integration.sql` and RLS tests.
+- Unconfirmed rules (N/A = 0.0 grade points, no rounding, only F blocks honours, unrounded honour GPAs) are listed in `UniversityRules.assumptions` and labelled "Assumption — not confirmed by IUS" wherever they affect results.
+- E2E flow `e2e/ius.spec.ts`; Academic Progress and catalog pages added to the axe suite.
+
+### Fixed
+- Select fields inside a `Field` had no accessible name (the label's `id` landed on Radix's root instead of the trigger). `Select` now forwards `id`/`aria-*` to its trigger, including inside react-hook-form `Controller`s.
+
+## [0.2.0] — 2026-11-28 — Phase 2: Academic management
+
+### Added
+- **Grade Intelligence** (`src/lib/domain/grades.ts`): deterministic engine for weighted and points-based grading with drop-lowest, bonus, excused work, minimum-score rules, required-score solving, GPA and impact ranking. Scale presets: percentage, US 4.0, Bosnia and Herzegovina 10-point, Turkish 4.0, ECTS. 31 tests including the specification's worked example (79.375% needed on the final).
+- Course **Grades** tab with inline score entry (`17`, `17/20` or `85%`), grading settings, categories and assessments; **What-if Simulator** with projection chart, grade-band table, solve-for and saved scenarios; **/grades** overview with semester and cumulative GPA, forecast and semester comparison.
+- **Tasks** (`/tasks` and each course's Assignments tab): quick capture, inbox, views, grouping, Kanban board, subtasks, step templates, dependencies, recurrence, submissions.
+- **Calendar** (`/calendar`): five views, recurrence, drag to reschedule, conflicts, filters, ICS import and export.
+- **Attendance** (`/attendance` and course tab) with per-course policies; **Goals** (`/goals`) measured from real data.
+- Dashboard widgets: Deadlines, Upcoming exams, Grades. Today's focus now includes exams, deadlines and attendance.
+- Command palette: new task/event, add grades per course, upcoming exams, task search. Quick create: task, event, goal.
+- Migration `20261128120000_phase2_academic_management.sql`: 11 tables with RLS and composite ownership keys; RLS tests in `supabase/tests/20_phase2_rls.test.sql`.
+- Generic entity layer (`list/create/createMany/update/remove`) in both repositories, with a relation map that a unit test checks against every foreign key in the migrations.
+- Demo workspace extended with grades, tasks, events, attendance and goals.
+
+### Changed
+- Semantic colours (success, warning, danger, info) darkened in light mode so badge text meets 4.5:1 on its tint.
+- Module availability is driven by `SHIPPED_PHASE` in `src/lib/navigation.ts`.
+
+### Fixed
+- Percentages that are exactly halfway (e.g. 63.75%) could round down because of floating-point error; display rounding now strips binary noise first.
+
 ## [0.1.0] — 2026-11-28 — Phase 1: Foundation
 
 ### Added

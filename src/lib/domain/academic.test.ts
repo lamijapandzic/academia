@@ -21,7 +21,7 @@ function course(id: string, extra: Partial<Course> = {}): Course {
   return {
     id, user_id: "u", semester_id: "s", name: id, code: null, description: null, credits: 6, credit_unit: "ECTS", color: "sage",
     category: null, tags: [], room: null, learning_objectives: [], prerequisites: [], textbooks: [], target_grade: null,
-    is_archived: false, position: 0, created_at: ts, updated_at: ts, ...extra,
+    is_archived: false, position: 0, catalog_university: null, catalog_code: null, catalog_source_url: null, syllabus_version: null, section: null, enrollment_status: "in_progress", official_grade: null,  created_at: ts, updated_at: ts, ...extra,
   };
 }
 

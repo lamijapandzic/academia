@@ -15,7 +15,7 @@ export function useCourseMutations() {
     success: (c) => (c.is_archived ? `${c.name} archived` : `${c.name} restored`),
   });
   const remove = useRepoMutation((repo, id: string) => repo.deleteCourse(id), {
-    invalidate: [qk.courses, qk.schedules, qk.instructors, qk.preferences],
+    invalidate: [qk.courses, qk.schedules, qk.instructors, qk.preferences, ["entity"]],
     success: "Course deleted",
   });
   return { archive, remove };

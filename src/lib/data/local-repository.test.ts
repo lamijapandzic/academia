@@ -95,3 +95,16 @@ describe("normalizeDashboardLayout", () => {
     expect(result).toHaveLength(DEFAULT_DASHBOARD_LAYOUT.length);
   });
 });
+
+describe("demo workspace grades", () => {
+  it("reproduces the specification's worked example for Classical Mechanics", async () => {
+    const { computeCourseGrade, requiredForTarget } = await import("@/lib/domain/grades");
+    const repo = new LocalRepository(new MemoryStorage(), { seed: "demo", now: fixedNow });
+    const courseId = (await repo.listCourses()).find((c) => c.name === "Classical Mechanics")!.id;
+    const cats = (await repo.list("assessment_categories")).filter((c) => c.course_id === courseId);
+    const items = (await repo.list("assessments")).filter((a) => a.course_id === courseId);
+    const g = computeCourseGrade({ mode: "weighted" }, cats, items);
+    expect(g.banked_percent).toBeCloseTo(38.25, 10);
+    expect(requiredForTarget(g, 70).required_percent).toBeCloseTo(79.375, 10);
+  });
+});

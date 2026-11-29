@@ -16,14 +16,18 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Landing page, privacy summary, PWA manifest
 - [ ] Interface localisation (English / Bosnian / Turkish) — moved to Phase 8 with an i18n framework; preferences are already stored
 
-## Phase 2 — Academic management
+## Phase 2 — Academic management ✅
 
-- [ ] Grade Intelligence: grading schemes, categories, weighted/points/letter/ECTS/GPA, dropped and bonus assessments, minimum-exam rules
-- [ ] Grade Simulator: what-if sliders, required-score solver, best/worst case, scenario comparison, GPA forecast (deterministic, tested)
-- [ ] Calendar: day/week/month/agenda/semester views, recurring events, conflicts, ICS import/export, time zones
-- [ ] Tasks and assignments: list/Kanban/today/upcoming/overdue, subtasks, dependencies, quick-capture inbox
-- [ ] Attendance with course-specific policies and warnings
-- [ ] Academic goals with milestones
+- [x] Grade Intelligence: weighted and points-based schemes, categories, letter/GPA/ECTS/10-point/Turkish scale presets and custom scales, drop-lowest, bonus categories, excused work, minimum-score rules, pass/fail courses, manual final results
+- [x] Exact calculations: banked points vs. average of graded work, remaining weight, min/max possible, required average for any target, solve-for-one-assessment, semester/cumulative credit-weighted GPA, GPA forecast
+- [x] Grade Simulator: sliders, best/worst/current-average cases, projection chart, required averages for every grade band, saved scenarios with side-by-side comparison
+- [x] Grade optimisation: remaining work ranked by minimum rules, weight and due date, with the arithmetic explained
+- [x] Calendar: day, week, month, agenda and semester views; classes, assessments and tasks merged with custom events; daily/weekly/monthly recurrence with skipped dates; drag to reschedule; conflict detection; filters and search; ICS export; ICS import with review; time-zone aware
+- [x] Tasks: quick capture with `!priority #tag date` syntax, inbox, today/upcoming/overdue views, list grouped by date/course/priority/status, Kanban board with drag and drop, subtasks, step templates, dependencies with cycle prevention, recurrence, submission links, progress
+- [x] Attendance: per-course policies (minimum rate and/or max absences, session types, late-as-absent), quick marking, rates, remaining absences, warnings, session history
+- [x] Goals: GPA, course grade, credits and task completion measured automatically; milestones; manual tracking; history
+- [x] Dashboard: deadlines, upcoming exams with required scores, grades; Today's focus extended with exams, deadlines, overdue work and attendance warnings
+- [ ] Carried forward: Google Calendar / Outlook sync (Phase 7, authorised APIs), timetable import from PDF/images (Phase 4, AI-assisted), reminders and notifications (Phase 6), AI task breakdown (Phase 4), separate timetable versions per academic week
 
 ## Phase 3 — Knowledge workspace
 

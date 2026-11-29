@@ -1,0 +1,67 @@
+/**
+ * Foreign-key behaviour mirrored from the SQL migrations, used by the local
+ * repository so browser workspaces cascade exactly like the database.
+ * Keep in sync with supabase/migrations (covered by local-repository tests).
+ */
+export interface Relation {
+  child: string;
+  column: string;
+  parent: string;
+  onDelete: "cascade" | "set_null";
+}
+
+export const RELATIONS: Relation[] = [
+  { child: "semesters", column: "academic_year_id", parent: "academic_years", onDelete: "set_null" },
+  { child: "courses", column: "semester_id", parent: "semesters", onDelete: "cascade" },
+  { child: "instructors", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "course_schedules", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "grading_schemes", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "assessment_categories", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "assessments", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "assessments", column: "category_id", parent: "assessment_categories", onDelete: "cascade" },
+  { child: "assessments", column: "replaces_assessment_id", parent: "assessments", onDelete: "set_null" },
+  { child: "grade_scenarios", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "tasks", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "tasks", column: "assessment_id", parent: "assessments", onDelete: "set_null" },
+  { child: "subtasks", column: "task_id", parent: "tasks", onDelete: "cascade" },
+  { child: "task_dependencies", column: "task_id", parent: "tasks", onDelete: "cascade" },
+  { child: "task_dependencies", column: "depends_on_task_id", parent: "tasks", onDelete: "cascade" },
+  { child: "calendar_events", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "attendance_policies", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "attendance_records", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "attendance_records", column: "schedule_id", parent: "course_schedules", onDelete: "set_null" },
+  { child: "academic_goals", column: "semester_id", parent: "semesters", onDelete: "set_null" },
+  { child: "academic_goals", column: "course_id", parent: "courses", onDelete: "set_null" },
+];
+
+type Row = { id: string } & Record<string, unknown>;
+export type Tables = Record<string, Row[]>;
+
+/** Deletes rows (by id) from `table` and applies cascade / set-null rules recursively. */
+export function deleteWithRelations(tables: Tables, table: string, ids: Set<string>): void {
+  if (ids.size === 0) return;
+  tables[table] = (tables[table] ?? []).filter((r) => !ids.has(r.id));
+  for (const rel of RELATIONS.filter((r) => r.parent === table)) {
+    const children = tables[rel.child] ?? [];
+    if (rel.onDelete === "set_null") {
+      for (const row of children) if (ids.has(row[rel.column] as string)) row[rel.column] = null;
+    } else {
+      const doomed = new Set(children.filter((row) => ids.has(row[rel.column] as string)).map((row) => row.id));
+      deleteWithRelations(tables, rel.child, doomed);
+    }
+  }
+}
+
+/** Parent tables a row references (non-null foreign keys), for existence checks on insert. */
+export function parentsOf(table: string): Relation[] {
+  return RELATIONS.filter((r) => r.child === table);
+}
+
+/** Unique constraints mirrored from SQL: column sets that must be unique among rows of a table. */
+export const UNIQUE_KEYS: Record<string, string[][]> = {
+  grading_schemes: [["course_id"]],
+  attendance_policies: [["course_id"]],
+  attendance_records: [["schedule_id", "session_date"]],
+  task_dependencies: [["task_id", "depends_on_task_id"]],
+  calendar_events: [["external_uid"]],
+};

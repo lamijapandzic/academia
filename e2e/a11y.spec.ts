@@ -8,6 +8,17 @@ const pages = [
   { name: "courses", path: "/courses", demo: true },
   { name: "course workspace", path: "/courses/d0000000-0000-4000-8000-0000000000c1", demo: true },
   { name: "settings", path: "/settings?tab=appearance", demo: true },
+  { name: "course grades", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=grades", demo: true },
+  { name: "grades", path: "/grades", demo: true },
+  { name: "tasks", path: "/tasks", demo: true },
+  { name: "task board", path: "/tasks?layout=board", demo: true },
+  { name: "calendar week", path: "/calendar", demo: true },
+  { name: "calendar month", path: "/calendar?view=month", demo: true },
+  { name: "calendar semester", path: "/calendar?view=semester", demo: true },
+  { name: "attendance", path: "/attendance", demo: true },
+  { name: "goals", path: "/goals", demo: true },
+  { name: "academic progress", path: "/progress", demo: true },
+  { name: "course catalog", path: "/courses/catalog", demo: true },
 ];
 
 for (const p of pages) {

@@ -23,7 +23,7 @@ Defined as CSS variables in `src/app/globals.css` and exposed to Tailwind (`bg-s
 | `border` | `#E5E7EB` | `#2B2D31` | Hairlines |
 | `primary` | `#536B62` | `#91B4A3` | Primary actions, focus, progress |
 | `secondary-accent` | `#8795B5` | `#A3AFCB` | Secondary data marks |
-| `success` / `warning` / `danger` / `info` | semantic | semantic | Status; always paired with text or an icon |
+| `success` / `warning` / `danger` / `info` | `#356B4E` / `#7D5014` / `#A23D35` / `#44628A` | `#79B593` / `#D6A45C` / `#E0786E` / `#8FA9D1` | Status; always paired with text or an icon. Light values are dark enough for 4.5:1 text on their own 12% tints. |
 
 \* **Deliberate deviation:** the palette's `#737373` secondary text measures 4.26:1 on `surface-2`, below WCAG AA. Secondary and tertiary text were darkened slightly so every text/background pair is ≥ 4.5:1. The axe tests enforce this.
 
@@ -59,6 +59,14 @@ Patterns:
 - **Planned features:** muted "Soon" label in navigation; `PlannedModule` page with phase badge and a "Hide from sidebar" action.
 - **Destructive actions:** confirmation dialog stating exactly what is deleted; account deletion requires typing `DELETE`.
 - **Density:** `html[data-density="compact"]` + the `compact:` Tailwind variant tighten widget padding and type.
+
+### Phase 2 patterns
+
+- **Stat strip:** a row of metrics separated by 1px hairlines (`gap-px` on a `bg-border` grid) rather than separate cards. Numbers in Geist Mono with tabular figures; textual values (grade letters, statuses) in Geist Sans.
+- **Inline score entry:** borderless until hovered or focused; accepts points, fractions or percentages; Enter commits, Escape reverts.
+- **Calendar items:** course colour as a 3px left rule over a 14% tint; text stays in `foreground` for contrast. Every interactive item is at least 24px tall (WCAG 2.2 target size). Cancelled and done items use strike-through plus screen-reader text, never opacity alone.
+- **Status pickers** (attendance): segmented buttons with text labels and colour; colour is never the only signal.
+- **Charts:** hand-drawn SVG for small, single-purpose charts (grade projection, weekly load), computed by the same domain functions as the numbers beside them. Recharts arrives with Analytics in Phase 6.
 
 ## Motion
 

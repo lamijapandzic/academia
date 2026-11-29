@@ -16,12 +16,42 @@ import {
   profileInputSchema,
   scheduleInputSchema,
   semesterInputSchema,
+  validateEntity,
+  type EntityInput,
+  type EntityName,
 } from "@/lib/domain/schemas";
 import { browserTimeZone } from "@/lib/domain/time";
 import { defaultPreferences, defaultProfile, normalizeDashboardLayout } from "./defaults";
-import { RepositoryError, type PreferencesPatch, type ProfilePatch, type Repository, type SessionUser } from "./repository";
+import { RepositoryError, type EntityTypes, type PreferencesPatch, type ProfilePatch, type Repository, type SessionUser } from "./repository";
 
 const AVATAR_BUCKET = "avatars";
+
+/** PostgREST may return `numeric` as strings and `time` as HH:MM:SS; normalise to domain types. */
+const NUMERIC_FIELDS: Partial<Record<EntityName, string[]>> = {
+  grading_schemes: ["pass_percent", "manual_final_percent"],
+  assessment_categories: ["weight"],
+  assessments: ["max_points", "earned_points", "min_required_percent"],
+  grade_scenarios: ["target_percent"],
+  attendance_policies: ["min_percent"],
+  academic_goals: ["target_value", "manual_progress"],
+};
+const TIME_FIELDS: Partial<Record<EntityName, string[]>> = {
+  assessments: ["due_time"],
+  tasks: ["due_time"],
+  calendar_events: ["start_time", "end_time"],
+};
+
+function normaliseRow<K extends EntityName>(name: K, row: Record<string, unknown>): EntityTypes[K] {
+  const out = { ...row };
+  for (const f of NUMERIC_FIELDS[name] ?? []) if (out[f] != null) out[f] = Number(out[f]);
+  for (const f of TIME_FIELDS[name] ?? []) if (typeof out[f] === "string") out[f] = (out[f] as string).slice(0, 5);
+  if (name === "grading_schemes" && Array.isArray(out.scale)) {
+    out.scale = (out.scale as Record<string, unknown>[]).map((b) => ({ ...b, min_percent: Number(b.min_percent), points: b.points == null ? null : Number(b.points) }));
+  }
+  return out as unknown as EntityTypes[K];
+}
+
+const SYSTEM_FIELDS = new Set(["id", "user_id", "created_at", "updated_at"]);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 function fail(error: { message: string; code?: string } | null, fallback = "Something went wrong"): never {
@@ -263,6 +293,54 @@ export class SupabaseRepository implements Repository {
     if (error) fail(error);
   }
 
+  /* ---------------------------------------------------------------- */
+  /* Generic entities                                                  */
+  /* ---------------------------------------------------------------- */
+
+  async list<K extends EntityName>(name: K): Promise<EntityTypes[K][]> {
+    const rows: Record<string, unknown>[] = [];
+    // Page through results so large tables are never silently truncated.
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.db.from(name).select("*").order("created_at").range(from, from + 999);
+      if (error) fail(error);
+      rows.push(...((data ?? []) as Record<string, unknown>[]));
+      if (!data || data.length < 1000) break;
+    }
+    return rows.map((r) => normaliseRow(name, r));
+  }
+
+  async create<K extends EntityName>(name: K, input: EntityInput<K>): Promise<EntityTypes[K]> {
+    const values = validateEntity(name, input);
+    const { data, error } = await this.db.from(name).insert(values).select("*").single();
+    if (error) fail(error);
+    return normaliseRow(name, data as Record<string, unknown>);
+  }
+
+  async createMany<K extends EntityName>(name: K, inputs: EntityInput<K>[]): Promise<EntityTypes[K][]> {
+    if (inputs.length === 0) return [];
+    const values = inputs.map((i) => validateEntity(name, i));
+    // A single insert is atomic: either every row is written or none is.
+    const { data, error } = await this.db.from(name).insert(values).select("*");
+    if (error) fail(error);
+    return ((data ?? []) as Record<string, unknown>[]).map((r) => normaliseRow(name, r));
+  }
+
+  async update<K extends EntityName>(name: K, id: string, patch: Partial<EntityInput<K>>): Promise<EntityTypes[K]> {
+    const { data: current, error: readError } = await this.db.from(name).select("*").eq("id", id).single();
+    if (readError) fail(readError);
+    const base = Object.fromEntries(Object.entries(normaliseRow(name, current as Record<string, unknown>)).filter(([k]) => !SYSTEM_FIELDS.has(k)));
+    const merged = validateEntity(name, { ...base, ...clean(patch as object) }) as Record<string, unknown>;
+    const changes = Object.fromEntries(Object.keys(clean(patch as object)).map((k) => [k, merged[k]]));
+    const { data, error } = await this.db.from(name).update(changes).eq("id", id).select("*").single();
+    if (error) fail(error);
+    return normaliseRow(name, data as Record<string, unknown>);
+  }
+
+  async remove(name: EntityName, id: string): Promise<void> {
+    const { error } = await this.db.from(name).delete().eq("id", id);
+    if (error) fail(error);
+  }
+
   async exportSnapshot(): Promise<WorkspaceSnapshot> {
     const [profile, preferences, academic_years, semesters, courses, instructors, course_schedules] = await Promise.all([
       this.getProfile(),
@@ -275,7 +353,10 @@ export class SupabaseRepository implements Repository {
     ]);
     const { avatar_url: _signed, ...profileRow } = profile;
     void _signed;
+    const entityNames = ["grading_schemes", "assessment_categories", "assessments", "grade_scenarios", "tasks", "subtasks", "task_dependencies", "calendar_events", "attendance_policies", "attendance_records", "academic_goals"] as const;
+    const entities = Object.fromEntries(await Promise.all(entityNames.map(async (n) => [n, await this.list(n)] as const)));
     return {
+      ...entities,
       version: 1,
       exported_at: new Date().toISOString(),
       profile: profileRow,

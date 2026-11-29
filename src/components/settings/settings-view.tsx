@@ -22,13 +22,14 @@ import { errorMessage, useProfile, usePreferences, useSessionUser, useUpdatePref
 import { useRepository } from "@/lib/data/provider";
 import { profileInputSchema, type ProfileInput, type ProfileValues } from "@/lib/domain/schemas";
 import type { AccentColor, Density, NavigationConfig, ThemePreference } from "@/lib/domain/types";
-import { NAV_SECTIONS } from "@/lib/navigation";
+import { isAvailable, NAV_SECTIONS } from "@/lib/navigation";
 import { GRADING_SYSTEMS, LANGUAGES, listTimeZones } from "@/lib/timezones";
 import { isSupabaseConfigured } from "@/lib/config";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { signOutEverywhere } from "@/components/shell/sign-out";
 import { cn } from "@/lib/utils";
 import { AvatarUpload } from "./avatar-upload";
+import { UniversitySettings } from "./university-settings";
 
 const TABS = [
   { id: "profile", label: "Profile" },
@@ -172,6 +173,9 @@ function AcademicSettings() {
 
   return (
     <div className="grid gap-8">
+      <SettingsSection title="University" description="Optional. Supported universities bring their official grading scale, public course catalog and academic rules.">
+        <UniversitySettings profile={p} />
+      </SettingsSection>
       <SettingsSection title="Region" description="Dates, the timetable and countdowns use this time zone.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="tz" label="Time zone">
@@ -469,7 +473,7 @@ function NavigationSettings() {
                 <li key={item.id} className={cn("flex items-center gap-3 px-3 py-2", hidden && "bg-surface-2/50")}>
                   <item.icon className={cn("size-4", hidden ? "text-subtle-foreground" : "text-muted-foreground")} />
                   <span className={cn("flex-1 text-[13px]", hidden && "text-subtle-foreground line-through")}>{item.label}</span>
-                  {item.phase > 1 ? <Badge variant="outline">Phase {item.phase}</Badge> : null}
+                  {!isAvailable(item) ? <Badge variant="outline">Phase {item.phase}</Badge> : null}
                   <div className="flex items-center gap-0.5">
                     <Tooltip content={pinned ? "Unpin" : "Pin to top"}>
                       <Button variant="ghost" size="icon-xs" aria-pressed={pinned} aria-label={`${pinned ? "Unpin" : "Pin"} ${item.label}`} onClick={() => toggle("pinned", item.id)}>

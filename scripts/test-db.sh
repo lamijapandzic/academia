@@ -10,4 +10,6 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$ROOT/supabase/tests/00_supabase_shim.sq
 for f in "$ROOT"/supabase/migrations/*.sql; do
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
 done
-psql -v ON_ERROR_STOP=1 -d "$DB" -f "$ROOT/supabase/tests/10_rls.test.sql"
+for f in "$ROOT"/supabase/tests/[1-9]*.test.sql; do
+  psql -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
+done

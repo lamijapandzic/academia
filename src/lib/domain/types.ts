@@ -32,6 +32,13 @@ export interface Profile {
   timezone: string;
   grading_system: GradingSystem;
   onboarding_completed_at: string | null;
+  /** University adapter id (e.g. "ius"); null for the general mode. */
+  university_id: string | null;
+  program_code: string | null;
+  /** Curriculum document the student follows (catalog file id). */
+  curriculum_ref: string | null;
+  enrollment_year: number | null;
+  degree_track: "standard" | "double_degree";
   created_at: string;
   updated_at: string;
 }
@@ -44,7 +51,11 @@ export type WidgetId =
   | "courses"
   | "weekly_load"
   | "credit_summary"
-  | "getting_started";
+  | "getting_started"
+  | "upcoming_deadlines"
+  | "upcoming_exams"
+  | "grades_overview"
+  | "academic_standing";
 
 export type WidgetSize = "normal" | "wide";
 
@@ -123,6 +134,16 @@ export interface Course {
   target_grade: number | null;
   is_archived: boolean;
   position: number;
+  /** Link to a public university catalog entry (null for manually created courses). */
+  catalog_university: string | null;
+  catalog_code: string | null;
+  catalog_source_url: string | null;
+  /** Syllabus version the grading scheme was copied from. */
+  syllabus_version: string | null;
+  section: string | null;
+  enrollment_status: "in_progress" | "completed" | "withdrawn";
+  /** Grade recorded on the official transcript (letter or special grade). */
+  official_grade: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -183,4 +204,264 @@ export interface WorkspaceSnapshot {
   courses: Course[];
   instructors: Instructor[];
   course_schedules: CourseSchedule[];
+  grading_schemes?: GradingScheme[];
+  assessment_categories?: AssessmentCategory[];
+  assessments?: Assessment[];
+  grade_scenarios?: GradeScenario[];
+  tasks?: Task[];
+  subtasks?: Subtask[];
+  task_dependencies?: TaskDependency[];
+  calendar_events?: CalendarEvent[];
+  attendance_policies?: AttendancePolicy[];
+  attendance_records?: AttendanceRecord[];
+  academic_goals?: AcademicGoal[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 2 — academic management                                       */
+/* ------------------------------------------------------------------ */
+
+export interface ScaleBandRow {
+  min_percent: number;
+  label: string;
+  points: number | null;
+  /** Local / national equivalent, e.g. "6 (E)" for Bosnia and Herzegovina. */
+  local?: string | null;
+}
+
+export interface GradingScheme {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  mode: "weighted" | "points";
+  pass_percent: number;
+  scale: ScaleBandRow[];
+  /** Pass/fail courses are excluded from GPA. */
+  pass_fail: boolean;
+  counts_toward_gpa: boolean;
+  /** Final result entered directly (e.g. a past course without itemised grades). */
+  manual_final_percent: number | null;
+  /** University adapter the scale came from, e.g. "ius". */
+  university_id: string | null;
+  rounding: "none" | "half_up_integer" | "half_up_one_decimal";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssessmentCategory {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  name: string;
+  /** Percent of the course in weighted mode. */
+  weight: number;
+  drop_lowest: number;
+  is_bonus: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export const ASSESSMENT_KINDS = ["exam", "midterm", "quiz", "assignment", "project", "presentation", "lab", "participation", "other"] as const;
+export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
+
+export interface Assessment {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  category_id: UUID;
+  name: string;
+  kind: AssessmentKind;
+  max_points: number;
+  earned_points: number | null;
+  status: "pending" | "graded" | "excused";
+  due_date: ISODate | null;
+  due_time: TimeOfDay | null;
+  min_required_percent: number | null;
+  location: string | null;
+  notes: string | null;
+  position: number;
+  /** For makeup exams: the assessment whose result this one replaces. */
+  replaces_assessment_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GradeScenario {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  name: string;
+  /** Hypothetical percent per assessment id. */
+  overrides: Record<string, number>;
+  target_percent: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const TASK_STATUSES = ["not_started", "in_progress", "waiting", "completed", "submitted"] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+export type Recurrence = "none" | "daily" | "weekly" | "monthly";
+
+export interface Task {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  assessment_id: UUID | null;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  due_date: ISODate | null;
+  due_time: TimeOfDay | null;
+  estimated_minutes: number | null;
+  actual_minutes: number | null;
+  tags: string[];
+  /** Manual completion percentage; when null, progress is derived from subtasks or status. */
+  progress: number | null;
+  submission_url: string | null;
+  recurrence: Recurrence;
+  completed_at: string | null;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Subtask {
+  id: UUID;
+  user_id: UUID;
+  task_id: UUID;
+  title: string;
+  done: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskDependency {
+  id: UUID;
+  user_id: UUID;
+  task_id: UUID;
+  depends_on_task_id: UUID;
+  created_at: string;
+  updated_at: string;
+}
+
+export const EVENT_KINDS = [
+  "lecture",
+  "tutorial",
+  "lab",
+  "exam",
+  "quiz",
+  "assignment",
+  "presentation",
+  "study",
+  "office_hours",
+  "university",
+  "personal",
+  "holiday",
+] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+export interface EventRecurrence {
+  freq: "daily" | "weekly" | "monthly";
+  interval: number;
+  /** ISO weekdays for weekly rules; defaults to the start date's weekday. */
+  weekdays?: number[];
+  until?: ISODate | null;
+  count?: number | null;
+}
+
+export interface CalendarEvent {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  kind: EventKind;
+  title: string;
+  location: string | null;
+  notes: string | null;
+  start_date: ISODate;
+  /** Inclusive last day for multi-day all-day events; equals start_date otherwise. */
+  end_date: ISODate;
+  start_time: TimeOfDay | null;
+  end_time: TimeOfDay | null;
+  all_day: boolean;
+  recurrence: EventRecurrence | null;
+  /** Dates (occurrence start dates) removed from a recurring series. */
+  exdates: ISODate[];
+  /** Identifier from an imported ICS file, used to avoid duplicate imports. */
+  external_uid: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendancePolicy {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  /** Minimum attendance rate required, percent. */
+  min_percent: number | null;
+  /** Maximum number of absences allowed. */
+  max_absences: number | null;
+  tracked_kinds: SessionKind[];
+  late_counts_as_absence: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const ATTENDANCE_STATUSES = ["present", "absent", "late", "excused", "cancelled"] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export interface AttendanceRecord {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  schedule_id: UUID | null;
+  session_date: ISODate;
+  kind: SessionKind;
+  status: AttendanceStatus;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const GOAL_TYPES = [
+  "target_gpa",
+  "target_course_grade",
+  "weekly_study_hours",
+  "exam_preparation",
+  "assignment_completion",
+  "skill_development",
+  "course_mastery",
+  "credit_completion",
+  "custom",
+] as const;
+export type GoalType = (typeof GOAL_TYPES)[number];
+
+export interface GoalMilestone {
+  id: string;
+  title: string;
+  done: boolean;
+  due_date?: ISODate | null;
+}
+
+export interface AcademicGoal {
+  id: UUID;
+  user_id: UUID;
+  type: GoalType;
+  title: string;
+  semester_id: UUID | null;
+  course_id: UUID | null;
+  target_value: number | null;
+  /** Progress value for goals that cannot be measured automatically. */
+  manual_progress: number | null;
+  deadline: ISODate | null;
+  status: "active" | "achieved" | "archived";
+  milestones: GoalMilestone[];
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
 }

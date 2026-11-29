@@ -10,6 +10,9 @@ import {
   ChevronDown,
   ChevronsUpDown,
   CalendarPlus,
+  CalendarClock,
+  ListTodo,
+  Target,
   Keyboard,
   LogOut,
   Monitor,
@@ -379,6 +382,7 @@ function SemesterSwitcher() {
 
 function QuickCreate({ collapsed }: { collapsed?: boolean }) {
   const shell = useShell();
+  const router = useRouter();
   const ws = useWorkspace();
   const trigger = (
     <Button variant={collapsed ? "ghost" : "secondary"} size="icon-sm" aria-label="Create" className={collapsed ? "" : "shrink-0"}>
@@ -402,9 +406,18 @@ function QuickCreate({ collapsed }: { collapsed?: boolean }) {
         <DropdownMenuItem onSelect={shell.openSemesterDialog}>
           <CalendarPlus /> Semester
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/tasks?new=1")}>
+          <ListTodo /> Task
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/calendar?new=1")}>
+          <CalendarClock /> Event
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/goals")}>
+          <Target /> Goal
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>
-          Task, grade, note… <DropdownMenuShortcut>Soon</DropdownMenuShortcut>
+          Note, flashcard… <DropdownMenuShortcut>Soon</DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

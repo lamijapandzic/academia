@@ -54,7 +54,7 @@ test("demo workspace: dashboard, courses, course workspace and palette", async (
   if (!isMobile) {
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByPlaceholder("Search courses, pages and actions…").fill("calculus");
-    await expect(page.getByRole("option", { name: /Calculus II/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /^Calculus II/ })).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: "Calculus II" })).toBeVisible();
   }

@@ -145,11 +145,64 @@ Bucket `avatars`: private, 2 MB limit, PNG/JPEG/WebP. Objects must be under `<au
 
 `npm run test:db` creates a throwaway database, loads `supabase/tests/00_supabase_shim.sql` (minimal `auth`/`storage` stand-ins — never run against real Supabase), applies migrations and runs `10_rls.test.sql`, which asserts: signup trigger, owner isolation for reads/updates/deletes, spoofed `user_id` rejection, cross-user parent references rejected, storage folder isolation, anon denial, cascades and account deletion.
 
+## Phase 2 tables
+
+Migration `20261128120000_phase2_academic_management.sql`.
+
+```mermaid
+erDiagram
+  COURSES ||--o| GRADING_SCHEMES : "graded by"
+  COURSES ||--o{ ASSESSMENT_CATEGORIES : has
+  ASSESSMENT_CATEGORIES ||--o{ ASSESSMENTS : contains
+  COURSES ||--o{ GRADE_SCENARIOS : "what-if"
+  COURSES |o--o{ TASKS : "optional"
+  ASSESSMENTS |o--o{ TASKS : "optional"
+  TASKS ||--o{ SUBTASKS : has
+  TASKS ||--o{ TASK_DEPENDENCIES : "depends on"
+  COURSES |o--o{ CALENDAR_EVENTS : "optional"
+  COURSES ||--o| ATTENDANCE_POLICIES : has
+  COURSES ||--o{ ATTENDANCE_RECORDS : has
+  COURSE_SCHEDULES |o--o{ ATTENDANCE_RECORDS : "session"
+  SEMESTERS |o--o{ ACADEMIC_GOALS : scope
+  COURSES |o--o{ ACADEMIC_GOALS : scope
+```
+
+| Table | Purpose | Notable columns and rules |
+| --- | --- | --- |
+| `grading_schemes` | One per course | `mode` weighted/points, `pass_percent`, `scale` jsonb `[{min_percent, label, points}]`, `pass_fail`, `counts_toward_gpa`, `manual_final_percent` |
+| `assessment_categories` | Weighted groups | `weight` 0–100, `drop_lowest`, `is_bonus` |
+| `assessments` | Exams, assignments… | `max_points` > 0, `earned_points`, `status` pending/graded/excused (graded requires points), `due_date`/`due_time`, `min_required_percent` |
+| `grade_scenarios` | Saved what-ifs | `overrides` jsonb `{assessment_id: percent}`, `target_percent` |
+| `tasks` | Tasks and assignments | `status`, `priority`, `due_date`/`due_time`, estimates, `tags`, `progress`, `submission_url` (http/https only), `recurrence`; course and assessment links **set null** on delete |
+| `subtasks` | Checklist items | cascade with the task |
+| `task_dependencies` | "A depends on B" | unique pair, no self-dependency; cycles prevented in the app |
+| `calendar_events` | Custom events | wall-clock `start_date`/`end_date`/`start_time`/`end_time`, `all_day`, `recurrence` jsonb (daily/weekly/monthly), `exdates`, `external_uid` (unique per user, for ICS de-duplication) |
+| `attendance_policies` | One per course | `min_percent`, `max_absences`, `tracked_kinds`, `late_counts_as_absence` |
+| `attendance_records` | One per session date | unique `(schedule_id, session_date)`; deleting a timetable session keeps history (schedule set null) |
+| `academic_goals` | Goals | `type`, `target_value`, `manual_progress`, `milestones` jsonb, `status`; semester/course links set null |
+
+Class sessions, exam dates and task deadlines are **not** copied into `calendar_events`; the calendar derives them from `course_schedules`, `assessments` and `tasks` so there is a single source of truth.
+
+All Phase 2 tables use the same RLS policies and ownership rules as Phase 1. `supabase/tests/20_phase2_rls.test.sql` covers isolation, cross-user references, constraints and cascades. The local repository mirrors foreign-key behaviour through `src/lib/data/relations.ts`, and `entities.test.ts` parses the migrations to keep the two in sync.
+
+## University integration (`20261129090000_university_integration.sql`)
+
+No new tables; columns added to existing ones:
+
+| Table | Columns |
+| --- | --- |
+| `profiles` | `university_id`, `program_code`, `curriculum_ref`, `enrollment_year`, `degree_track` (standard / double degree) |
+| `courses` | `catalog_university`, `catalog_code`, `catalog_source_url` (https only), `syllabus_version`, `section`, `enrollment_status` (`in_progress` / `completed` / `withdrawn`), `official_grade` (transcript letter or special grade) |
+| `grading_schemes` | `university_id`, `rounding` (`none` / `half_up_integer` / `half_up_one_decimal`) |
+| `assessments` | `replaces_assessment_id` — makeup link; composite FK `(replaces_assessment_id, user_id)`, `on delete set null`, may not reference itself |
+
+`supabase/tests/30_university_rls.test.sql` covers the new constraints and cross-user makeup links. The course catalog itself is static JSON (see [IUS integration](IUS_INTEGRATION.md)).
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 
-- **Phase 2:** `grading_schemes`, `assessment_categories`, `assessments`, `grades`, `grade_scenarios`, `calendar_events`, `tasks`, `subtasks`, `attendance_records`, `academic_goals`, `course_topics`
+- **Phase 2:** shipped (above). `course_topics` moves to Phase 4 with syllabus import.
 - **Phase 3:** `documents`, `notes`, `note_versions`, `note_links`, `formulas`
 - **Phase 4:** `document_chunks`, `document_embeddings` (pgvector), `ai_conversations`, `ai_messages`, `ai_usage`
 - **Phase 5:** `flashcard_decks`, `flashcards`, `flashcard_reviews`, `practice_tests`, `questions`, `test_attempts`, `question_attempts`, `mistakes`, `knowledge_nodes`, `knowledge_edges`, `mastery_records`
