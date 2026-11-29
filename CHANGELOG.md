@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] — 2026-11-30 — Phase 3: Knowledge workspace
+
+### Added
+- **Notes** (`/notes`, course Notes tab): Tiptap editor with toolbar and slash commands, seven templates (lecture, Cornell, problem set, lab report, reading summary, exam review, blank), KaTeX equations, tables, to-do lists, `[[links]]` with backlinks and create-missing, debounced autosave with status, version history (line diff, restore, 50 automatic snapshots kept), Markdown export, print, tags, pin and archive.
+- **Library** (`/library`, course Materials tab): drag-and-drop uploads, browser-side text extraction, search inside documents with highlighted snippets, document details, notes attached to documents, delete with file cleanup.
+- **Document viewer** (`/library/[id]`): PDF.js canvas viewer with lazy pages, zoom and page navigation; image and text viewers; download.
+- **Formula library** (`/formulas`, course Formulas tab): live KaTeX preview with brace checks, variable tables pre-filled from the LaTeX, units, examples, tags, favourites, copy LaTeX.
+- **Global search** in the command palette across notes, documents and formulas; new actions: new note, upload document, new formula.
+- Pure, tested domain modules: `notes.ts` (plain text, links, Markdown, versions, diff, templates), `search.ts`, `formulas.ts`, `documents.ts`.
+- Migration `20261130090000_phase3_knowledge_workspace.sql` (5 tables, private `documents` bucket) with RLS tests; `Repository` gains document file methods; local workspaces store files in IndexedDB.
+- Demo workspace: two linked notes and a formula sheet.
+- E2E `e2e/phase3.spec.ts`; notes, editor, library, formulas and course notes pages in the axe suite.
+
+### Changed
+- `SHIPPED_PHASE` is 3; Library added to the sidebar.
+
 ## [0.3.0] — 2026-11-29 — University rules: IUS
 
 ### Added

@@ -11,6 +11,7 @@ import {
   FolderKanban,
   GraduationCap,
   Hourglass,
+  Library,
   LayoutGrid,
   Layers,
   ListChecks,
@@ -62,6 +63,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: "study-studio", label: "Study Studio", href: "/study-studio", icon: Sparkles, phase: 4, description: "Sources, document viewer and a source-grounded assistant side by side." },
       { id: "notes", label: "Notes", href: "/notes", icon: NotebookPen, phase: 3, description: "A block editor with equations, templates, backlinks and version history." },
+      { id: "library", label: "Library", href: "/library", icon: Library, phase: 3, description: "Your documents with a PDF viewer and search inside their text." },
       { id: "flashcards", label: "Flashcards", href: "/flashcards", icon: Layers, phase: 5, description: "Spaced repetition with FSRS, cloze cards and exam-focused review." },
       { id: "practice", label: "Practice Center", href: "/practice", icon: FileQuestion, phase: 5, description: "Practice questions and timed mock exams with detailed results." },
       { id: "knowledge-map", label: "Knowledge Map", href: "/knowledge-map", icon: Network, phase: 5, description: "Concepts, prerequisites and evidence-based mastery estimates." },
@@ -103,7 +105,7 @@ export const NAV_SECTIONS: NavSection[] = [
 export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
 /** The latest roadmap phase that has shipped. Modules from later phases are shown as "Soon". */
-export const SHIPPED_PHASE = 2;
+export const SHIPPED_PHASE = 3;
 
 export const PLANNED_MODULES = ALL_NAV_ITEMS.filter((i) => i.phase > SHIPPED_PHASE);
 

@@ -198,12 +198,39 @@ No new tables; columns added to existing ones:
 
 `supabase/tests/30_university_rls.test.sql` covers the new constraints and cross-user makeup links. The course catalog itself is static JSON (see [IUS integration](IUS_INTEGRATION.md)).
 
+## Phase 3 tables
+
+Migration `20261130090000_phase3_knowledge_workspace.sql`.
+
+```mermaid
+erDiagram
+  COURSES |o--o{ DOCUMENTS : "optional"
+  COURSES |o--o{ NOTES : "optional"
+  DOCUMENTS |o--o{ NOTES : "notes about"
+  NOTES ||--o{ NOTE_VERSIONS : history
+  NOTES ||--o{ NOTE_LINKS : "links from"
+  NOTES ||--o{ NOTE_LINKS : "links to"
+  COURSES |o--o{ FORMULAS : "optional"
+```
+
+| Table | Purpose | Notes |
+| --- | --- | --- |
+| `documents` | Library items | `file_path` must start with the owner's id; `status` uploading → processing → ready / failed; `extracted_text` (≤ 400k chars) is produced in the browser for keyword search; course link set null on delete |
+| `notes` | Rich-text notes | `content` is Tiptap/ProseMirror JSON (object), `content_text` its plain-text projection; optional course and document links (set null) |
+| `note_versions` | Version history | snapshots on autosave (≥ 10 min apart), manual save and restore; cascade with the note |
+| `note_links` | `[[Title]]` links | unique `(source, target)`, no self links; both ends cascade |
+| `formulas` | Formula library | `latex`, `variables` jsonb array `{symbol, meaning, unit}` (≤ 40), example, tags, favourite |
+
+**Storage:** private bucket `documents` (25 MB, PDF / images / text / Markdown / Word / PowerPoint), owner-only policies on `<user id>/…` paths, read through 10-minute signed URLs. In local and demo workspaces files live in IndexedDB (`academia:local:v1:files`, `academia:demo:v1:files`).
+
+`supabase/tests/40_phase3_rls.test.sql` covers isolation, cross-user links, storage paths, constraints and cascades.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 
 - **Phase 2:** shipped (above). `course_topics` moves to Phase 4 with syllabus import.
-- **Phase 3:** `documents`, `notes`, `note_versions`, `note_links`, `formulas`
+- **Phase 3:** shipped (above).
 - **Phase 4:** `document_chunks`, `document_embeddings` (pgvector), `ai_conversations`, `ai_messages`, `ai_usage`
 - **Phase 5:** `flashcard_decks`, `flashcards`, `flashcard_reviews`, `practice_tests`, `questions`, `test_attempts`, `question_attempts`, `mistakes`, `knowledge_nodes`, `knowledge_edges`, `mastery_records`
 - **Phase 6:** `study_plans`, `study_sessions`, `focus_sessions`, `notifications`
