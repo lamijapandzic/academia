@@ -141,6 +141,8 @@ export type ProfileValues = z.output<typeof profileInputSchema>;
 /* ------------------------------------------------------------------ */
 
 const uuidish = z.string().min(1).max(64);
+/** Matches the documents bucket limit (25 MB). */
+export const MAX_DOCUMENT_BYTES = 26214400;
 const optionalText = (max: number) => trimmedOptional(max);
 const optionalDate = isoDate.nullable().optional().transform((v) => v ?? null);
 const optionalTime = timeOfDay.nullable().optional().transform((v) => v ?? null);
@@ -311,6 +313,70 @@ export const academicGoalInputSchema = z.object({
   notes: optionalText(4000),
 });
 
+/* Phase 3 ------------------------------------------------------------ */
+
+const tagsSchema = z.array(z.string().trim().min(1).max(40)).max(20).default([]);
+const richNodeSchema: z.ZodType<{ type: string; [k: string]: unknown }> = z.looseObject({ type: z.string().min(1).max(60) });
+
+export const documentInputSchema = z.object({
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  title: z.string().trim().min(1, "Give the document a title").max(200),
+  file_path: z.string().max(512).nullable().optional().transform((v) => v ?? null),
+  file_name: z.string().max(255).nullable().optional().transform((v) => v ?? null),
+  mime_type: z.string().max(120).nullable().optional().transform((v) => v ?? null),
+  size_bytes: z.number().int().min(0).max(MAX_DOCUMENT_BYTES).nullable().optional().transform((v) => v ?? null),
+  page_count: z.number().int().min(0).max(10000).nullable().optional().transform((v) => v ?? null),
+  kind: z.enum(["lecture", "textbook", "syllabus", "assignment", "exam", "notes", "paper", "other"]).default("other"),
+  status: z.enum(["uploading", "processing", "ready", "failed"]).default("uploading"),
+  error: z.string().max(500).nullable().optional().transform((v) => v ?? null),
+  extracted_text: z.string().max(400000).nullable().optional().transform((v) => v ?? null),
+  tags: tagsSchema,
+  is_pinned: z.boolean().default(false),
+});
+
+export const noteInputSchema = z.object({
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  document_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  title: z.string().trim().min(1, "Give the note a title").max(200),
+  content: richNodeSchema.default({ type: "doc", content: [] }),
+  content_text: z.string().max(400000).default(""),
+  template: z.string().max(40).nullable().optional().transform((v) => v ?? null),
+  tags: tagsSchema,
+  is_pinned: z.boolean().default(false),
+  is_archived: z.boolean().default(false),
+});
+
+export const noteVersionInputSchema = z.object({
+  note_id: uuidish,
+  title: z.string().trim().min(1).max(200),
+  content: richNodeSchema,
+  content_text: z.string().max(400000).default(""),
+  reason: z.enum(["autosave", "manual", "restore"]).default("autosave"),
+});
+
+export const noteLinkInputSchema = z.object({
+  source_note_id: uuidish,
+  target_note_id: uuidish,
+});
+
+export const formulaVariableSchema = z.object({
+  symbol: z.string().trim().min(1).max(40),
+  meaning: z.string().trim().min(1).max(120),
+  unit: z.string().trim().max(40).nullable().optional().transform((v) => v || null),
+});
+
+export const formulaInputSchema = z.object({
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  name: z.string().trim().min(1, "Name the formula").max(120),
+  latex: z.string().trim().min(1, "Enter the formula").max(4000),
+  description: optionalText(2000),
+  variables: z.array(formulaVariableSchema).max(40).default([]),
+  example: optionalText(4000),
+  tags: tagsSchema,
+  is_favorite: z.boolean().default(false),
+  position: z.number().int().min(0).default(0),
+});
+
 export const ENTITY_SCHEMAS = {
   grading_schemes: gradingSchemeInputSchema,
   assessment_categories: assessmentCategoryInputSchema,
@@ -323,6 +389,11 @@ export const ENTITY_SCHEMAS = {
   attendance_policies: attendancePolicyInputSchema,
   attendance_records: attendanceRecordInputSchema,
   academic_goals: academicGoalInputSchema,
+  documents: documentInputSchema,
+  notes: noteInputSchema,
+  note_versions: noteVersionInputSchema,
+  note_links: noteLinkInputSchema,
+  formulas: formulaInputSchema,
 } as const;
 
 export type EntityName = keyof typeof ENTITY_SCHEMAS;
@@ -331,6 +402,7 @@ export type EntityValues<K extends EntityName> = z.output<(typeof ENTITY_SCHEMAS
 
 /** Cross-field rules checked on the complete (merged) row. Return an error message or null. */
 export const ENTITY_RULES: Partial<Record<EntityName, (row: Record<string, unknown>) => string | null>> = {
+  note_links: (r) => (r.source_note_id === r.target_note_id ? "A note can't link to itself" : null),
   assessments: (r) => {
     if (r.replaces_assessment_id != null && r.replaces_assessment_id === r.id) return "A makeup can't replace itself";
     if (r.status === "graded" && r.earned_points == null) return "Enter the points earned, or mark the assessment as pending";

@@ -12,6 +12,7 @@ import type {
 import {
   academicYearInputSchema,
   courseInputSchema,
+  ENTITY_SCHEMAS,
   instructorInputSchema,
   profileInputSchema,
   scheduleInputSchema,
@@ -19,12 +20,17 @@ import {
   validateEntity,
   type EntityInput,
   type EntityName,
+  MAX_DOCUMENT_BYTES,
 } from "@/lib/domain/schemas";
+import { safeFileName } from "@/lib/domain/documents";
 import { browserTimeZone } from "@/lib/domain/time";
 import { defaultPreferences, defaultProfile, normalizeDashboardLayout } from "./defaults";
 import { RepositoryError, type EntityTypes, type PreferencesPatch, type ProfilePatch, type Repository, type SessionUser } from "./repository";
 
 const AVATAR_BUCKET = "avatars";
+const DOCUMENT_BUCKET = "documents";
+/** Signed URLs for documents expire quickly; the viewer requests a new one each time it opens. */
+const SIGNED_URL_SECONDS = 600;
 
 /** PostgREST may return `numeric` as strings and `time` as HH:MM:SS; normalise to domain types. */
 const NUMERIC_FIELDS: Partial<Record<EntityName, string[]>> = {
@@ -341,6 +347,26 @@ export class SupabaseRepository implements Repository {
     if (error) fail(error);
   }
 
+  async uploadDocumentFile(documentId: string, file: File | Blob, fileName: string): Promise<string> {
+    const id = await this.uid();
+    if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 25 MB or smaller", "validation");
+    const path = `${id}/${documentId}/${safeFileName(fileName)}`;
+    const { error } = await this.db.storage.from(DOCUMENT_BUCKET).upload(path, file, { contentType: file.type || "application/octet-stream", upsert: true });
+    if (error) throw new RepositoryError(error.message, "unknown");
+    return path;
+  }
+
+  async documentFileUrl(path: string): Promise<string> {
+    const { data, error } = await this.db.storage.from(DOCUMENT_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
+    if (error || !data) throw new RepositoryError(error?.message ?? "The file could not be opened", "not_found");
+    return data.signedUrl;
+  }
+
+  async deleteDocumentFile(path: string): Promise<void> {
+    const { error } = await this.db.storage.from(DOCUMENT_BUCKET).remove([path]);
+    if (error) throw new RepositoryError(error.message, "unknown");
+  }
+
   async exportSnapshot(): Promise<WorkspaceSnapshot> {
     const [profile, preferences, academic_years, semesters, courses, instructors, course_schedules] = await Promise.all([
       this.getProfile(),
@@ -353,7 +379,7 @@ export class SupabaseRepository implements Repository {
     ]);
     const { avatar_url: _signed, ...profileRow } = profile;
     void _signed;
-    const entityNames = ["grading_schemes", "assessment_categories", "assessments", "grade_scenarios", "tasks", "subtasks", "task_dependencies", "calendar_events", "attendance_policies", "attendance_records", "academic_goals"] as const;
+    const entityNames = Object.keys(ENTITY_SCHEMAS) as EntityName[];
     const entities = Object.fromEntries(await Promise.all(entityNames.map(async (n) => [n, await this.list(n)] as const)));
     return {
       ...entities,

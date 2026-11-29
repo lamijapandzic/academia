@@ -19,6 +19,7 @@ import {
   validateEntity,
   type EntityInput,
   type EntityName,
+  MAX_DOCUMENT_BYTES,
 } from "@/lib/domain/schemas";
 import { browserTimeZone } from "@/lib/domain/time";
 import { defaultPreferences, defaultProfile, normalizeDashboardLayout } from "./defaults";
@@ -27,6 +28,8 @@ import { deleteWithRelations, parentsOf, UNIQUE_KEYS, type Tables } from "./rela
 
 const ENTITY_TABLES = Object.keys(ENTITY_SCHEMAS) as EntityName[];
 import { buildDemoWorkspace } from "./demo-seed";
+import { defaultFileStore, type FileStore } from "./file-store";
+import { safeFileName } from "@/lib/domain/documents";
 
 /** Separate keys so opening the demo can never overwrite a real local workspace. */
 export const LOCAL_STORAGE_KEYS = { empty: "academia:local:v1", demo: "academia:demo:v1" } as const;
@@ -67,12 +70,15 @@ export class LocalRepository implements Repository {
   private state: LocalState;
   private readonly key: string;
 
+  private readonly files: FileStore;
+
   constructor(
     private readonly storage: KV,
-    options: { seed: "empty" | "demo"; now?: () => Date } = { seed: "empty" },
+    options: { seed: "empty" | "demo"; now?: () => Date; files?: FileStore } = { seed: "empty" },
   ) {
     this.now = options.now ?? (() => new Date());
     this.key = LOCAL_STORAGE_KEYS[options.seed];
+    this.files = options.files ?? defaultFileStore(`${this.key}:files`);
     const existing = this.read();
     if (existing) {
       this.state = existing;
@@ -418,6 +424,28 @@ export class LocalRepository implements Repository {
     this.mutate((s) => deleteWithRelations(s as unknown as Tables, name, new Set([id])));
   }
 
+  async uploadDocumentFile(documentId: string, file: File | Blob, fileName: string): Promise<string> {
+    if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 25 MB or smaller", "validation");
+    this.find(this.table("documents"), documentId, "Document");
+    const path = `${LOCAL_USER_ID}/${documentId}/${safeFileName(fileName)}`;
+    try {
+      await this.files.put(path, file);
+    } catch {
+      throw new RepositoryError("Your browser refused to store the file (storage may be full or disabled).", "unknown");
+    }
+    return path;
+  }
+
+  async documentFileUrl(path: string): Promise<string> {
+    const blob = await this.files.get(path);
+    if (!blob) throw new RepositoryError("This file isn't stored in this browser.", "not_found");
+    return URL.createObjectURL(blob);
+  }
+
+  async deleteDocumentFile(path: string): Promise<void> {
+    await this.files.delete(path);
+  }
+
   async exportSnapshot(): Promise<WorkspaceSnapshot> {
     const { is_demo: _isDemo, ...snapshot } = structuredClone(this.state);
     void _isDemo;
@@ -426,6 +454,7 @@ export class LocalRepository implements Repository {
 
   async deleteAccount(): Promise<void> {
     this.storage.removeItem(this.key);
+    await this.files.clear().catch(() => undefined);
   }
 }
 

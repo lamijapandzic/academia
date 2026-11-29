@@ -32,6 +32,13 @@ export const RELATIONS: Relation[] = [
   { child: "attendance_records", column: "schedule_id", parent: "course_schedules", onDelete: "set_null" },
   { child: "academic_goals", column: "semester_id", parent: "semesters", onDelete: "set_null" },
   { child: "academic_goals", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "documents", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "notes", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "notes", column: "document_id", parent: "documents", onDelete: "set_null" },
+  { child: "note_versions", column: "note_id", parent: "notes", onDelete: "cascade" },
+  { child: "note_links", column: "source_note_id", parent: "notes", onDelete: "cascade" },
+  { child: "note_links", column: "target_note_id", parent: "notes", onDelete: "cascade" },
+  { child: "formulas", column: "course_id", parent: "courses", onDelete: "set_null" },
 ];
 
 type Row = { id: string } & Record<string, unknown>;
@@ -64,4 +71,5 @@ export const UNIQUE_KEYS: Record<string, string[][]> = {
   attendance_records: [["schedule_id", "session_date"]],
   task_dependencies: [["task_id", "depends_on_task_id"]],
   calendar_events: [["external_uid"]],
+  note_links: [["source_note_id", "target_note_id"]],
 };

@@ -1,5 +1,10 @@
 import type {
   AcademicGoal,
+  Formula,
+  LibraryDocument,
+  Note,
+  NoteLink,
+  NoteVersion,
   Assessment,
   AssessmentCategory,
   AttendancePolicy,
@@ -43,6 +48,11 @@ export interface EntityTypes {
   attendance_policies: AttendancePolicy;
   attendance_records: AttendanceRecord;
   academic_goals: AcademicGoal;
+  documents: LibraryDocument;
+  notes: Note;
+  note_versions: NoteVersion;
+  note_links: NoteLink;
+  formulas: Formula;
 }
 export type { EntityName, EntityInput };
 
@@ -109,6 +119,13 @@ export interface Repository {
   createMany<K extends EntityName>(name: K, inputs: EntityInput<K>[]): Promise<EntityTypes[K][]>;
   update<K extends EntityName>(name: K, id: string, patch: Partial<EntityInput<K>>): Promise<EntityTypes[K]>;
   remove(name: EntityName, id: string): Promise<void>;
+
+  /* Document files (private). Paths are "<user id>/<document id>/<file name>". */
+  /** Stores a file for a document row and returns its storage path. */
+  uploadDocumentFile(documentId: string, file: File | Blob, fileName: string): Promise<string>;
+  /** A short-lived URL for viewing or downloading a stored file. Revoke blob: URLs when done. */
+  documentFileUrl(path: string): Promise<string>;
+  deleteDocumentFile(path: string): Promise<void>;
 
   exportSnapshot(): Promise<WorkspaceSnapshot>;
   /** Permanently removes the account (Supabase) or clears the browser workspace (local). */

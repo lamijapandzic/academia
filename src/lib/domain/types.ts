@@ -215,6 +215,11 @@ export interface WorkspaceSnapshot {
   attendance_policies?: AttendancePolicy[];
   attendance_records?: AttendanceRecord[];
   academic_goals?: AcademicGoal[];
+  documents?: LibraryDocument[];
+  notes?: Note[];
+  note_versions?: NoteVersion[];
+  note_links?: NoteLink[];
+  formulas?: Formula[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -462,6 +467,103 @@ export interface AcademicGoal {
   status: "active" | "achieved" | "archived";
   milestones: GoalMilestone[];
   notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 3 — knowledge workspace                                       */
+/* ------------------------------------------------------------------ */
+
+export type DocumentKind = "lecture" | "textbook" | "syllabus" | "assignment" | "exam" | "notes" | "paper" | "other";
+export type DocumentStatus = "uploading" | "processing" | "ready" | "failed";
+
+export interface LibraryDocument {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  title: string;
+  /** Storage path ("<user>/<document>/<file>") — private; read through a signed URL. */
+  file_path: string | null;
+  file_name: string | null;
+  mime_type: string | null;
+  size_bytes: number | null;
+  page_count: number | null;
+  kind: DocumentKind;
+  status: DocumentStatus;
+  error: string | null;
+  /** Text extracted in the browser, for keyword search. */
+  extracted_text: string | null;
+  tags: string[];
+  is_pinned: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** ProseMirror / Tiptap JSON node. */
+export interface RichNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichNode[];
+  text?: string;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+}
+
+export interface Note {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  document_id: UUID | null;
+  title: string;
+  content: RichNode;
+  content_text: string;
+  template: string | null;
+  tags: string[];
+  is_pinned: boolean;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NoteVersion {
+  id: UUID;
+  user_id: UUID;
+  note_id: UUID;
+  title: string;
+  content: RichNode;
+  content_text: string;
+  reason: "autosave" | "manual" | "restore";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NoteLink {
+  id: UUID;
+  user_id: UUID;
+  source_note_id: UUID;
+  target_note_id: UUID;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FormulaVariable {
+  symbol: string;
+  meaning: string;
+  unit: string | null;
+}
+
+export interface Formula {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  name: string;
+  latex: string;
+  description: string | null;
+  variables: FormulaVariable[];
+  example: string | null;
+  tags: string[];
+  is_favorite: boolean;
+  position: number;
   created_at: string;
   updated_at: string;
 }
