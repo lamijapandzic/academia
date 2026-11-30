@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, Bot, CalendarCheck, ChartNoAxesColumn, ChevronLeft, ClipboardList, Clock, FileQuestion, FolderOpen, Layers, LayoutList, Network, NotebookPen, Presentation, Sigma, Users } from "lucide-react";
+import { BookOpen, Bot, CalendarCheck, ChartNoAxesColumn, ChevronLeft, ClipboardList, ClipboardX, Clock, FileQuestion, FolderOpen, Layers, LayoutList, Network, NotebookPen, Presentation, Sigma, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -27,15 +27,16 @@ import { NotesView } from "@/components/notes/notes-view";
 import { LibraryView } from "@/components/library/library-view";
 import { FormulasView } from "@/components/formulas/formulas-view";
 import { TutorChat } from "@/components/ai/tutor-chat";
+import { FlashcardsView } from "@/components/flashcards/flashcards-view";
+import { PracticeView } from "@/components/practice/practice-view";
+import { MistakesView } from "@/components/mistakes/mistakes-view";
+import { KnowledgeMapView } from "@/components/knowledge/knowledge-map";
 
 const PLANNED_TABS = [
   { id: "lectures", label: "Lectures", icon: Presentation, phase: 7 },
-  { id: "practice", label: "Practice", icon: FileQuestion, phase: 5 },
-  { id: "flashcards", label: "Flashcards", icon: Layers, phase: 5 },
-  { id: "knowledge-map", label: "Knowledge Map", icon: Network, phase: 5 },
 ] as const;
 
-const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "tutor", ...PLANNED_TABS.map((t) => t.id)];
+const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "flashcards", "practice", "mistakes", "knowledge-map", "tutor", ...PLANNED_TABS.map((t) => t.id)];
 
 export function CourseWorkspace() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -130,6 +131,18 @@ export function CourseWorkspace() {
           <TabsTrigger value="formulas">
             <Sigma /> Formulas
           </TabsTrigger>
+          <TabsTrigger value="flashcards">
+            <Layers /> Flashcards
+          </TabsTrigger>
+          <TabsTrigger value="practice">
+            <FileQuestion /> Practice
+          </TabsTrigger>
+          <TabsTrigger value="mistakes">
+            <ClipboardX /> Mistakes
+          </TabsTrigger>
+          <TabsTrigger value="knowledge-map">
+            <Network /> Knowledge Map
+          </TabsTrigger>
           <TabsTrigger value="tutor">
             <Bot /> AI Tutor
           </TabsTrigger>
@@ -165,6 +178,18 @@ export function CourseWorkspace() {
         </TabsContent>
         <TabsContent value="formulas" className="pt-6">
           <FormulasView courseId={course.id} embedded />
+        </TabsContent>
+        <TabsContent value="flashcards" className="pt-6">
+          <FlashcardsView courseId={course.id} embedded />
+        </TabsContent>
+        <TabsContent value="practice" className="pt-6">
+          <PracticeView courseId={course.id} embedded />
+        </TabsContent>
+        <TabsContent value="mistakes" className="pt-6">
+          <MistakesView courseId={course.id} embedded />
+        </TabsContent>
+        <TabsContent value="knowledge-map" className="pt-6">
+          <KnowledgeMapView courseId={course.id} embedded />
         </TabsContent>
         <TabsContent value="tutor" className="pt-6">
           <TutorChat scope={{ courseId: course.id }} course={{ name: course.name, code: course.code }} />

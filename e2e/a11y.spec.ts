@@ -25,6 +25,13 @@ const pages = [
   { name: "formulas", path: "/formulas", demo: true },
   { name: "study studio", path: "/study-studio", demo: true },
   { name: "course tutor", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=tutor", demo: true },
+  { name: "flashcards", path: "/flashcards", demo: true },
+  { name: "deck", path: "/flashcards/d0000000-0000-4000-8000-830000000001", demo: true },
+  { name: "flashcard review", path: "/flashcards/review", demo: true },
+  { name: "practice", path: "/practice", demo: true },
+  { name: "practice set", path: "/practice/d0000000-0000-4000-8000-860000000001", demo: true },
+  { name: "mistakes", path: "/mistakes", demo: true },
+  { name: "knowledge map", path: "/knowledge-map", demo: true },
   { name: "course notes", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=notes", demo: true },
 ];
 

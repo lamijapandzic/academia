@@ -3,6 +3,16 @@ import type {
   AiConversation,
   AiMessage,
   AiUsage,
+  Flashcard,
+  FlashcardDeck,
+  FlashcardReview,
+  KnowledgeEdge,
+  KnowledgeNode,
+  Mistake,
+  PracticeSet,
+  Question,
+  QuestionAttempt,
+  TestAttempt,
   Formula,
   LibraryDocument,
   Note,
@@ -59,6 +69,16 @@ export interface EntityTypes {
   ai_conversations: AiConversation;
   ai_messages: AiMessage;
   ai_usage: AiUsage;
+  knowledge_nodes: KnowledgeNode;
+  knowledge_edges: KnowledgeEdge;
+  flashcard_decks: FlashcardDeck;
+  flashcards: Flashcard;
+  flashcard_reviews: FlashcardReview;
+  practice_sets: PracticeSet;
+  questions: Question;
+  test_attempts: TestAttempt;
+  question_attempts: QuestionAttempt;
+  mistakes: Mistake;
 }
 export type { EntityName, EntityInput };
 

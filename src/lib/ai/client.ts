@@ -98,3 +98,18 @@ export function fileToBase64(file: Blob): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+async function postJson<T>(url: string, body: unknown): Promise<{ data: T; model: string; usage: { input_tokens: number; output_tokens: number } }> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const json = (await res.json().catch(() => null)) as { error?: string; data?: T; model?: string; usage?: { input_tokens: number; output_tokens: number } } | null;
+  if (!res.ok || !json?.data) throw new Error(json?.error ?? `The AI request failed (${res.status}).`);
+  return { data: json.data, model: json.model ?? "", usage: json.usage ?? { input_tokens: 0, output_tokens: 0 } };
+}
+
+export function generateWithAi<T>(body: { kind: "flashcards" | "questions"; title: string; text: string; count: number; style?: "basic" | "cloze" | "mixed" }) {
+  return postJson<T>("/api/ai/generate", body);
+}
+
+export function estimateAnswer<T>(body: { prompt: string; model_answer?: string; rubric?: string[]; response: string }) {
+  return postJson<T>("/api/ai/estimate", body);
+}

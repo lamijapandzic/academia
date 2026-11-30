@@ -50,12 +50,13 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Timetable import from screenshots, PDFs or text with course matching and conflict warnings (ICS import already works without AI)
 - [ ] Not done: embedding-based semantic search (needs an embedding provider; Anthropic has none), OCR of scanned PDFs for search, spreadsheet timetable import
 
-## Phase 5 — Intelligent learning
+## Phase 5 — Intelligent learning ✅
 
-- [ ] Flashcards with FSRS, cloze, reverse, Anki/CSV import-export
-- [ ] Practice Center and mock exams (deterministic grading + labelled AI estimates)
-- [ ] Mistake Journal with pattern detection
-- [ ] Knowledge Map (React Flow) with evidence-based mastery estimates
+- [x] Flashcards: decks with desired retention and new-card limits, FSRS-5 scheduling (pure, deterministic, tested), learning/relearning steps, keyboard review with interval previews and undo, review log, suspend/reset, cloze deletions (one card per deletion, hints), reverse cards, Anki plain-text and CSV import/export, AI generation from notes
+- [x] Practice Center: six question types (single/multiple choice, true/false, numeric with absolute/relative tolerance and units, short answer, open answer), deterministic grading with partial credit, practice mode with instant feedback, timed mock exams with reproducible shuffling and auto-submit, results by concept, self-assessment and labelled AI estimates for open answers, AI question generation with answer-key validation
+- [x] Mistake Journal: categories, topics/concepts, corrections and prevention notes, resolve/reopen, logging straight from practice results, recurring-pattern detection
+- [x] Knowledge Map: concepts and prerequisites per course with cycle prevention, layered layout, evidence-based mastery (practice with recency weighting, FSRS recall, open mistakes) with an explanation, "ready to learn next"
+- [ ] Not done: FSRS parameter optimisation from the student's own review history (defaults are used), image occlusion cards, drag-and-drop map editing (the map is a layered layout instead of React Flow)
 
 ## Phase 6 — Productivity and intelligence
 

@@ -225,6 +225,16 @@ export interface WorkspaceSnapshot {
   ai_conversations?: AiConversation[];
   ai_messages?: AiMessage[];
   ai_usage?: AiUsage[];
+  knowledge_nodes?: KnowledgeNode[];
+  knowledge_edges?: KnowledgeEdge[];
+  flashcard_decks?: FlashcardDeck[];
+  flashcards?: Flashcard[];
+  flashcard_reviews?: FlashcardReview[];
+  practice_sets?: PracticeSet[];
+  questions?: Question[];
+  test_attempts?: TestAttempt[];
+  question_attempts?: QuestionAttempt[];
+  mistakes?: Mistake[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -611,7 +621,7 @@ export interface AiMessage {
   updated_at: string;
 }
 
-export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import";
+export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import" | "flashcard_generation" | "question_generation" | "answer_estimate";
 
 export interface AiUsage {
   id: UUID;
@@ -620,6 +630,196 @@ export interface AiUsage {
   model: string;
   input_tokens: number;
   output_tokens: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 5 — intelligent learning                                       */
+/* ------------------------------------------------------------------ */
+
+export interface KnowledgeNode {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID;
+  name: string;
+  description: string | null;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeEdge {
+  id: UUID;
+  user_id: UUID;
+  /** Prerequisite… */
+  from_node_id: UUID;
+  /** …of this concept. */
+  to_node_id: UUID;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FlashcardDeck {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  name: string;
+  description: string | null;
+  desired_retention: number;
+  new_per_day: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CardState = "new" | "learning" | "review" | "relearning";
+export type Rating = 1 | 2 | 3 | 4;
+
+export interface Flashcard {
+  id: UUID;
+  user_id: UUID;
+  deck_id: UUID;
+  node_id: UUID | null;
+  kind: "basic" | "reverse" | "cloze";
+  front: string;
+  back: string;
+  cloze_index: number | null;
+  group_id: UUID | null;
+  tags: string[];
+  state: CardState;
+  due: string;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  step: number;
+  last_review: string | null;
+  suspended: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FlashcardReview {
+  id: UUID;
+  user_id: UUID;
+  card_id: UUID;
+  rating: Rating;
+  state_before: CardState;
+  elapsed_days: number;
+  scheduled_days: number;
+  stability: number;
+  difficulty: number;
+  duration_ms: number | null;
+  reviewed_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PracticeSet {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  title: string;
+  description: string | null;
+  time_limit_minutes: number | null;
+  shuffle: boolean;
+  pass_percent: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type QuestionKind = "single_choice" | "multiple_choice" | "true_false" | "numeric" | "short_text" | "free_response";
+
+export interface QuestionChoice {
+  id: string;
+  text: string;
+  correct: boolean;
+}
+
+export interface QuestionAnswer {
+  /** numeric */
+  value?: number;
+  tolerance?: number;
+  tolerance_type?: "absolute" | "relative";
+  unit?: string | null;
+  /** short_text */
+  accepted?: string[];
+  case_sensitive?: boolean;
+  /** true_false */
+  truth?: boolean;
+  /** free_response */
+  model_answer?: string;
+  rubric?: string[];
+}
+
+export interface Question {
+  id: UUID;
+  user_id: UUID;
+  set_id: UUID;
+  node_id: UUID | null;
+  kind: QuestionKind;
+  prompt: string;
+  choices: QuestionChoice[];
+  answer: QuestionAnswer;
+  explanation: string | null;
+  points: number;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TestAttempt {
+  id: UUID;
+  user_id: UUID;
+  set_id: UUID;
+  mode: "practice" | "mock";
+  started_at: string;
+  finished_at: string | null;
+  score_points: number | null;
+  max_points: number | null;
+  pending_points: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuestionResponse {
+  choice_ids?: string[];
+  value?: number | null;
+  text?: string;
+  truth?: boolean | null;
+}
+
+export type QuestionOutcome = "correct" | "partial" | "incorrect" | "unanswered" | "pending" | "self_assessed" | "ai_estimated";
+
+export interface QuestionAttempt {
+  id: UUID;
+  user_id: UUID;
+  attempt_id: UUID;
+  question_id: UUID;
+  response: QuestionResponse;
+  outcome: QuestionOutcome;
+  points_awarded: number | null;
+  feedback: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MistakeCategory = "conceptual" | "calculation" | "careless" | "misread" | "memory" | "method" | "time" | "other";
+
+export interface Mistake {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  node_id: UUID | null;
+  question_id: UUID | null;
+  source: "manual" | "practice" | "flashcard" | "exam" | "assignment";
+  category: MistakeCategory;
+  topic: string | null;
+  description: string;
+  correction: string | null;
+  prevention: string | null;
+  occurred_on: ISODate;
+  resolved_at: string | null;
   created_at: string;
   updated_at: string;
 }

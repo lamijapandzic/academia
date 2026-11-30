@@ -105,7 +105,7 @@ export const NAV_SECTIONS: NavSection[] = [
 export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
 /** The latest roadmap phase that has shipped. Modules from later phases are shown as "Soon". */
-export const SHIPPED_PHASE = 4;
+export const SHIPPED_PHASE = 5;
 
 export const PLANNED_MODULES = ALL_NAV_ITEMS.filter((i) => i.phase > SHIPPED_PHASE);
 

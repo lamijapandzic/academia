@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 4 — AI integration.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: Phase 5 — Intelligent learning.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -28,6 +28,10 @@ Academia is a student operating system — one calm workspace for semesters, cou
 | Library | Upload PDFs, images, text, Word and PowerPoint (private storage); PDF viewer; search inside documents (text extracted in your browser). |
 | Formula library | LaTeX formulas with live preview, variables and units, worked examples, favourites. |
 | Global search | ⌘K searches notes, documents and formulas with highlighted snippets. |
+| Flashcards | FSRS-5 spaced repetition, cloze and reverse cards, keyboard review, Anki/CSV import-export. |
+| Practice Center | Six question types graded deterministically (with partial credit), practice mode and timed mock exams, results by concept; open answers self-assessed or AI-estimated (labelled). |
+| Mistake Journal | Log mistakes with fixes and prevention notes; recurring patterns highlighted. |
+| Knowledge Map | Concepts and prerequisites per course with evidence-based mastery estimates and "ready to learn next". |
 | AI (optional) | Course tutor with Hint Mode and verified citations, Study Studio, AI syllabus and timetable import with review. Needs `ANTHROPIC_API_KEY` on the server; otherwise clearly marked as not set up. Can be switched off per student. |
 | Settings | Profile, time zone, grading system, language preferences, study preferences, theme, accent colour, density, navigation, export, password change, account deletion. |
 | Modes | **Cloud** (Supabase, RLS-protected) · **Local** (browser-only workspace) · **Demo** (clearly labelled sample data in the browser). |

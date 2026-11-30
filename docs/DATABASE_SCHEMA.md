@@ -238,6 +238,25 @@ Migration `20261201090000_phase4_ai.sql`.
 
 `supabase/tests/50_phase4_rls.test.sql` covers isolation, cross-user inserts, constraints and cascades.
 
+## Phase 5 tables
+
+Migration `20261202090000_phase5_learning.sql`.
+
+| Table | Purpose | Notes |
+| --- | --- | --- |
+| `knowledge_nodes` | Concepts of a course | cascade with the course |
+| `knowledge_edges` | Prerequisites (`from` is needed for `to`) | unique pair, no self edges; cycles are prevented in the app |
+| `flashcard_decks` | Decks | `desired_retention` 0.70–0.99, `new_per_day`; course link set null |
+| `flashcards` | Cards with FSRS state | `kind` basic · reverse · cloze (`cloze_index` required), `group_id` ties siblings, `state`, `due`, `stability`, `difficulty` (0–10), `reps`, `lapses`, `step`; concept link set null |
+| `flashcard_reviews` | Review log | rating 1–4, state before, elapsed/scheduled days, resulting stability/difficulty |
+| `practice_sets` | Practice sets / mock exams | `time_limit_minutes`, `shuffle`, `pass_percent` |
+| `questions` | Questions | `kind`, `choices` jsonb, `answer` jsonb (value/tolerance/unit, accepted answers, truth, model answer, rubric), `points`; concept link set null |
+| `test_attempts` | Attempts | `mode` practice · mock, deterministic `score_points`/`max_points`, `pending_points` for unassessed open answers |
+| `question_attempts` | Per-question results | unique per attempt; `outcome` includes `self_assessed` and `ai_estimated`, which are labelled as estimates |
+| `mistakes` | Mistake journal | category, topic or concept, correction, prevention, `resolved_at`; links set null |
+
+Mastery is computed in the app from this evidence (`src/lib/domain/learning-insights.ts`), so no mastery table is stored. `supabase/tests/60_phase5_rls.test.sql` covers isolation, cross-user references, constraints and cascades.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
@@ -245,7 +264,7 @@ Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 - **Phase 2:** shipped (above). `course_topics` moves to Phase 4 with syllabus import.
 - **Phase 3:** shipped (above).
 - **Phase 4:** shipped (above). Embedding tables (`document_chunks`, `document_embeddings`) are deferred until an embedding provider is chosen.
-- **Phase 5:** `flashcard_decks`, `flashcards`, `flashcard_reviews`, `practice_tests`, `questions`, `test_attempts`, `question_attempts`, `mistakes`, `knowledge_nodes`, `knowledge_edges`, `mastery_records`
+- **Phase 5:** shipped (above); `mastery_records` replaced by computed estimates.
 - **Phase 6:** `study_plans`, `study_sessions`, `focus_sessions`, `notifications`
 - **Phase 7:** `references`, `opportunities`, `applications`, `portfolio_projects`, `expenses`, `budgets`, `study_groups`, `group_members`, `integrations`
 - **Phase 8:** `audit_logs`

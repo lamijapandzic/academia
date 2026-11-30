@@ -403,10 +403,134 @@ export const aiMessageInputSchema = z.object({
 });
 
 export const aiUsageInputSchema = z.object({
-  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import"]),
+  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import", "flashcard_generation", "question_generation", "answer_estimate"]),
   model: z.string().min(1).max(80),
   input_tokens: z.number().int().min(0).default(0),
   output_tokens: z.number().int().min(0).default(0),
+});
+
+/* Phase 5 ------------------------------------------------------------ */
+
+const nullableId = uuidish.nullable().optional().transform((v) => v ?? null);
+const isoDateTime = z.string().min(10).max(40);
+const cardState = z.enum(["new", "learning", "review", "relearning"]);
+
+export const knowledgeNodeInputSchema = z.object({
+  course_id: uuidish,
+  name: z.string().trim().min(1, "Name the concept").max(120),
+  description: optionalText(2000),
+  position: z.number().int().min(0).default(0),
+});
+
+export const knowledgeEdgeInputSchema = z.object({ from_node_id: uuidish, to_node_id: uuidish });
+
+export const flashcardDeckInputSchema = z.object({
+  course_id: nullableId,
+  name: z.string().trim().min(1, "Name the deck").max(120),
+  description: optionalText(1000),
+  desired_retention: z.number().min(0.7).max(0.99).default(0.9),
+  new_per_day: z.number().int().min(0).max(500).default(20),
+});
+
+export const flashcardInputSchema = z.object({
+  deck_id: uuidish,
+  node_id: nullableId,
+  kind: z.enum(["basic", "reverse", "cloze"]).default("basic"),
+  front: z.string().trim().min(1, "The front can't be empty").max(4000),
+  back: z.string().max(4000).default(""),
+  cloze_index: z.number().int().min(1).max(50).nullable().optional().transform((v) => v ?? null),
+  group_id: nullableId,
+  tags: tagsSchema,
+  state: cardState.default("new"),
+  due: isoDateTime.optional(),
+  stability: z.number().min(0).default(0),
+  difficulty: z.number().min(0).max(10).default(0),
+  reps: z.number().int().min(0).default(0),
+  lapses: z.number().int().min(0).default(0),
+  step: z.number().int().min(0).default(0),
+  last_review: isoDateTime.nullable().optional().transform((v) => v ?? null),
+  suspended: z.boolean().default(false),
+});
+
+export const flashcardReviewInputSchema = z.object({
+  card_id: uuidish,
+  rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  state_before: cardState,
+  elapsed_days: z.number().min(0).default(0),
+  scheduled_days: z.number().min(0).default(0),
+  stability: z.number().min(0),
+  difficulty: z.number().min(0).max(10),
+  duration_ms: z.number().int().min(0).max(3600000).nullable().optional().transform((v) => v ?? null),
+  reviewed_at: isoDateTime.optional(),
+});
+
+export const practiceSetInputSchema = z.object({
+  course_id: nullableId,
+  title: z.string().trim().min(1, "Give the set a title").max(160),
+  description: optionalText(2000),
+  time_limit_minutes: z.number().int().min(1).max(600).nullable().optional().transform((v) => v ?? null),
+  shuffle: z.boolean().default(true),
+  pass_percent: z.number().min(0).max(100).nullable().optional().transform((v) => v ?? null),
+});
+
+export const questionChoiceSchema = z.object({ id: z.string().min(1).max(8), text: z.string().trim().min(1).max(1000), correct: z.boolean() });
+export const questionAnswerSchema = z.object({
+  value: z.number().optional(),
+  tolerance: z.number().min(0).optional(),
+  tolerance_type: z.enum(["absolute", "relative"]).optional(),
+  unit: z.string().max(40).nullable().optional(),
+  accepted: z.array(z.string().trim().min(1).max(300)).max(20).optional(),
+  case_sensitive: z.boolean().optional(),
+  truth: z.boolean().optional(),
+  model_answer: z.string().max(8000).optional(),
+  rubric: z.array(z.string().max(500)).max(20).optional(),
+});
+
+export const questionInputSchema = z.object({
+  set_id: uuidish,
+  node_id: nullableId,
+  kind: z.enum(["single_choice", "multiple_choice", "true_false", "numeric", "short_text", "free_response"]),
+  prompt: z.string().trim().min(1, "Write the question").max(8000),
+  choices: z.array(questionChoiceSchema).max(12).default([]),
+  answer: questionAnswerSchema.default({}),
+  explanation: optionalText(8000),
+  points: z.number().gt(0).max(1000).default(1),
+  position: z.number().int().min(0).default(0),
+});
+
+export const testAttemptInputSchema = z.object({
+  set_id: uuidish,
+  mode: z.enum(["practice", "mock"]).default("practice"),
+  started_at: isoDateTime.optional(),
+  finished_at: isoDateTime.nullable().optional().transform((v) => v ?? null),
+  score_points: z.number().min(0).nullable().optional().transform((v) => v ?? null),
+  max_points: z.number().min(0).nullable().optional().transform((v) => v ?? null),
+  pending_points: z.number().min(0).default(0),
+});
+
+export const questionAttemptInputSchema = z.object({
+  attempt_id: uuidish,
+  question_id: uuidish,
+  response: z
+    .object({ choice_ids: z.array(z.string().max(8)).max(12).optional(), value: z.number().nullable().optional(), text: z.string().max(8000).optional(), truth: z.boolean().nullable().optional() })
+    .default({}),
+  outcome: z.enum(["correct", "partial", "incorrect", "unanswered", "pending", "self_assessed", "ai_estimated"]),
+  points_awarded: z.number().min(0).nullable().optional().transform((v) => v ?? null),
+  feedback: optionalText(4000),
+});
+
+export const mistakeInputSchema = z.object({
+  course_id: nullableId,
+  node_id: nullableId,
+  question_id: nullableId,
+  source: z.enum(["manual", "practice", "flashcard", "exam", "assignment"]).default("manual"),
+  category: z.enum(["conceptual", "calculation", "careless", "misread", "memory", "method", "time", "other"]).default("conceptual"),
+  topic: optionalText(120),
+  description: z.string().trim().min(1, "Describe the mistake").max(4000),
+  correction: optionalText(4000),
+  prevention: optionalText(2000),
+  occurred_on: isoDate.optional(),
+  resolved_at: isoDateTime.nullable().optional().transform((v) => v ?? null),
 });
 
 export const ENTITY_SCHEMAS = {
@@ -429,6 +553,16 @@ export const ENTITY_SCHEMAS = {
   ai_conversations: aiConversationInputSchema,
   ai_messages: aiMessageInputSchema,
   ai_usage: aiUsageInputSchema,
+  knowledge_nodes: knowledgeNodeInputSchema,
+  knowledge_edges: knowledgeEdgeInputSchema,
+  flashcard_decks: flashcardDeckInputSchema,
+  flashcards: flashcardInputSchema,
+  flashcard_reviews: flashcardReviewInputSchema,
+  practice_sets: practiceSetInputSchema,
+  questions: questionInputSchema,
+  test_attempts: testAttemptInputSchema,
+  question_attempts: questionAttemptInputSchema,
+  mistakes: mistakeInputSchema,
 } as const;
 
 export type EntityName = keyof typeof ENTITY_SCHEMAS;
@@ -438,6 +572,8 @@ export type EntityValues<K extends EntityName> = z.output<(typeof ENTITY_SCHEMAS
 /** Cross-field rules checked on the complete (merged) row. Return an error message or null. */
 export const ENTITY_RULES: Partial<Record<EntityName, (row: Record<string, unknown>) => string | null>> = {
   note_links: (r) => (r.source_note_id === r.target_note_id ? "A note can't link to itself" : null),
+  knowledge_edges: (r) => (r.from_node_id === r.to_node_id ? "A concept can't be its own prerequisite" : null),
+  flashcards: (r) => (r.kind === "cloze" && r.cloze_index == null ? "Cloze cards need a deletion number" : null),
   assessments: (r) => {
     if (r.replaces_assessment_id != null && r.replaces_assessment_id === r.id) return "A makeup can't replace itself";
     if (r.status === "graded" && r.earned_points == null) return "Enter the points earned, or mark the assessment as pending";
