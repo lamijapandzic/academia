@@ -60,3 +60,18 @@ describe("AI import review", () => {
     expect(conflicts[0]!.overlapMinutes).toBe(30);
   });
 });
+
+describe("generated questions", () => {
+  it("drops questions with inconsistent answer keys", async () => {
+    const { validGeneratedQuestions } = await import("./ai-import");
+    const base = { prompt: "p", choices: [], truth: null, value: null, tolerance: null, unit: null, accepted: [], explanation: "" };
+    const qs = [
+      { ...base, kind: "single_choice" as const, choices: [{ text: "a", correct: true }, { text: "b", correct: true }] },
+      { ...base, kind: "single_choice" as const, choices: [{ text: "a", correct: true }, { text: "b", correct: false }] },
+      { ...base, kind: "true_false" as const },
+      { ...base, kind: "numeric" as const, value: 3 },
+      { ...base, kind: "short_text" as const, accepted: ["x"] },
+    ];
+    expect(validGeneratedQuestions(qs).map((q) => q.kind)).toEqual(["single_choice", "numeric", "short_text"]);
+  });
+});

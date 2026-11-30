@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { PlannedModule } from "@/components/shell/planned-module";
+import { MistakesView } from "@/components/mistakes/mistakes-view";
 
-// Roadmap placeholder — replaced when the module ships. See ROADMAP.md.
 export const metadata: Metadata = { title: "Mistake Journal" };
 
-export default function Page() {
-  return <PlannedModule id="mistakes" />;
+export default function MistakesPage() {
+  return <MistakesView />;
 }

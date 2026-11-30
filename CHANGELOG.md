@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] — 2026-12-02 — Phase 5: Intelligent learning
+
+### Added
+- **Flashcards** (`/flashcards`, course tab): decks, FSRS-5 spaced repetition, keyboard review (Space, 1–4) with interval previews and undo, cloze and reverse cards, Anki/CSV import and export, AI card generation from notes.
+- **Practice Center** (`/practice`, course tab): six question types with deterministic grading and partial credit, practice mode with instant feedback, timed mock exams (seeded shuffle, auto-submit), results by concept, self-assessment and labelled AI estimates for open answers, AI question generation (answer keys validated).
+- **Mistake Journal** (`/mistakes`, course tab): categories, concepts/topics, fixes and prevention notes, logging from practice results, recurring-pattern detection.
+- **Knowledge Map** (`/knowledge-map`, course tab): concepts and prerequisites with cycle prevention, layered map, evidence-based mastery with explanations, "ready to learn next".
+- Pure, tested domain modules: `fsrs.ts`, `flashcards.ts`, `practice.ts`, `learning-insights.ts`; AI routes `/api/ai/generate` and `/api/ai/estimate`.
+- Migration `20261202090000_phase5_learning.sql` (10 tables) with RLS tests; local repository now mirrors SQL column defaults (`now()`, `current_date`).
+- Demo workspace: concept map, deck with reviewed cards, practice set, mistakes. E2E `e2e/phase5.spec.ts`; new pages in the axe suite.
+
 ## [0.5.0] — 2026-12-01 — Phase 4: AI integration
 
 ### Added

@@ -1,4 +1,4 @@
-import type { Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
+import type { Flashcard, FlashcardDeck, KnowledgeEdge, KnowledgeNode, Mistake, PracticeSet, Question, Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
 import { SCALE_PRESETS } from "@/lib/domain/grades";
 import { richTextToPlain } from "@/lib/domain/notes";
 import { expectedSessions } from "@/lib/domain/attendance";
@@ -308,7 +308,67 @@ export function buildDemoWorkspace(
     },
   ];
 
+  // Intelligent learning (Phase 5): a concept map, a reviewed deck, a practice set and two mistakes.
+  const node = (n: number, name: string, description: string | null = null): KnowledgeNode => ({ ...base, id: id("81", n), course_id: mech.id, name, description, position: n });
+  const knowledge_nodes: KnowledgeNode[] = [node(1, "Kinematics"), node(2, "Vectors"), node(3, "Newton's laws"), node(4, "Work and energy"), node(5, "Momentum")];
+  const edge = (n: number, from: number, to: number): KnowledgeEdge => ({ ...base, id: id("82", n), from_node_id: id("81", from), to_node_id: id("81", to) });
+  const knowledge_edges: KnowledgeEdge[] = [edge(1, 1, 3), edge(2, 2, 3), edge(3, 3, 4), edge(4, 3, 5)];
+  const deck: FlashcardDeck = { ...base, id: id("83", 1), course_id: mech.id, name: "Mechanics essentials", description: null, desired_retention: 0.9, new_per_day: 20 };
+  const reviewedAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const card = (n: number, front: string, back: string, nodeN: number, reviewed: { daysAgo: number; stability: number; dueInDays: number } | null, extra: Partial<Flashcard> = {}): Flashcard => ({
+    ...base,
+    id: id("84", n),
+    deck_id: deck.id,
+    node_id: id("81", nodeN),
+    kind: "basic",
+    front,
+    back,
+    cloze_index: null,
+    group_id: null,
+    tags: [],
+    state: reviewed ? "review" : "new",
+    due: reviewed ? new Date(now.getTime() + reviewed.dueInDays * 86_400_000).toISOString() : stamp,
+    stability: reviewed?.stability ?? 0,
+    difficulty: reviewed ? 5 : 0,
+    reps: reviewed ? 3 : 0,
+    lapses: 0,
+    step: 0,
+    last_review: reviewed ? reviewedAgo(reviewed.daysAgo) : null,
+    suspended: false,
+    ...extra,
+  });
+  const flashcards: Flashcard[] = [
+    card(1, "Velocity is the rate of change of …?", "Position (displacement) with respect to time.", 1, { daysAgo: 6, stability: 5, dueInDays: -1 }),
+    card(2, "State Newton's second law.", "$F_{net} = m a$", 3, { daysAgo: 3, stability: 12, dueInDays: 9 }),
+    card(3, "{{c1::Kinetic energy}} equals {{c2::½ m v²}}.", "", 4, null, { kind: "cloze", cloze_index: 1, group_id: id("85", 1) }),
+    card(4, "{{c1::Kinetic energy}} equals {{c2::½ m v²}}.", "", 4, null, { kind: "cloze", cloze_index: 2, group_id: id("85", 1) }),
+    card(5, "Unit of momentum?", "kg·m/s", 5, null),
+  ];
+  const practiceSet: PracticeSet = { ...base, id: id("86", 1), course_id: mech.id, title: "Mechanics quick check", description: "Five questions covering the first weeks.", time_limit_minutes: 15, shuffle: true, pass_percent: 50 };
+  const question = (n: number, q: Omit<Question, "id" | "user_id" | "set_id" | "created_at" | "updated_at" | "position">): Question => ({ ...base, id: id("87", n), set_id: practiceSet.id, position: n, ...q });
+  const questions: Question[] = [
+    question(1, { node_id: id("81", 3), kind: "single_choice", prompt: "A net force of 10 N acts on a 2 kg mass. What is its acceleration?", choices: [{ id: "a", text: "5 m/s²", correct: true }, { id: "b", text: "20 m/s²", correct: false }, { id: "c", text: "0.2 m/s²", correct: false }], answer: {}, explanation: "$a = F/m = 10/2 = 5$ m/s².", points: 1 }),
+    question(2, { node_id: id("81", 4), kind: "numeric", prompt: "Kinetic energy of a 2 kg ball moving at 3 m/s?", choices: [], answer: { value: 9, tolerance: 0.1, tolerance_type: "absolute", unit: "J" }, explanation: "$E_k = \\tfrac{1}{2} m v^2 = \\tfrac{1}{2}\\cdot 2 \\cdot 9 = 9$ J.", points: 2 }),
+    question(3, { node_id: id("81", 5), kind: "true_false", prompt: "Momentum is conserved in every collision when no external force acts.", choices: [], answer: { truth: true }, explanation: null, points: 1 }),
+    question(4, { node_id: id("81", 2), kind: "multiple_choice", prompt: "Which are vector quantities?", choices: [{ id: "a", text: "Velocity", correct: true }, { id: "b", text: "Mass", correct: false }, { id: "c", text: "Force", correct: true }, { id: "d", text: "Energy", correct: false }], answer: {}, explanation: null, points: 2 }),
+    question(5, { node_id: id("81", 3), kind: "free_response", prompt: "Explain in two sentences why a passenger lurches forward when a bus brakes.", choices: [], answer: { model_answer: "By inertia (Newton's first law) the passenger keeps moving forward while the bus decelerates; the seat belt or friction must supply the force to slow them.", rubric: ["Mentions inertia / first law", "Bus decelerates while body continues"] }, explanation: null, points: 2 }),
+  ];
+  const mistakes: Mistake[] = [
+    { ...base, id: id("88", 1), course_id: mech.id, node_id: id("81", 4), question_id: null, source: "assignment", category: "calculation", topic: null, description: "Forgot to square the speed in ½mv².", correction: "E = ½·m·v², so doubling speed quadruples energy.", prevention: "Write the formula before substituting numbers.", occurred_on: addDays(today, -6), resolved_at: null },
+    { ...base, id: id("88", 2), course_id: calc.id, node_id: null, question_id: null, source: "exam", category: "careless", topic: "Integration by parts", description: "Dropped a minus sign in the second step.", correction: null, prevention: "Box signs when expanding.", occurred_on: addDays(today, -12), resolved_at: null },
+  ];
+
   return {
+    knowledge_nodes,
+    knowledge_edges,
+    flashcard_decks: [deck],
+    flashcards,
+    flashcard_reviews: [],
+    practice_sets: [practiceSet],
+    questions,
+    test_attempts: [],
+    question_attempts: [],
+    mistakes,
     documents: [],
     notes,
     note_versions: [],

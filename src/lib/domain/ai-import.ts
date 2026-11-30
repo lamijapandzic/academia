@@ -118,3 +118,57 @@ export function proposedConflicts(proposed: Omit<CourseSchedule, "id" | "user_id
 function round(n: number) {
   return Math.round(n * 100) / 100;
 }
+
+/* ------------------------------------------------------------------ */
+/* Study material generation (Phase 5)                                  */
+/* ------------------------------------------------------------------ */
+
+export const generatedFlashcardsSchema = z.object({
+  cards: z
+    .array(
+      z.object({
+        front: z.string().min(1).max(600).describe("Question or cloze text; use {{c1::…}} for cloze deletions"),
+        back: z.string().max(1200).describe("Answer; empty for cloze cards"),
+      }),
+    )
+    .max(40),
+});
+export type GeneratedFlashcards = z.infer<typeof generatedFlashcardsSchema>;
+
+export const generatedQuestionsSchema = z.object({
+  questions: z
+    .array(
+      z.object({
+        kind: z.enum(["single_choice", "multiple_choice", "true_false", "numeric", "short_text"]),
+        prompt: z.string().min(1).max(2000),
+        choices: z.array(z.object({ text: z.string().min(1).max(400), correct: z.boolean() })).max(6).describe("Only for choice questions"),
+        truth: z.boolean().nullable().describe("Only for true_false"),
+        value: z.number().nullable().describe("Only for numeric"),
+        tolerance: z.number().min(0).nullable(),
+        unit: z.string().max(40).nullable(),
+        accepted: z.array(z.string().max(200)).max(8).describe("Only for short_text"),
+        explanation: z.string().max(1500),
+      }),
+    )
+    .max(25),
+});
+export type GeneratedQuestions = z.infer<typeof generatedQuestionsSchema>;
+
+/** Keeps only generated questions whose answer key is internally consistent, so auto-grading stays deterministic. */
+export function validGeneratedQuestions(q: GeneratedQuestions["questions"]): GeneratedQuestions["questions"] {
+  return q.filter((x) => {
+    if (x.kind === "single_choice") return x.choices.length >= 2 && x.choices.filter((c) => c.correct).length === 1;
+    if (x.kind === "multiple_choice") return x.choices.length >= 2 && x.choices.some((c) => c.correct);
+    if (x.kind === "true_false") return x.truth != null;
+    if (x.kind === "numeric") return x.value != null && Number.isFinite(x.value);
+    return x.accepted.length > 0;
+  });
+}
+
+export const answerEstimateSchema = z.object({
+  score_percent: z.number().min(0).max(100),
+  covered: z.array(z.string().max(300)).max(20),
+  missing: z.array(z.string().max(300)).max(20),
+  feedback: z.string().max(1500),
+});
+export type AnswerEstimate = z.infer<typeof answerEstimateSchema>;
