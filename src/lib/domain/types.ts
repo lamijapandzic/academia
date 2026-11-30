@@ -55,7 +55,8 @@ export type WidgetId =
   | "upcoming_deadlines"
   | "upcoming_exams"
   | "grades_overview"
-  | "academic_standing";
+  | "academic_standing"
+  | "daily_briefing";
 
 export type WidgetSize = "normal" | "wide";
 

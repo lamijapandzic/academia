@@ -128,6 +128,8 @@ A Content Security Policy is planned for Phase 8 (it needs nonce support for Nex
 | 19 | FSRS-5 implemented in-house as a pure function (`src/lib/domain/fsrs.ts`) with default parameters and no interval fuzz | Deterministic, testable schedules that work offline in local mode; no dependency on a scheduling package. |
 | 20 | Mastery is computed, not stored | Estimates always reflect current evidence and can explain themselves; nothing to keep in sync. |
 | 21 | Knowledge map as a layered layout instead of React Flow | Prerequisite graphs per course are small; a levelled list is accessible (real buttons, keyboard, screen readers) and avoids a large canvas dependency. |
+| 22 | The study planner is a deterministic constraint scheduler; AI only comments on a proposal | Plans are reproducible and explainable, never change data without approval, and work without AI. |
+| 23 | Notifications are derived from data with dedupe keys and stored per user | Idempotent regeneration on load; read/dismissed state persists; no background job or push service required. |
 | 14 | University catalogs are static versioned JSON in `public/data/<id>/`, not database tables | Public, identical for everyone, versioned by retrieval date; no RLS needed and CDN-cacheable. Importing copies the scheme into the student's own rows, so refreshing the catalog never changes an enrolled course. See [IUS integration](IUS_INTEGRATION.md). |
 
 ## AI architecture (Phase 4)

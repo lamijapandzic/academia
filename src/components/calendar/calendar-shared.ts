@@ -57,4 +57,4 @@ export function shift(view: CalendarViewMode, date: string, dir: 1 | -1): string
   return date;
 }
 
-export const SOURCE_LABEL = { event: "Events", class: "Classes", assessment: "Exams & deadlines", task: "Tasks" } as const;
+export const SOURCE_LABEL = { event: "Events", class: "Classes", assessment: "Exams & deadlines", task: "Tasks", study: "Study blocks" } as const;

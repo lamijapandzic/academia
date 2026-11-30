@@ -3,7 +3,7 @@
  * class sessions, assessments and tasks), conflict detection, and ICS
  * import/export. All times are wall-clock in the student's time zone.
  */
-import type {
+import type { StudySession,
   Assessment,
   AttendanceRecord,
   CalendarEvent,
@@ -17,7 +17,7 @@ import type {
 } from "./types";
 import { addDays, addMonths, daysBetween, isoWeekday, minutesToTime, timeToMinutes, wallClock, zonedToInstant } from "./time";
 
-export type CalendarSource = "event" | "class" | "assessment" | "task";
+export type CalendarSource = "event" | "class" | "assessment" | "task" | "study";
 
 export interface CalendarItem {
   /** Unique per occurrence. */
@@ -236,6 +236,8 @@ export interface AgendaInput {
   assessments: Assessment[];
   tasks: Task[];
   attendance: AttendanceRecord[];
+  /** Planned study blocks (Phase 6); optional so older callers keep working. */
+  studySessions?: StudySession[];
 }
 
 /** Every calendar item overlapping [from, to], sorted by date then time (all-day first). */
@@ -245,6 +247,26 @@ export function buildAgenda(input: AgendaInput, from: ISODate, to: ISODate): Cal
     ...classItems(input.schedules, input.courses, input.semesters, input.attendance, from, to),
     ...assessmentItems(input.assessments, input.courses, from, to),
     ...taskItems(input.tasks, from, to),
+    ...(input.studySessions ?? [])
+      .filter((s) => s.session_date >= from && s.session_date <= to && s.status !== "skipped")
+      .map((s) => ({
+        key: `study:${s.id}`,
+        source: "study" as const,
+        source_id: s.id,
+        title: s.title,
+        kind: "study" as const,
+        course_id: s.course_id,
+        date: s.session_date,
+        end_date: s.session_date,
+        start_minutes: timeToMinutes(s.start_time),
+        end_minutes: timeToMinutes(s.end_time),
+        all_day: false,
+        location: null,
+        editable: false,
+        recurring: false,
+        cancelled: false,
+        done: s.status === "done",
+      })),
   ].sort(
     (a, b) =>
       a.date.localeCompare(b.date) ||

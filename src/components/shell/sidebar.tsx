@@ -1,10 +1,10 @@
 "use client";
 
+import { NotificationCenter } from "@/components/notifications/notification-center";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell,
   BookPlus,
   Check,
   ChevronDown,
@@ -33,8 +33,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { EmptyState } from "@/components/ui/empty-state";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -175,7 +173,7 @@ export function Sidebar({ collapsed, onNavigate, variant = "desktop" }: { collap
       <div className={cn("flex shrink-0 items-center gap-1 border-t border-border p-2", collapsed && "flex-col")}>
         <UserMenu collapsed={collapsed} />
         <div className={cn("flex items-center gap-0.5", collapsed ? "flex-col" : "ml-auto")}>
-          <Notifications />
+          <NotificationCenter />
           <ThemeToggle />
         </div>
       </div>
@@ -467,31 +465,6 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function Notifications() {
-  return (
-    <Popover>
-      <Tooltip content="Notifications" side="top">
-        <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon-xs" aria-label="Notifications">
-            <Bell />
-          </Button>
-        </PopoverTrigger>
-      </Tooltip>
-      <PopoverContent side="top" align="start" className="w-80 p-0">
-        <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
-          <p className="text-[13px] font-medium">Notifications</p>
-        </div>
-        <EmptyState
-          compact
-          icon={Bell}
-          title="You're all caught up"
-          description="Reminders for classes, deadlines and reviews will appear here as those modules arrive."
-        />
-      </PopoverContent>
-    </Popover>
   );
 }
 

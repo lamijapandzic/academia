@@ -113,3 +113,7 @@ export function generateWithAi<T>(body: { kind: "flashcards" | "questions"; titl
 export function estimateAnswer<T>(body: { prompt: string; model_answer?: string; rubric?: string[]; response: string }) {
   return postJson<T>("/api/ai/estimate", body);
 }
+
+export function adviceWithAi<T>(body: { kind: "briefing" | "plan"; facts: string }) {
+  return postJson<T>("/api/ai/advice", body);
+}

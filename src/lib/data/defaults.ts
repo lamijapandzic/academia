@@ -2,6 +2,7 @@ import type { DashboardWidgetConfig, NavigationConfig, Profile, UserPreferences 
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetConfig[] = [
   { id: "today_focus", visible: true, size: "wide" },
+  { id: "daily_briefing", visible: true, size: "wide" },
   { id: "getting_started", visible: true, size: "wide" },
   { id: "timetable_today", visible: true, size: "normal" },
   { id: "upcoming_deadlines", visible: true, size: "normal" },

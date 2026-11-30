@@ -45,7 +45,7 @@ export function CalendarView() {
   const today = ws.clock.date;
   const view = (VIEWS.some((v) => v.id === params.get("view")) ? params.get("view") : "week") as CalendarViewMode;
   const anchor = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : today;
-  const [sources, setSources] = React.useState<Set<CalendarSource>>(new Set(["event", "class", "assessment", "task"]));
+  const [sources, setSources] = React.useState<Set<CalendarSource>>(new Set(["event", "class", "assessment", "task", "study"]));
   const [hiddenCourses, setHiddenCourses] = React.useState<Set<string>>(new Set());
   const [query, setQuery] = React.useState("");
   const [dialog, setDialog] = React.useState<{ open: boolean; event: CalendarEvent | null; draft: EventDraft | null; occurrence?: string | null }>({ open: false, event: null, draft: null });
@@ -73,6 +73,7 @@ export function CalendarView() {
     router.replace(`/calendar?${p.toString()}`, { scroll: false });
   };
 
+  const studySessions = useEntities("study_sessions");
   const semester = ws.currentSemester;
   const range = rangeFor(view, anchor, semester);
   const courseMap = React.useMemo(() => new Map(ws.courses.map((c) => [c.id, c])), [ws.courses]);
@@ -87,11 +88,12 @@ export function CalendarView() {
           assessments: assessments.data ?? [],
           tasks: tasks.data ?? [],
           attendance: attendance.data ?? [],
+          studySessions: studySessions.data ?? [],
         },
         addDays(range.from, -1),
         addDays(range.to, 1),
       ),
-    [events.data, assessments.data, tasks.data, attendance.data, ws, range.from, range.to],
+    [events.data, assessments.data, tasks.data, attendance.data, studySessions.data, ws, range.from, range.to],
   );
   const items = all.filter(
     (i) =>
@@ -228,7 +230,7 @@ export function CalendarView() {
             <PopoverTrigger asChild>
               <Button variant="secondary" size="sm">
                 <ListFilter /> Filter
-                {sources.size < 4 || hiddenCourses.size ? <span className="size-1.5 rounded-full bg-primary" /> : null}
+                {sources.size < 5 || hiddenCourses.size ? <span className="size-1.5 rounded-full bg-primary" /> : null}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64">

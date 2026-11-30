@@ -111,7 +111,7 @@ export interface ReadinessInput {
 export interface Readiness {
   score: number | null;
   label: "not enough data" | "at risk" | "getting there" | "on track" | "well prepared";
-  factors: { name: string; value: string; weight: number; contribution: number | null }[];
+  factors: { name: string; value: string; weight: number; ratio: number | null; contribution: number | null }[];
   advice: string[];
 }
 
@@ -131,7 +131,7 @@ export function examReadiness(r: ReadinessInput): Readiness {
   const known = parts.filter((p) => p.v != null);
   const wsum = known.reduce((s, p) => s + p.weight, 0);
   const score = known.length >= 2 || (known.length === 1 && known[0]!.name !== "Preparation done") ? known.reduce((s, p) => s + p.weight * p.v!, 0) / wsum : null;
-  const factors = parts.map((p) => ({ name: p.name, value: p.value, weight: p.weight, contribution: p.v == null || !wsum ? null : (p.weight * p.v) / wsum }));
+  const factors = parts.map((p) => ({ name: p.name, value: p.value, weight: p.weight, ratio: p.v, contribution: p.v == null || !wsum ? null : (p.weight * p.v) / wsum }));
   const label: Readiness["label"] = score == null ? "not enough data" : score >= 0.85 ? "well prepared" : score >= 0.7 ? "on track" : score >= 0.5 ? "getting there" : "at risk";
   const advice: string[] = [];
   if (prepCovered != null && prepCovered < 1) advice.push(`Plan ${Math.round(((1 - prepCovered) * r.targetMinutes) / 60 * 10) / 10} more hours before the exam.`);

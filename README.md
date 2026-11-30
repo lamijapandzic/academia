@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 5 — Intelligent learning.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: Phase 6 — Productivity and intelligence.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map, a study planner, a focus timer, an exam center, analytics, notifications and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -32,6 +32,11 @@ Academia is a student operating system — one calm workspace for semesters, cou
 | Practice Center | Six question types graded deterministically (with partial credit), practice mode and timed mock exams, results by concept; open answers self-assessed or AI-estimated (labelled). |
 | Mistake Journal | Log mistakes with fixes and prevention notes; recurring patterns highlighted. |
 | Knowledge Map | Concepts and prerequisites per course with evidence-based mastery estimates and "ready to learn next". |
+| Study Planner | Proposes study blocks around classes and events before each deadline, within your limits; you approve before anything is added. |
+| Focus Room | Pomodoro, deep work and stopwatch; focus time is recorded automatically. |
+| Exam Center | Countdowns, explained readiness estimates and revision plans. |
+| Analytics | Study time, results, reviews and practice trends with table views. |
+| Notifications | Deadlines, exams, due reviews, attendance and today's plan; optional browser notifications. |
 | AI (optional) | Course tutor with Hint Mode and verified citations, Study Studio, AI syllabus and timetable import with review. Needs `ANTHROPIC_API_KEY` on the server; otherwise clearly marked as not set up. Can be switched off per student. |
 | Settings | Profile, time zone, grading system, language preferences, study preferences, theme, accent colour, density, navigation, export, password change, account deletion. |
 | Modes | **Cloud** (Supabase, RLS-protected) · **Local** (browser-only workspace) · **Demo** (clearly labelled sample data in the browser). |
@@ -122,7 +127,7 @@ docs/                  Product, architecture, design, database and roadmap docs
 - **Interface localisation** (Bosnian, Turkish) is not implemented; the preference is stored and the UI is English-only.
 - **Local mode is per-browser.** It is not synced, and local data is not migrated when you create an account (export it first).
 - **PWA:** a web app manifest and icons are provided so the app is installable; there is no offline service worker yet.
-- **Calendar sync** with Google/Outlook and **reminders/notifications** are not implemented (Phases 7 and 6). Use ICS export to see Academia's schedule in another calendar.
+- **Calendar sync** with Google/Outlook is not implemented (Phase 7). Use ICS export. Reminders are in-app (and optional browser notifications while open); there are no email or push digests.
 - **Timetable import** from PDFs or screenshots needs the AI layer (Phase 4); ICS import works now.
 - Each course has one weekly timetable; per-week timetable versions are not supported yet.
 - RLS is tested against PostgreSQL with a minimal Supabase shim (`supabase/tests/00_supabase_shim.sql`), not against a live Supabase stack.

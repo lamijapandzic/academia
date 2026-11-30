@@ -257,6 +257,19 @@ Migration `20261202090000_phase5_learning.sql`.
 
 Mastery is computed in the app from this evidence (`src/lib/domain/learning-insights.ts`), so no mastery table is stored. `supabase/tests/60_phase5_rls.test.sql` covers isolation, cross-user references, constraints and cascades.
 
+## Phase 6 tables
+
+Migration `20261203090000_phase6_productivity.sql`.
+
+| Table | Purpose | Notes |
+| --- | --- | --- |
+| `study_sessions` | Planned study blocks | date, start/end (end after start), `status` planned · done · skipped, `source` manual · planner; course cascade, task/assessment set null |
+| `focus_sessions` | Focus-timer sessions | `mode`, start/end, `focus_minutes` (0–1440), interruptions; links to course/task/study block set null so history survives deletions |
+| `notifications` | In-app notifications | `kind`, internal `href` only (`/…`), unique `(user_id, dedupe_key)` so regeneration never duplicates, `read_at` |
+| `user_preferences.planner_settings`, `.notification_settings` | Settings | jsonb objects |
+
+`supabase/tests/70_phase6_rls.test.sql` covers isolation, cross-user links, constraints and set-null behaviour.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
@@ -265,6 +278,6 @@ Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 - **Phase 3:** shipped (above).
 - **Phase 4:** shipped (above). Embedding tables (`document_chunks`, `document_embeddings`) are deferred until an embedding provider is chosen.
 - **Phase 5:** shipped (above); `mastery_records` replaced by computed estimates.
-- **Phase 6:** `study_plans`, `study_sessions`, `focus_sessions`, `notifications`
+- **Phase 6:** shipped (above); plans are proposals in the app, so no `study_plans` table.
 - **Phase 7:** `references`, `opportunities`, `applications`, `portfolio_projects`, `expenses`, `budgets`, `study_groups`, `group_members`, `integrations`
 - **Phase 8:** `audit_logs`
