@@ -280,8 +280,9 @@ export function TimetableTodayWidget({ ws }: { ws: Workspace }) {
                 >
                   <span className="w-11 shrink-0 font-mono text-[12px] text-muted-foreground tabular">{c.schedule.start_time}</span>
                   <CourseDot color={c.course.color} className="h-7 w-[3px] rounded-full" />
-                  <div className={cn("min-w-0 flex-1", status === "done" && "opacity-55")}>
-                    <p className="truncate text-[13px] font-medium">{c.course.name}</p>
+                  {/* Finished classes are de-emphasised with colour, not opacity, to keep 4.5:1 contrast. */}
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("truncate text-[13px] font-medium", status === "done" && "text-muted-foreground line-through decoration-border-strong")}>{c.course.name}</p>
                     <p className="truncate text-[11.5px] text-muted-foreground">
                       {SESSION_KIND_LABEL[c.schedule.kind]}
                       {c.schedule.location ? ` · ${c.schedule.location}` : ""} · until {c.schedule.end_time}

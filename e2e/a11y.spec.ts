@@ -23,6 +23,8 @@ const pages = [
   { name: "note editor", path: "/notes/d0000000-0000-4000-8000-710000000001", demo: true },
   { name: "library", path: "/library", demo: true },
   { name: "formulas", path: "/formulas", demo: true },
+  { name: "study studio", path: "/study-studio", demo: true },
+  { name: "course tutor", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=tutor", demo: true },
   { name: "course notes", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=notes", demo: true },
 ];
 

@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] — 2026-12-01 — Phase 4: AI integration
+
+### Added
+- **AI service layer** (`src/lib/ai/`, `/api/ai/status|chat|extract`): server-only Anthropic SDK client using Claude Opus 5.5 with server-side refusal fallbacks, streamed answers (SSE), structured outputs re-validated with Zod, sign-in requirement on hosted deployments, per-user rate limits, safe error messages.
+- **Course AI Tutor** (course tab) with **Hint Mode**, saved conversations and verified `[n]` citations to notes and documents.
+- **Study Studio** (`/study-studio`): document viewer beside a grounded assistant; citations jump to the PDF page.
+- **AI syllabus import** and **AI timetable import** (My Courses → Import with AI): editable review with weight, duplicate and overlap checks and explicit confirmation; nothing is saved before you confirm.
+- Retrieval (`src/lib/domain/retrieval.ts`): page-aware chunking, BM25 ranking, context budgeting and citation verification — all pure and tested.
+- Safe answer renderer (Markdown subset + KaTeX, no HTML injection).
+- Settings → Data & privacy: AI on/off switch, what is sent, and this month's AI usage.
+- Migration `20261201090000_phase4_ai.sql` (conversations, messages, usage, `ai_enabled`) with RLS tests; e2e `e2e/phase4.spec.ts` (AI routes stubbed — the test server has no key).
+
+### Fixed
+- Finished classes in "Today's timetable" were faded with opacity, failing contrast late in the day; they now use muted colour and a strike-through.
+
 ## [0.4.0] — 2026-11-30 — Phase 3: Knowledge workspace
 
 ### Added

@@ -124,17 +124,29 @@ A Content Security Policy is planned for Phase 8 (it needs nonce support for Nex
 | 15 | Document text is extracted in the browser (PDF.js text layer, plain text files) and stored as `documents.extracted_text` | Keyword search works without sending files to any server or AI service; scanned PDFs are flagged "not searchable" instead of guessed. Semantic search (embeddings) is Phase 4. |
 | 16 | Local workspaces keep files in IndexedDB behind a `FileStore` interface; Supabase uses a private bucket with signed URLs | localStorage can't hold binaries. The `Repository` exposes `uploadDocumentFile / documentFileUrl / deleteDocumentFile`, so UI code is identical in both modes. |
 | 17 | Notes store Tiptap JSON plus a plain-text projection; `[[links]]` are plain text resolved on save into `note_links` | Content stays portable (Markdown export is a pure function), links survive renames of unrelated notes, and backlinks are a simple indexed query. |
+| 18 | AI retrieval is lexical (BM25) in the browser, with citations verified against the excerpts sent | Works identically in local and cloud mode, sends the minimum data, and makes every citation checkable. Embeddings can be added later behind the same `selectContext` interface. |
 | 14 | University catalogs are static versioned JSON in `public/data/<id>/`, not database tables | Public, identical for everyone, versioned by retrieval date; no RLS needed and CDN-cacheable. Importing copies the scheme into the student's own rows, so refreshing the catalog never changes an enrolled course. See [IUS integration](IUS_INTEGRATION.md). |
 
-## AI architecture (planned, Phase 4)
+## AI architecture (Phase 4)
 
-Not implemented. The intended design:
+```
+browser                                   server (/api/ai/*)                 Anthropic API
+───────                                   ──────────────────                 ─────────────
+notes + document text ─► chunk + BM25 ─► top excerpts (≤12) ─► authorize ─► claude-opus-5-5
+ (src/lib/domain/retrieval.ts)            + question/history    rate-limit   (fallbacks: default)
+                                                                 prompts
+answer + [n] ◄─ buildCitations ◄──────── SSE text stream ◄──────────────────┘
+```
 
-- `src/lib/ai/` provider interface (`generate`, `stream`, `embed`) with an Anthropic implementation and a configurable embedding provider; keys server-only.
-- Service modules per responsibility (syllabus extraction, tutoring, flashcards, planning…), each with a Zod output schema. Outputs that create records are shown for confirmation and validated before saving.
-- Retrieval: documents chunked server-side, embeddings in `document_embeddings` (pgvector), retrieval scoped by `user_id` under RLS; only retrieved chunks — never the whole database — are sent to the model.
-- Uploaded content is treated as untrusted: delimited in prompts, never allowed to change instructions or trigger actions.
-- `ai_usage` table for per-user token accounting and configurable limits; core features keep working when AI is unavailable.
+- **Keys are server-only.** `src/lib/ai/server.ts` (imports `server-only`) reads `ANTHROPIC_API_KEY`; `/api/ai/status` tells the UI whether AI is configured, and every AI surface shows an "isn't set up" state otherwise. Students can switch AI off (`user_preferences.ai_enabled`); then nothing is sent.
+- **Access control.** Same-origin only. With Supabase configured, a signed-in user is required (browser-only workspaces are refused unless `AI_ALLOW_LOCAL_WORKSPACES=true`). Per-user/IP limits per instance: `AI_REQUESTS_PER_MINUTE` (10) and `AI_REQUESTS_PER_DAY` (150).
+- **Retrieval runs in the browser**, where local workspaces keep their data: sources are chunked (~1,200 chars, 200 overlap, PDF page breaks kept), ranked with BM25, and only the selected excerpts are sent. The server re-validates sizes. Semantic (embedding) search is not implemented: Anthropic offers no embedding model, and adding a second provider is left to the operator (see ROADMAP).
+- **Citations are verified**: the answer's `[n]` markers are matched to the excerpts actually sent; unknown numbers are shown as `[n?]` with a warning instead of a fake source. Citations jump to the PDF page in Study Studio.
+- **Prompt-injection defences**: sources and documents are wrapped in delimiters, tags inside them are stripped, the system prompt states they are data not instructions, the model has no tools, and every structured answer is re-validated with Zod before the UI sees it.
+- **Structured extraction** (`/api/ai/extract`): syllabus and timetable proposals use structured outputs (`betaZodOutputFormat`) with the schemas in `src/lib/domain/ai-import.ts`, then deterministic review (`reviewSyllabus`, `matchCourse`, `proposedConflicts`). Nothing is saved until the student confirms; creation rolls back on failure.
+- **Never AI for arithmetic.** Prompts forbid stating grades, GPAs or deadlines as facts; those stay in the tested domain modules.
+- **Usage**: each answer/import writes an `ai_usage` row (model, input/output tokens) shown in Settings.
+- **Refusals**: requests opt into server-side fallbacks (`fallbacks: "default"`); a remaining refusal is shown as such.
 
 ## Testing
 

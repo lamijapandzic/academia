@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 3 — Knowledge workspace.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library and a formula library are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: Phase 4 — AI integration.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -28,6 +28,7 @@ Academia is a student operating system — one calm workspace for semesters, cou
 | Library | Upload PDFs, images, text, Word and PowerPoint (private storage); PDF viewer; search inside documents (text extracted in your browser). |
 | Formula library | LaTeX formulas with live preview, variables and units, worked examples, favourites. |
 | Global search | ⌘K searches notes, documents and formulas with highlighted snippets. |
+| AI (optional) | Course tutor with Hint Mode and verified citations, Study Studio, AI syllabus and timetable import with review. Needs `ANTHROPIC_API_KEY` on the server; otherwise clearly marked as not set up. Can be switched off per student. |
 | Settings | Profile, time zone, grading system, language preferences, study preferences, theme, accent colour, density, navigation, export, password change, account deletion. |
 | Modes | **Cloud** (Supabase, RLS-protected) · **Local** (browser-only workspace) · **Demo** (clearly labelled sample data in the browser). |
 
@@ -113,7 +114,7 @@ docs/                  Product, architecture, design, database and roadmap docs
 
 ## Known limitations
 
-- **AI features are not implemented yet** (Phase 4). No data is sent to any AI provider.
+- **AI features need an Anthropic API key** on the server (`ANTHROPIC_API_KEY`). Without one they are labelled as not set up and nothing is sent. Search for the tutor is keyword-based (BM25); embedding search is not implemented.
 - **Interface localisation** (Bosnian, Turkish) is not implemented; the preference is stored and the UI is English-only.
 - **Local mode is per-browser.** It is not synced, and local data is not migrated when you create an account (export it first).
 - **PWA:** a web app manifest and icons are provided so the app is installable; there is no offline service worker yet.

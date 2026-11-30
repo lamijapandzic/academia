@@ -140,7 +140,7 @@ export function DocumentViewerPage() {
   );
 }
 
-function TextViewer({ doc, url }: { doc: LibraryDocument; url: string }) {
+export function TextViewer({ doc, url }: { doc: LibraryDocument; url: string }) {
   const [text, setText] = React.useState<string | null>(doc.extracted_text);
   React.useEffect(() => {
     let cancelled = false;
@@ -160,7 +160,7 @@ function TextViewer({ doc, url }: { doc: LibraryDocument; url: string }) {
 }
 
 /** Canvas PDF viewer: pages render lazily as they scroll into view. */
-function PdfViewer({ url, title }: { url: string; title: string }) {
+export function PdfViewer({ url, title, jump }: { url: string; title: string; /** Scroll to a page whenever `at` changes (e.g. a citation was clicked). */ jump?: { page: number; at: number } | null }) {
   const [pdf, setPdf] = React.useState<PDFDocumentProxy | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [scale, setScale] = React.useState(1.25);
@@ -183,6 +183,12 @@ function PdfViewer({ url, title }: { url: string; title: string }) {
       void task?.destroy();
     };
   }, [url]);
+
+  React.useEffect(() => {
+    if (!jump || !pdf) return;
+    const target = Math.min(Math.max(1, jump.page), pdf.numPages);
+    container.current?.querySelector(`[data-page="${target}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [jump, pdf]);
 
   const goTo = (n: number) => {
     const target = Math.min(Math.max(1, n), pdf?.numPages ?? 1);

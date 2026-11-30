@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Archive, BookOpenCheck, GraduationCap, Plus } from "lucide-react";
+import { Archive, BookOpenCheck, CalendarClock, ChevronDown, FileText, GraduationCap, Plus, Sparkles } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SyllabusImportDialog } from "@/components/ai/syllabus-import";
+import { TimetableImportDialog } from "@/components/ai/timetable-import";
+import { useAiReady } from "@/components/ai/tutor-chat";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,6 +28,8 @@ export function CoursesView() {
   const updatePrefs = useUpdatePreferences();
   const sem = ws.currentSemester;
   const usable = ws.semesters.filter((s) => !s.is_archived);
+  const aiReady = useAiReady();
+  const [importing, setImporting] = React.useState<"syllabus" | "timetable" | null>(null);
   const courses = ws.semesterCourses;
   const archivedHere = ws.courses.filter((c) => c.semester_id === sem?.id && c.is_archived).length;
   const summary = creditSummary(courses);
@@ -77,6 +83,21 @@ export function CoursesView() {
                 </Link>
               </Button>
             ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="secondary">
+                  <Sparkles /> Import with AI <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setImporting("syllabus")}>
+                  <FileText /> From a syllabus{aiReady ? "" : " (not set up)"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setImporting("timetable")}>
+                  <CalendarClock /> Timetable from a screenshot or PDF{aiReady ? "" : " (not set up)"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button size="sm" onClick={() => shell.openCourseDialog({ semesterId: sem.id })}>
               <Plus /> New course
             </Button>
@@ -148,6 +169,8 @@ export function CoursesView() {
           <Archive className="size-3.5" /> {archivedHere} archived course{archivedHere === 1 ? "" : "s"} in this semester
         </Link>
       ) : null}
+      <SyllabusImportDialog open={importing === "syllabus"} onOpenChange={(o) => !o && setImporting(null)} semesterId={sem.id} />
+      <TimetableImportDialog open={importing === "timetable"} onOpenChange={(o) => !o && setImporting(null)} />
     </>
   );
 }

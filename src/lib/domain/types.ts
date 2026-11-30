@@ -87,6 +87,8 @@ export interface UserPreferences {
   preferred_study_time: "early_morning" | "morning" | "afternoon" | "evening" | "night" | null;
   weekly_study_hours: number | null;
   explanation_language: InterfaceLanguage | null;
+  /** AI features on/off (Phase 4). */
+  ai_enabled: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -4,6 +4,9 @@
 -- run on the server with the operator's key; nothing here stores the key or
 -- raw prompts beyond what the student sees in the conversation.
 
+-- Students can switch AI features off; the UI hides them and sends nothing.
+alter table public.user_preferences add column ai_enabled boolean not null default true;
+
 create table public.ai_conversations (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
