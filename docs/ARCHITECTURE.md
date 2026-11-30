@@ -101,6 +101,7 @@ sequenceDiagram
 4. **Input:** Zod validation in forms and repositories; React escapes output; no `dangerouslySetInnerHTML` except the static accent-colour bootstrap script.
 5. **Headers:** `X-Frame-Options: DENY`, `nosniff`, HSTS, strict referrer policy, restrictive permissions policy.
 6. **Secrets:** only `.env.example` is committed.
+7. **Outbound requests:** user-supplied URLs (integrations, calendar feeds) go through `src/lib/integrations/safe-fetch.ts`; LMS tokens are used for one request and never persisted or logged.
 
 A Content Security Policy is planned for Phase 8 (it needs nonce support for Next's inline scripts).
 
@@ -130,6 +131,10 @@ A Content Security Policy is planned for Phase 8 (it needs nonce support for Nex
 | 21 | Knowledge map as a layered layout instead of React Flow | Prerequisite graphs per course are small; a levelled list is accessible (real buttons, keyboard, screen readers) and avoids a large canvas dependency. |
 | 22 | The study planner is a deterministic constraint scheduler; AI only comments on a proposal | Plans are reproducible and explainable, never change data without approval, and work without AI. |
 | 23 | Notifications are derived from data with dedupe keys and stored per user | Idempotent regeneration on load; read/dismissed state persists; no background job or push service required. |
+| 24 | Citation formatting is deterministic code (`citations.ts`), never AI | Bibliographies must be exactly right and reproducible; AI writing feedback is advice only and never edits the draft. |
+| 25 | Study groups use security-definer functions (`create_group`, `join_group`) plus an `is_group_member()` helper in RLS | Joining by invite code needs to read a group the caller isn't yet a member of, without exposing other groups; the helper avoids recursive policies. Groups are Supabase-only because they are shared between people. |
+| 26 | The public portfolio is read with the anonymous key and dedicated `anon` RLS policies | Only rows explicitly marked public are reachable; no service-role key is involved in public pages. |
+| 27 | Integrations fetch on the server through `safeGet` (HTTPS only, public addresses checked at connect time, no redirects, timeout, size cap) and never store tokens | Prevents SSRF and DNS rebinding against internal services; there is no token table to leak. OAuth providers (Google, Microsoft) need operator-registered apps and are labelled "Not configured". |
 | 14 | University catalogs are static versioned JSON in `public/data/<id>/`, not database tables | Public, identical for everyone, versioned by retrieval date; no RLS needed and CDN-cacheable. Importing copies the scheme into the student's own rows, so refreshing the catalog never changes an enrolled course. See [IUS integration](IUS_INTEGRATION.md). |
 
 ## AI architecture (Phase 4)

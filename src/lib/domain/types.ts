@@ -241,6 +241,14 @@ export interface WorkspaceSnapshot {
   study_sessions?: StudySession[];
   focus_sessions?: FocusSession[];
   notifications?: AppNotification[];
+  references?: Reference[];
+  writing_projects?: WritingProject[];
+  lectures?: Lecture[];
+  opportunities?: Opportunity[];
+  portfolio_profiles?: PortfolioProfile[];
+  portfolio_projects?: PortfolioProject[];
+  expenses?: Expense[];
+  budgets?: Budget[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -496,7 +504,7 @@ export interface AcademicGoal {
 /* Phase 3 — knowledge workspace                                       */
 /* ------------------------------------------------------------------ */
 
-export type DocumentKind = "lecture" | "textbook" | "syllabus" | "assignment" | "exam" | "notes" | "paper" | "other";
+export type DocumentKind = "lecture" | "textbook" | "syllabus" | "assignment" | "exam" | "notes" | "paper" | "recording" | "other";
 export type DocumentStatus = "uploading" | "processing" | "ready" | "failed";
 
 export interface LibraryDocument {
@@ -627,7 +635,7 @@ export interface AiMessage {
   updated_at: string;
 }
 
-export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import" | "flashcard_generation" | "question_generation" | "answer_estimate" | "briefing" | "plan_advice";
+export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import" | "flashcard_generation" | "question_generation" | "answer_estimate" | "briefing" | "plan_advice" | "writing_feedback" | "lecture_summary";
 
 export interface AiUsage {
   id: UUID;
@@ -900,4 +908,170 @@ export interface NotificationSettings {
   browser?: boolean;
   deadline_days?: number;
   exam_days?: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 7 — extended ecosystem                                         */
+/* ------------------------------------------------------------------ */
+
+export type ReferenceType = "article" | "book" | "chapter" | "website" | "report" | "thesis" | "conference" | "other";
+export interface ReferenceAuthor {
+  family: string;
+  given: string | null;
+}
+export interface Reference {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  type: ReferenceType;
+  citation_key: string;
+  title: string;
+  authors: ReferenceAuthor[];
+  year: number | null;
+  container_title: string | null;
+  publisher: string | null;
+  edition: string | null;
+  volume: string | null;
+  issue: string | null;
+  pages: string | null;
+  doi: string | null;
+  url: string | null;
+  isbn: string | null;
+  accessed: ISODate | null;
+  notes: string | null;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type CitationStyle = "apa" | "mla" | "chicago" | "harvard" | "ieee";
+export interface WritingProject {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  note_id: UUID | null;
+  title: string;
+  kind: "essay" | "report" | "lab_report" | "thesis" | "article" | "presentation" | "other";
+  target_words: number | null;
+  due_date: ISODate | null;
+  citation_style: CitationStyle;
+  status: "planning" | "drafting" | "revising" | "done";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LectureMarker {
+  t: number;
+  label: string;
+  kind: "bookmark" | "question" | "important";
+}
+export interface Lecture {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  title: string;
+  lecture_date: ISODate;
+  audio_document_id: UUID | null;
+  note_id: UUID | null;
+  duration_seconds: number | null;
+  transcript: string | null;
+  markers: LectureMarker[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type OpportunityStatus = "saved" | "preparing" | "applied" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
+export interface Opportunity {
+  id: UUID;
+  user_id: UUID;
+  kind: "scholarship" | "internship" | "exchange" | "job" | "research" | "competition" | "conference" | "other";
+  title: string;
+  organization: string | null;
+  url: string | null;
+  location: string | null;
+  deadline: ISODate | null;
+  status: OpportunityStatus;
+  requirements: { id: string; text: string; done: boolean }[];
+  notes: string | null;
+  applied_on: ISODate | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PortfolioProfile {
+  id: UUID;
+  user_id: UUID;
+  slug: string;
+  display_name: string;
+  headline: string | null;
+  bio: string | null;
+  is_public: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface PortfolioProject {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  kind: "project" | "achievement" | "certificate" | "publication" | "volunteering" | "experience";
+  title: string;
+  summary: string | null;
+  role: string | null;
+  skills: string[];
+  links: { label: string; url: string }[];
+  start_date: ISODate | null;
+  end_date: ISODate | null;
+  is_public: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Expense {
+  id: UUID;
+  user_id: UUID;
+  kind: "expense" | "income";
+  amount: number;
+  currency: string;
+  category: string;
+  description: string | null;
+  occurred_on: ISODate;
+  created_at: string;
+  updated_at: string;
+}
+export interface Budget {
+  id: UUID;
+  user_id: UUID;
+  category: string;
+  monthly_limit: number;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/* Study groups are shared between accounts (Supabase only). */
+export interface StudyGroup {
+  id: UUID;
+  owner_id: UUID;
+  name: string;
+  description: string | null;
+  invite_code: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface GroupMember {
+  group_id: UUID;
+  user_id: UUID;
+  role: "owner" | "member";
+  display_name: string;
+  joined_at: string;
+}
+export interface GroupPost {
+  id: UUID;
+  group_id: UUID;
+  user_id: UUID;
+  body: string;
+  link_url: string | null;
+  created_at: string;
+  updated_at: string;
 }

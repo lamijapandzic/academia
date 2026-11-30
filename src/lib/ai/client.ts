@@ -114,6 +114,6 @@ export function estimateAnswer<T>(body: { prompt: string; model_answer?: string;
   return postJson<T>("/api/ai/estimate", body);
 }
 
-export function adviceWithAi<T>(body: { kind: "briefing" | "plan"; facts: string }) {
+export function adviceWithAi<T>(body: { kind: "briefing" | "plan" | "writing" | "lecture"; facts: string }) {
   return postJson<T>("/api/ai/advice", body);
 }

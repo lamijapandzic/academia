@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { FileUp, Repeat } from "lucide-react";
+import { FileUp, Link2, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useEntities, useEntityMutations } from "@/lib/data/hooks";
 import { parseIcs, type ParsedIcsEvent } from "@/lib/domain/calendar";
 import { formatDate } from "@/lib/format";
@@ -33,10 +34,29 @@ export function IcsImportDialog({ open, onOpenChange, timeZone }: { open: boolea
       toast.error("That file is larger than 2 MB.");
       return;
     }
-    const text = await file.text();
+    load(await file.text(), file.name);
+  };
+
+  const load = (text: string, name: string) => {
     const result = parseIcs(text, timeZone);
-    setParsed({ ...result, fileName: file.name });
+    setParsed({ ...result, fileName: name });
     setSelected(new Set(result.events.map((e, i) => (isDuplicate(e) ? -1 : i)).filter((i) => i >= 0)));
+  };
+
+  const [feedUrl, setFeedUrl] = React.useState("");
+  const [fetching, setFetching] = React.useState(false);
+  const onUrl = async () => {
+    setFetching(true);
+    try {
+      const res = await fetch("/api/integrations/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: "ics", url: feedUrl }) });
+      const json = (await res.json().catch(() => ({}))) as { ics?: string; error?: string };
+      if (!res.ok || !json.ics) toast.error(json.error ?? "Couldn't load that calendar.");
+      else load(json.ics, new URL(feedUrl.replace(/^webcal:/i, "https:")).hostname);
+    } catch {
+      toast.error("Couldn't load that calendar.");
+    } finally {
+      setFetching(false);
+    }
   };
 
   const reset = () => {
@@ -93,6 +113,26 @@ export function IcsImportDialog({ open, onOpenChange, timeZone }: { open: boolea
             <span className="text-[13.5px] font-medium">Choose an .ics file</span>
             <span className="text-[12px] text-muted-foreground">Processed in your browser · up to 2 MB</span>
           </button>
+        ) : null}
+        {!parsed ? (
+          <form
+            className="grid gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (feedUrl.trim()) void onUrl();
+            }}
+          >
+            <label htmlFor="ics-url" className="text-[12.5px] font-medium">
+              Or load a calendar feed URL
+            </label>
+            <div className="flex gap-2">
+              <Input id="ics-url" value={feedUrl} onChange={(e) => setFeedUrl(e.target.value)} placeholder="https://… or webcal://…" className="h-8 text-[13px]" inputMode="url" />
+              <Button type="submit" size="sm" variant="secondary" disabled={!feedUrl.trim() || fetching}>
+                <Link2 /> {fetching ? "Loading…" : "Load"}
+              </Button>
+            </div>
+            <span className="text-[11.5px] text-muted-foreground">Fetched once by the Academia server over HTTPS (public addresses only). The link isn&apos;t stored, so this is a one-time import, not a live subscription.</span>
+          </form>
         ) : parsed.errors.length && parsed.events.length === 0 ? (
           <div className="grid gap-3">
             <p role="alert" className="rounded-md border border-danger/25 bg-danger/8 px-3 py-2 text-[13px] text-danger">

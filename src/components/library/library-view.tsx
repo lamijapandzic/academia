@@ -135,7 +135,7 @@ export function LibraryView({ courseId, embedded }: { courseId?: string; embedde
             choose files
           </button>
         </p>
-        <p className="text-muted-foreground text-[12px]">PDF, images, text, Markdown, Word and PowerPoint · up to 25 MB each</p>
+        <p className="text-muted-foreground text-[12px]">PDF, images, text, Markdown, Word, PowerPoint and audio · up to 100 MB each</p>
         <input
           ref={input}
           type="file"

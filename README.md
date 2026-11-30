@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 6 — Productivity and intelligence.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map, a study planner, a focus timer, an exam center, analytics, notifications and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Later modules appear in the app clearly labelled *Coming soon*; nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: Phase 7 — Extended ecosystem.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map, a study planner, a focus timer, an exam center, analytics, notifications, a writing assistant with a reference manager, a lecture companion, opportunities, a portfolio with an opt-in public page, student finance, study groups, Canvas/Moodle/calendar-feed import and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Production hardening (Phase 8) is next; anything not built is labelled as unavailable — nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -127,7 +127,7 @@ docs/                  Product, architecture, design, database and roadmap docs
 - **Interface localisation** (Bosnian, Turkish) is not implemented; the preference is stored and the UI is English-only.
 - **Local mode is per-browser.** It is not synced, and local data is not migrated when you create an account (export it first).
 - **PWA:** a web app manifest and icons are provided so the app is installable; there is no offline service worker yet.
-- **Calendar sync** with Google/Outlook is not implemented (Phase 7). Use ICS export. Reminders are in-app (and optional browser notifications while open); there are no email or push digests.
+- **Calendar sync** with Google/Outlook and Drive/OneDrive is not implemented: it needs OAuth apps registered by whoever runs the server, so the Integrations page shows them as "Not configured". Use ICS export/import (file or one-time feed URL). Canvas and Moodle import uses a personal token that is used once and never stored. Reminders are in-app (and optional browser notifications while open); there are no email or push digests.
 - **Timetable import** from PDFs or screenshots needs the AI layer (Phase 4); ICS import works now.
 - Each course has one weekly timetable; per-week timetable versions are not supported yet.
 - RLS is tested against PostgreSQL with a minimal Supabase shim (`supabase/tests/00_supabase_shim.sql`), not against a live Supabase stack.

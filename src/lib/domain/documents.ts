@@ -10,6 +10,10 @@ export const ACCEPTED_DOCUMENT_TYPES: Record<string, string> = {
   "text/markdown": "Markdown",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PowerPoint",
+  "audio/webm": "Audio",
+  "audio/ogg": "Audio",
+  "audio/mp4": "Audio",
+  "audio/mpeg": "Audio",
 };
 
 const EXTENSION_TYPES: Record<string, string> = {
@@ -23,11 +27,17 @@ const EXTENSION_TYPES: Record<string, string> = {
   markdown: "text/markdown",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  webm: "audio/webm",
+  ogg: "audio/ogg",
+  m4a: "audio/mp4",
+  mp3: "audio/mpeg",
 };
 
 /** Browsers often report "" (or a generic type) for .md files; fall back to the extension. */
 export function documentMimeType(fileName: string, reported: string): string | null {
-  if (reported && ACCEPTED_DOCUMENT_TYPES[reported]) return reported;
+  // Recorders report e.g. "audio/webm;codecs=opus"; compare the base type.
+  const base = reported.split(";")[0]!.trim();
+  if (base && ACCEPTED_DOCUMENT_TYPES[base]) return base;
   const ext = fileName.toLowerCase().split(".").pop() ?? "";
   return EXTENSION_TYPES[ext] ?? null;
 }
@@ -65,8 +75,9 @@ export function guessDocumentKind(name: string): DocumentKind {
   return KIND_HINTS.find(([re]) => re.test(text))?.[1] ?? "other";
 }
 
-export type Viewer = "pdf" | "image" | "text" | "download";
+export type Viewer = "pdf" | "image" | "text" | "audio" | "download";
 export function viewerFor(mime: string | null): Viewer {
+  if (mime?.startsWith("audio/")) return "audio";
   if (mime === "application/pdf") return "pdf";
   if (mime?.startsWith("image/")) return "image";
   if (mime === "text/plain" || mime === "text/markdown") return "text";
@@ -103,6 +114,7 @@ export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   exam: "Exam",
   notes: "Notes",
   paper: "Paper",
+  recording: "Recording",
   other: "Other",
 };
 

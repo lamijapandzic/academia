@@ -105,7 +105,7 @@ describe("relation map matches the SQL migrations", () => {
 
   // Collect composite foreign keys per table: "create table public.X ( … foreign key (col, user_id) references public.P (id, user_id) on delete …".
   const fks: { child: string; column: string; parent: string; onDelete: string }[] = [];
-  for (const m of sql.matchAll(/create table public\.(\w+) \(([\s\S]*?)\n\);/g)) {
+  for (const m of sql.matchAll(/create table public\."?(\w+)"? \(([\s\S]*?)\n\);/g)) {
     const [, table, body] = m;
     for (const fk of body!.matchAll(/foreign key \((\w+), user_id\) references public\.(\w+) \(id, user_id\) on delete (cascade|set null)/g)) {
       fks.push({ child: table!, column: fk[1]!, parent: fk[2]!, onDelete: fk[3] === "cascade" ? "cascade" : "set_null" });

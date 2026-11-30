@@ -221,7 +221,7 @@ erDiagram
 | `note_links` | `[[Title]]` links | unique `(source, target)`, no self links; both ends cascade |
 | `formulas` | Formula library | `latex`, `variables` jsonb array `{symbol, meaning, unit}` (≤ 40), example, tags, favourite |
 
-**Storage:** private bucket `documents` (25 MB, PDF / images / text / Markdown / Word / PowerPoint), owner-only policies on `<user id>/…` paths, read through 10-minute signed URLs. In local and demo workspaces files live in IndexedDB (`academia:local:v1:files`, `academia:demo:v1:files`).
+**Storage:** private bucket `documents` (100 MB since Phase 7, PDF / images / text / Markdown / Word / PowerPoint / audio), owner-only policies on `<user id>/…` paths, read through 10-minute signed URLs. In local and demo workspaces files live in IndexedDB (`academia:local:v1:files`, `academia:demo:v1:files`).
 
 `supabase/tests/40_phase3_rls.test.sql` covers isolation, cross-user links, storage paths, constraints and cascades.
 
@@ -270,6 +270,26 @@ Migration `20261203090000_phase6_productivity.sql`.
 
 `supabase/tests/70_phase6_rls.test.sql` covers isolation, cross-user links, constraints and set-null behaviour.
 
+## Phase 7 — Extended ecosystem
+
+Migration `20261204090000_phase7_ecosystem.sql`.
+
+| Table | Purpose | Notes |
+|---|---|---|
+| `references` | Reference library | `citation_key` unique per user; authors as JSON `[{family, given}]`; optional course (set null) |
+| `writing_projects` | Essays, reports, theses | Linked draft `note_id` and course (both set null); `citation_style` apa/mla/chicago/harvard/ieee |
+| `lectures` | Lecture Companion | `audio_document_id` → documents (kind `recording`), `note_id`, `markers` JSON `[{t, label, kind}]`, optional transcript |
+| `opportunities` | Scholarships, internships… | Status column, deadline, `requirements` checklist JSON, `applied_on` |
+| `portfolio_profiles` | Public page settings | One per user; `slug` globally unique; `anon` may read rows with `is_public` |
+| `portfolio_projects` | Portfolio items | `anon` may read an item only when it and its owner's profile are public |
+| `expenses` | Income and expenses | `amount > 0`, ISO currency code, category |
+| `budgets` | Monthly category limits | Unique per (user, category, currency) |
+| `study_groups` | Shared groups | `invite_code`; readable by members only (`is_group_member()`) |
+| `group_members` | Membership | Created only through `create_group()` / `join_group()` (security definer); owner can remove members, members can leave |
+| `group_posts` | Group messages | Members read; authors insert/delete their own; the owner can delete any |
+
+`supabase/tests/80_phase7_rls.test.sql` covers isolation, public portfolio visibility for `anon`, group membership rules and constraints.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
@@ -279,5 +299,5 @@ Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 - **Phase 4:** shipped (above). Embedding tables (`document_chunks`, `document_embeddings`) are deferred until an embedding provider is chosen.
 - **Phase 5:** shipped (above); `mastery_records` replaced by computed estimates.
 - **Phase 6:** shipped (above); plans are proposals in the app, so no `study_plans` table.
-- **Phase 7:** `references`, `opportunities`, `applications`, `portfolio_projects`, `expenses`, `budgets`, `study_groups`, `group_members`, `integrations`
+- **Phase 7:** shipped (above). Applications are fields on `opportunities`; no `integrations` table because tokens are never stored.
 - **Phase 8:** `audit_logs`

@@ -1,4 +1,4 @@
-import type {
+import type { GroupMember, GroupPost, StudyGroup,
   AcademicYear,
   Course,
   CourseSchedule,
@@ -52,6 +52,7 @@ const DB_DEFAULTS: Partial<Record<EntityName, (now: string) => Record<string, un
   flashcard_reviews: (now) => ({ reviewed_at: now }),
   test_attempts: (now) => ({ started_at: now }),
   mistakes: (now) => ({ occurred_on: now.slice(0, 10) }),
+  expenses: (now) => ({ occurred_on: now.slice(0, 10) }),
 };
 
 interface LocalState extends WorkspaceSnapshot {
@@ -437,7 +438,7 @@ export class LocalRepository implements Repository {
   }
 
   async uploadDocumentFile(documentId: string, file: File | Blob, fileName: string): Promise<string> {
-    if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 25 MB or smaller", "validation");
+    if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 100 MB or smaller", "validation");
     this.find(this.table("documents"), documentId, "Document");
     const path = `${LOCAL_USER_ID}/${documentId}/${safeFileName(fileName)}`;
     try {
@@ -456,6 +457,42 @@ export class LocalRepository implements Repository {
 
   async deleteDocumentFile(path: string): Promise<void> {
     await this.files.delete(path);
+  }
+
+  /* Study groups need shared, server-side data. */
+  readonly supportsGroups = false;
+  private groupsUnavailable(): never {
+    throw new RepositoryError("Study groups need an account — browser-only workspaces can't share data.", "unauthorized");
+  }
+  async listGroups(): Promise<StudyGroup[]> {
+    return [];
+  }
+  async createGroup(): Promise<string> {
+    return this.groupsUnavailable();
+  }
+  async joinGroup(): Promise<string> {
+    return this.groupsUnavailable();
+  }
+  async leaveGroup(): Promise<void> {
+    this.groupsUnavailable();
+  }
+  async deleteGroup(): Promise<void> {
+    this.groupsUnavailable();
+  }
+  async listGroupMembers(): Promise<GroupMember[]> {
+    return [];
+  }
+  async listGroupPosts(): Promise<GroupPost[]> {
+    return [];
+  }
+  async createGroupPost(): Promise<GroupPost> {
+    return this.groupsUnavailable();
+  }
+  async deleteGroupPost(): Promise<void> {
+    this.groupsUnavailable();
+  }
+  async removeGroupMember(): Promise<void> {
+    this.groupsUnavailable();
   }
 
   async exportSnapshot(): Promise<WorkspaceSnapshot> {

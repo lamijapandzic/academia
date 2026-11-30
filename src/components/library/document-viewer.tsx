@@ -112,6 +112,8 @@ export function DocumentViewerPage() {
       ) : viewer === "image" ? (
         // eslint-disable-next-line @next/next/no-img-element -- private signed/blob URL, not an optimisable static asset
         <img src={file.url} alt={doc.title} className="border-border max-h-[80vh] w-auto max-w-full rounded-lg border object-contain" />
+      ) : viewer === "audio" ? (
+        <audio controls preload="metadata" src={file.url} className="w-full" aria-label={doc.title} />
       ) : viewer === "text" ? (
         <TextViewer doc={doc} url={file.url} />
       ) : (

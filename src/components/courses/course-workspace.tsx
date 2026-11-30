@@ -31,12 +31,9 @@ import { FlashcardsView } from "@/components/flashcards/flashcards-view";
 import { PracticeView } from "@/components/practice/practice-view";
 import { MistakesView } from "@/components/mistakes/mistakes-view";
 import { KnowledgeMapView } from "@/components/knowledge/knowledge-map";
+import { LecturesView } from "@/components/lectures/lectures";
 
-const PLANNED_TABS = [
-  { id: "lectures", label: "Lectures", icon: Presentation, phase: 7 },
-] as const;
-
-const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "flashcards", "practice", "mistakes", "knowledge-map", "tutor", ...PLANNED_TABS.map((t) => t.id)];
+const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "flashcards", "practice", "mistakes", "knowledge-map", "lectures", "tutor"];
 
 export function CourseWorkspace() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -143,14 +140,12 @@ export function CourseWorkspace() {
           <TabsTrigger value="knowledge-map">
             <Network /> Knowledge Map
           </TabsTrigger>
+          <TabsTrigger value="lectures">
+            <Presentation /> Lectures
+          </TabsTrigger>
           <TabsTrigger value="tutor">
             <Bot /> AI Tutor
           </TabsTrigger>
-          {PLANNED_TABS.map((t) => (
-            <TabsTrigger key={t.id} value={t.id} className="text-subtle-foreground">
-              <t.icon /> {t.label}
-            </TabsTrigger>
-          ))}
         </TabsList>
         <TabsContent value="overview" className="pt-6">
           <OverviewTab course={course} onOpenTab={setTab} />
@@ -194,15 +189,9 @@ export function CourseWorkspace() {
         <TabsContent value="tutor" className="pt-6">
           <TutorChat scope={{ courseId: course.id }} course={{ name: course.name, code: course.code }} />
         </TabsContent>
-        {PLANNED_TABS.map((t) => (
-          <TabsContent key={t.id} value={t.id} className="pt-6">
-            <EmptyState
-              icon={t.icon}
-              title={`${t.label} — coming in Phase ${t.phase}`}
-              description={`Course-specific ${t.label.toLowerCase()} will live here and connect to the rest of ${course.name}'s workspace.`}
-            />
-          </TabsContent>
-        ))}
+        <TabsContent value="lectures" className="pt-6">
+          <LecturesView courseId={course.id} embedded />
+        </TabsContent>
       </Tabs>
     </div>
   );

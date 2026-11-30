@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type {
+import type { GroupMember, GroupPost, StudyGroup,
   AcademicYear,
   Course,
   CourseSchedule,
@@ -349,7 +349,7 @@ export class SupabaseRepository implements Repository {
 
   async uploadDocumentFile(documentId: string, file: File | Blob, fileName: string): Promise<string> {
     const id = await this.uid();
-    if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 25 MB or smaller", "validation");
+    if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 100 MB or smaller", "validation");
     const path = `${id}/${documentId}/${safeFileName(fileName)}`;
     const { error } = await this.db.storage.from(DOCUMENT_BUCKET).upload(path, file, { contentType: file.type || "application/octet-stream", upsert: true });
     if (error) throw new RepositoryError(error.message, "unknown");
@@ -365,6 +365,72 @@ export class SupabaseRepository implements Repository {
   async deleteDocumentFile(path: string): Promise<void> {
     const { error } = await this.db.storage.from(DOCUMENT_BUCKET).remove([path]);
     if (error) throw new RepositoryError(error.message, "unknown");
+  }
+
+  readonly supportsGroups = true;
+
+  async listGroups(): Promise<StudyGroup[]> {
+    const { data, error } = await this.db.from("study_groups").select("*").order("created_at");
+    if (error) fail(error);
+    return (data ?? []) as StudyGroup[];
+  }
+
+  async createGroup(input: { name: string; description: string | null; displayName: string }): Promise<string> {
+    const name = input.name.trim();
+    if (!name || name.length > 120) throw new RepositoryError("Give the group a name (up to 120 characters)", "validation");
+    const { data, error } = await this.db.rpc("create_group", { p_name: name, p_description: input.description ?? "", p_display_name: input.displayName.slice(0, 80) });
+    if (error) fail(error);
+    return data as string;
+  }
+
+  async joinGroup(code: string, displayName: string): Promise<string> {
+    const clean = code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{8}$/.test(clean)) throw new RepositoryError("Invite codes have 8 letters and numbers", "validation");
+    const { data, error } = await this.db.rpc("join_group", { p_code: clean, p_display_name: displayName.slice(0, 80) });
+    if (error) throw new RepositoryError(error.code === "P0002" ? "No group has that invite code" : error.message, error.code === "P0002" ? "not_found" : "unknown");
+    return data as string;
+  }
+
+  async leaveGroup(groupId: string): Promise<void> {
+    const id = await this.uid();
+    const { error } = await this.db.from("group_members").delete().eq("group_id", groupId).eq("user_id", id);
+    if (error) fail(error);
+  }
+
+  async deleteGroup(groupId: string): Promise<void> {
+    const { error } = await this.db.from("study_groups").delete().eq("id", groupId);
+    if (error) fail(error);
+  }
+
+  async listGroupMembers(groupId: string): Promise<GroupMember[]> {
+    const { data, error } = await this.db.from("group_members").select("*").eq("group_id", groupId).order("joined_at");
+    if (error) fail(error);
+    return (data ?? []) as GroupMember[];
+  }
+
+  async listGroupPosts(groupId: string): Promise<GroupPost[]> {
+    const { data, error } = await this.db.from("group_posts").select("*").eq("group_id", groupId).order("created_at", { ascending: false }).limit(200);
+    if (error) fail(error);
+    return (data ?? []) as GroupPost[];
+  }
+
+  async createGroupPost(groupId: string, body: string, linkUrl: string | null): Promise<GroupPost> {
+    const text = body.trim();
+    if (!text || text.length > 4000) throw new RepositoryError("Write a message (up to 4000 characters)", "validation");
+    if (linkUrl && !/^https?:\/\//i.test(linkUrl)) throw new RepositoryError("Links must start with https://", "validation");
+    const { data, error } = await this.db.from("group_posts").insert({ group_id: groupId, body: text, link_url: linkUrl || null }).select("*").single();
+    if (error) fail(error);
+    return data as GroupPost;
+  }
+
+  async deleteGroupPost(postId: string): Promise<void> {
+    const { error } = await this.db.from("group_posts").delete().eq("id", postId);
+    if (error) fail(error);
+  }
+
+  async removeGroupMember(groupId: string, userId: string): Promise<void> {
+    const { error } = await this.db.from("group_members").delete().eq("group_id", groupId).eq("user_id", userId);
+    if (error) fail(error);
   }
 
   async exportSnapshot(): Promise<WorkspaceSnapshot> {

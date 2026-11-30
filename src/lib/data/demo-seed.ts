@@ -1,4 +1,4 @@
-import type { FocusSession, StudySession, Flashcard, FlashcardDeck, KnowledgeEdge, KnowledgeNode, Mistake, PracticeSet, Question, Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
+import type { Budget, Expense, Lecture, Opportunity, PortfolioProfile, PortfolioProject, Reference, WritingProject, FocusSession, StudySession, Flashcard, FlashcardDeck, KnowledgeEdge, KnowledgeNode, Mistake, PracticeSet, Question, Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
 import { SCALE_PRESETS } from "@/lib/domain/grades";
 import { richTextToPlain } from "@/lib/domain/notes";
 import { expectedSessions } from "@/lib/domain/attendance";
@@ -369,7 +369,69 @@ export function buildDemoWorkspace(
     { ...base, id: id("92", 2), course_id: calc.id, task_id: null, assessment_id: null, title: "Calculus: integration practice", session_date: addDays(today, 2), start_time: "17:00", end_time: "17:50", status: "planned", source: "manual", notes: null },
   ];
 
+  // Extended ecosystem (Phase 7): writing, lectures, opportunities, portfolio, finance.
+  const essayDoc: RichNode = {
+    type: "doc",
+    content: [
+      head("Introduction"),
+      para(t("Academic writing in the sciences rewards clarity over ornament (Pinker, 2014). This essay argues that short, concrete sentences help readers follow technical arguments.")),
+      head("Argument"),
+      para(t("Strunk and White (1959) famously advised omitting needless words; later style guides keep the advice but add nuance.")),
+      head("References"),
+    ],
+  };
+  const essayNote: Note = { ...base, id: id("71", 3), course_id: writing.id, document_id: null, title: "Essay draft: Clarity in science writing", content: essayDoc, content_text: richTextToPlain(essayDoc), template: "blank", tags: ["essay"], is_pinned: false, is_archived: false };
+  notes.push(essayNote);
+  const ref = (n: number, r: Partial<Reference> & Pick<Reference, "type" | "citation_key" | "title" | "authors" | "year">): Reference => ({
+    ...base, id: id("a1", n), course_id: writing.id, container_title: null, publisher: null, edition: null, volume: null, issue: null, pages: null, doi: null, url: null, isbn: null, accessed: null, notes: null, tags: [], ...r,
+  });
+  const references: Reference[] = [
+    ref(1, { type: "book", citation_key: "pinker2014", title: "The sense of style: The thinking person's guide to writing in the 21st century", authors: [{ family: "Pinker", given: "Steven" }], year: 2014, publisher: "Viking" }),
+    ref(2, { type: "book", citation_key: "strunk1959", title: "The elements of style", authors: [{ family: "Strunk", given: "William" }, { family: "White", given: "E. B." }], year: 1959, publisher: "Macmillan" }),
+    ref(3, { type: "article", citation_key: "gopen1990", title: "The science of scientific writing", authors: [{ family: "Gopen", given: "George D." }, { family: "Swan", given: "Judith A." }], year: 1990, container_title: "American Scientist", volume: "78", issue: "6", pages: "550-558" }),
+  ];
+  const writing_projects: WritingProject[] = [
+    { ...base, id: id("a2", 1), course_id: writing.id, note_id: essayNote.id, title: "Clarity in science writing", kind: "essay", target_words: 1500, due_date: addDays(today, 12), citation_style: "apa", status: "drafting" },
+  ];
+  const lectures: Lecture[] = [
+    {
+      ...base, id: id("a3", 1), course_id: mech.id, title: "Week 5 — Work and energy", lecture_date: addDays(today, -2), audio_document_id: null, note_id: null, duration_seconds: 5400,
+      transcript: null,
+      markers: [{ t: 420, label: "Definition of work", kind: "important" }, { t: 1980, label: "Why is work path-independent here?", kind: "question" }, { t: 3600, label: "Worked example: ramp", kind: "bookmark" }],
+    },
+  ];
+  const opportunities: Opportunity[] = [
+    { ...base, id: id("a4", 1), kind: "scholarship", title: "Merit scholarship (sample)", organization: "Example Foundation", url: null, location: null, deadline: addDays(today, 9), status: "preparing", requirements: [{ id: "r1", text: "Transcript", done: true }, { id: "r2", text: "Motivation letter", done: false }, { id: "r3", text: "Two references", done: false }], notes: null, applied_on: null },
+    { ...base, id: id("a4", 2), kind: "internship", title: "Summer research internship (sample)", organization: "Example Lab", url: null, location: "Remote", deadline: addDays(today, 30), status: "saved", requirements: [{ id: "r1", text: "CV", done: false }], notes: null, applied_on: null },
+    { ...base, id: id("a4", 3), kind: "exchange", title: "Exchange semester (sample)", organization: "Partner university", url: null, location: null, deadline: addDays(today, -5), status: "applied", requirements: [], notes: null, applied_on: addDays(today, -7) },
+  ];
+  const portfolio_profiles: PortfolioProfile[] = [{ ...base, id: id("a5", 1), slug: "demo-student", display_name: "Demo Student", headline: "Physics student interested in computation", bio: null, is_public: false }];
+  const portfolio_projects: PortfolioProject[] = [
+    { ...base, id: id("a6", 1), course_id: ds.id, kind: "project", title: "Hash table benchmark", summary: "Compared open addressing and chaining on realistic workloads.", role: "Sole author", skills: ["C++", "Benchmarking"], links: [], start_date: addDays(today, -20), end_date: null, is_public: false, position: 0 },
+    { ...base, id: id("a6", 2), course_id: null, kind: "achievement", title: "Department maths competition — 3rd place (sample)", summary: null, role: null, skills: ["Problem solving"], links: [], start_date: addDays(today, -200), end_date: null, is_public: false, position: 1 },
+  ];
+  const money = (n: number, kind: Expense["kind"], amount: number, category: string, description: string, daysAgo: number): Expense => ({ ...base, id: id("a7", n), kind, amount, currency: "BAM", category, description, occurred_on: addDays(today, -daysAgo) });
+  const expenses: Expense[] = [
+    money(1, "income", 600, "Scholarship", "Monthly scholarship (sample)", 3),
+    money(2, "expense", 45.5, "Food", "Groceries", 2),
+    money(3, "expense", 30, "Transport", "Monthly bus pass", 5),
+    money(4, "expense", 62.9, "Books & supplies", "Textbook", 8),
+    money(5, "expense", 18, "Food", "Cafeteria", 1),
+  ];
+  const budgets: Budget[] = [
+    { ...base, id: id("a8", 1), category: "Food", monthly_limit: 250, currency: "BAM" },
+    { ...base, id: id("a8", 2), category: "Books & supplies", monthly_limit: 50, currency: "BAM" },
+  ];
+
   return {
+    references,
+    writing_projects,
+    lectures,
+    opportunities,
+    portfolio_profiles,
+    portfolio_projects,
+    expenses,
+    budgets,
     focus_sessions,
     study_sessions,
     notifications: [],

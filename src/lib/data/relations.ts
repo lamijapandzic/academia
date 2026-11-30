@@ -64,6 +64,13 @@ export const RELATIONS: Relation[] = [
   { child: "focus_sessions", column: "course_id", parent: "courses", onDelete: "set_null" },
   { child: "focus_sessions", column: "task_id", parent: "tasks", onDelete: "set_null" },
   { child: "focus_sessions", column: "study_session_id", parent: "study_sessions", onDelete: "set_null" },
+  { child: "references", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "writing_projects", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "writing_projects", column: "note_id", parent: "notes", onDelete: "set_null" },
+  { child: "lectures", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "lectures", column: "audio_document_id", parent: "documents", onDelete: "set_null" },
+  { child: "lectures", column: "note_id", parent: "notes", onDelete: "set_null" },
+  { child: "portfolio_projects", column: "course_id", parent: "courses", onDelete: "set_null" },
 ];
 
 type Row = { id: string } & Record<string, unknown>;
@@ -100,4 +107,7 @@ export const UNIQUE_KEYS: Record<string, string[][]> = {
   knowledge_edges: [["from_node_id", "to_node_id"]],
   question_attempts: [["attempt_id", "question_id"]],
   notifications: [["dedupe_key"]],
+  references: [["citation_key"]],
+  portfolio_profiles: [["user_id"]],
+  budgets: [["category", "currency"]],
 };
