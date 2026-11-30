@@ -82,8 +82,18 @@ export function formatBytes(bytes: number | null): string {
 
 /** Collapses whitespace and caps extracted text so it fits the database column. */
 export function normaliseExtractedText(text: string, max = 400000): string {
-  return text.replace(/\u0000/g, "").replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, max);
+  // Form feeds (\f) mark PDF page breaks and are kept so answers can cite pages.
+  return text
+    .replace(/\u0000/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{2,}/g, "\n")
+    .trim()
+    .slice(0, max);
 }
+
+/** Page break marker inserted between PDF pages during extraction. */
+export const PAGE_BREAK = "\f";
 
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   lecture: "Lecture",

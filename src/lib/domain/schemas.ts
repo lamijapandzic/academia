@@ -377,6 +377,38 @@ export const formulaInputSchema = z.object({
   position: z.number().int().min(0).default(0),
 });
 
+/* Phase 4 ------------------------------------------------------------ */
+
+export const aiCitationSchema = z.object({
+  n: z.number().int().min(1).max(100),
+  source_id: z.string().min(1).max(64),
+  source_kind: z.enum(["note", "document"]),
+  title: z.string().max(200),
+  page: z.number().int().min(1).max(10000).nullable(),
+  excerpt: z.string().max(600),
+});
+
+export const aiConversationInputSchema = z.object({
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  document_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  title: z.string().trim().min(1).max(200),
+  mode: z.enum(["tutor", "hint", "studio"]).default("tutor"),
+});
+
+export const aiMessageInputSchema = z.object({
+  conversation_id: uuidish,
+  role: z.enum(["user", "assistant"]),
+  content: z.string().min(1).max(40000),
+  citations: z.array(aiCitationSchema).max(40).default([]),
+});
+
+export const aiUsageInputSchema = z.object({
+  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import"]),
+  model: z.string().min(1).max(80),
+  input_tokens: z.number().int().min(0).default(0),
+  output_tokens: z.number().int().min(0).default(0),
+});
+
 export const ENTITY_SCHEMAS = {
   grading_schemes: gradingSchemeInputSchema,
   assessment_categories: assessmentCategoryInputSchema,
@@ -394,6 +426,9 @@ export const ENTITY_SCHEMAS = {
   note_versions: noteVersionInputSchema,
   note_links: noteLinkInputSchema,
   formulas: formulaInputSchema,
+  ai_conversations: aiConversationInputSchema,
+  ai_messages: aiMessageInputSchema,
+  ai_usage: aiUsageInputSchema,
 } as const;
 
 export type EntityName = keyof typeof ENTITY_SCHEMAS;

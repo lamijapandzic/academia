@@ -220,6 +220,9 @@ export interface WorkspaceSnapshot {
   note_versions?: NoteVersion[];
   note_links?: NoteLink[];
   formulas?: Formula[];
+  ai_conversations?: AiConversation[];
+  ai_messages?: AiMessage[];
+  ai_usage?: AiUsage[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -564,6 +567,57 @@ export interface Formula {
   tags: string[];
   is_favorite: boolean;
   position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 4 — AI                                                         */
+/* ------------------------------------------------------------------ */
+
+export type AiMode = "tutor" | "hint" | "studio";
+
+export interface AiCitation {
+  /** Number used in the answer text, e.g. [2]. */
+  n: number;
+  source_id: string;
+  source_kind: "note" | "document";
+  title: string;
+  page: number | null;
+  excerpt: string;
+}
+
+export interface AiConversation {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  document_id: UUID | null;
+  title: string;
+  mode: AiMode;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiMessage {
+  id: UUID;
+  user_id: UUID;
+  conversation_id: UUID;
+  role: "user" | "assistant";
+  content: string;
+  citations: AiCitation[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import";
+
+export interface AiUsage {
+  id: UUID;
+  user_id: UUID;
+  feature: AiFeature;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
   created_at: string;
   updated_at: string;
 }

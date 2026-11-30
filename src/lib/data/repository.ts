@@ -1,5 +1,8 @@
 import type {
   AcademicGoal,
+  AiConversation,
+  AiMessage,
+  AiUsage,
   Formula,
   LibraryDocument,
   Note,
@@ -53,6 +56,9 @@ export interface EntityTypes {
   note_versions: NoteVersion;
   note_links: NoteLink;
   formulas: Formula;
+  ai_conversations: AiConversation;
+  ai_messages: AiMessage;
+  ai_usage: AiUsage;
 }
 export type { EntityName, EntityInput };
 

@@ -38,7 +38,7 @@ export async function extractPdfText(data: ArrayBuffer, maxChars = 400000): Prom
       length += line.length;
       page.cleanup();
     }
-    return { text: parts.join("\n\n"), pages: doc.numPages };
+    return { text: parts.join("\n\f\n"), pages: doc.numPages };
   } finally {
     await task.destroy();
   }
