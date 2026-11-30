@@ -12,7 +12,7 @@ The main (orchestrating) session never edits code, runs builds or investigates d
 - **sonnet** — normal feature work, bug fixes, tests, refactors in a few files.
 - **opus** — architecture, cross-cutting changes, migrations/RLS, security, tricky debugging, plans and reviews.
 
-Independent tasks run in parallel. Each brief must stand alone (goal, files, rules from this document, definition of done incl. `npm run check`). Subagents themselves do the work directly and do **not** delegate further.
+**Parallelise aggressively.** Whenever a request can be split into independent pieces (different files, modules, layers, or research questions), launch several subagents at the same time in one message instead of one after another, and give each a clearly separated scope so they don't edit the same files. Only run tasks sequentially when one truly depends on another's result. Each brief must stand alone (goal, files, rules from this document, definition of done incl. `npm run check`). Subagents themselves do the work directly and do **not** delegate further.
 
 ## Commands
 
