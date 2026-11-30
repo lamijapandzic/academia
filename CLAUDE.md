@@ -4,6 +4,16 @@ Guidance for AI coding agents working on Academia. Read this, then `docs/ARCHITE
 
 @AGENTS.md
 
+## Working mode: delegate, don't do
+
+The main (orchestrating) session never edits code, runs builds or investigates directly. It breaks each request into tasks and hands every one to a subagent (Agent tool) or a separate session, then reviews and reports the results. It picks the model per task:
+
+- **haiku** — mechanical, low-risk work: file searches, renames, small text/doc edits, running commands and summarising output.
+- **sonnet** — normal feature work, bug fixes, tests, refactors in a few files.
+- **opus** — architecture, cross-cutting changes, migrations/RLS, security, tricky debugging, plans and reviews.
+
+Independent tasks run in parallel. Each brief must stand alone (goal, files, rules from this document, definition of done incl. `npm run check`). Subagents themselves do the work directly and do **not** delegate further.
+
 ## Commands
 
 - `npm run check` — typecheck, lint and unit tests. Run before finishing any change.
