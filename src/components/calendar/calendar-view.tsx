@@ -49,7 +49,7 @@ export function CalendarView() {
   const [hiddenCourses, setHiddenCourses] = React.useState<Set<string>>(new Set());
   const [query, setQuery] = React.useState("");
   const [dialog, setDialog] = React.useState<{ open: boolean; event: CalendarEvent | null; draft: EventDraft | null; occurrence?: string | null }>({ open: false, event: null, draft: null });
-  const [importOpen, setImportOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(() => params.get("import") === "ics");
   // "?new=1" (from quick create / the command palette) opens the new-event dialog once.
   const wantsNew = params.get("new") === "1";
   const [handledNew, setHandledNew] = React.useState(false);

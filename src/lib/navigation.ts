@@ -11,6 +11,11 @@ import {
   FolderKanban,
   GraduationCap,
   Hourglass,
+  Mic,
+  PenLine,
+  Plug,
+  Users,
+  Wallet,
   Library,
   LayoutGrid,
   Layers,
@@ -68,6 +73,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: "practice", label: "Practice Center", href: "/practice", icon: FileQuestion, phase: 5, description: "Practice questions and timed mock exams with detailed results." },
       { id: "knowledge-map", label: "Knowledge Map", href: "/knowledge-map", icon: Network, phase: 5, description: "Concepts, prerequisites and evidence-based mastery estimates." },
       { id: "mistakes", label: "Mistake Journal", href: "/mistakes", icon: ClipboardList, phase: 5, description: "Capture, classify and resolve recurring mistakes." },
+      { id: "writing", label: "Writing", href: "/writing", icon: PenLine, phase: 7, description: "Essays and theses with word goals, a reference manager and APA, MLA, Chicago, Harvard and IEEE citations." },
+      { id: "lectures", label: "Lectures", href: "/lectures", icon: Mic, phase: 7, description: "Record lectures with time-stamped markers and link them to notes." },
       { id: "formulas", label: "Formula Library", href: "/formulas", icon: Sigma, phase: 3, description: "Course formula sheets with variables, units and worked examples." },
     ],
   },
@@ -77,6 +84,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: "planner", label: "Study Planner", href: "/planner", icon: Route, phase: 6, description: "Realistic study plans built around your classes, deadlines and limits." },
       { id: "focus", label: "Focus Room", href: "/focus", icon: Hourglass, phase: 6, description: "Pomodoro and deep-work sessions with automatic study-time tracking." },
+      { id: "groups", label: "Study Groups", href: "/groups", icon: Users, phase: 7, description: "Private groups with invite codes for sharing links, questions and announcements." },
       { id: "goals", label: "Goals", href: "/goals", icon: Target, phase: 2, description: "Target grades, GPA and study-hour goals with milestones." },
       { id: "attendance", label: "Attendance", href: "/attendance", icon: CalendarCheck, phase: 2, description: "Attendance per session type with course-specific limits." },
     ],
@@ -96,6 +104,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { id: "portfolio", label: "Portfolio", href: "/portfolio", icon: FolderKanban, phase: 7, description: "Projects, achievements, skills and an opt-in public portfolio." },
       { id: "opportunities", label: "Opportunities", href: "/opportunities", icon: Briefcase, phase: 7, description: "Scholarships, internships and exchange programmes with application tracking." },
+      { id: "finance", label: "Finance", href: "/finance", icon: Wallet, phase: 7, description: "Student budget: income, expenses and monthly category limits." },
+      { id: "integrations", label: "Integrations", href: "/integrations", icon: Plug, phase: 7, description: "Import deadlines from Canvas, Moodle and calendar feeds." },
       { id: "archive", label: "Archive", href: "/archive", icon: Archive, phase: 1, description: "Archived semesters and courses." },
       { id: "settings", label: "Settings", href: "/settings", icon: Settings, phase: 1, description: "Profile, appearance, navigation and privacy.", locked: true },
     ],
@@ -105,7 +115,7 @@ export const NAV_SECTIONS: NavSection[] = [
 export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
 
 /** The latest roadmap phase that has shipped. Modules from later phases are shown as "Soon". */
-export const SHIPPED_PHASE = 6;
+export const SHIPPED_PHASE = 7;
 
 export const PLANNED_MODULES = ALL_NAV_ITEMS.filter((i) => i.phase > SHIPPED_PHASE);
 

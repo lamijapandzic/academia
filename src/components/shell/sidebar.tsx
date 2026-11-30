@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookPlus,
+  Layers,
+  NotebookPen,
   Check,
   ChevronDown,
   ChevronsUpDown,
@@ -313,9 +315,10 @@ function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
           <UserRound /> {repo.isDemo ? "Demo workspace" : repo.mode === "local" ? "Personal (this device)" : "Personal"}
           <Check className="ml-auto !text-foreground" />
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <Users /> Study groups
-          <DropdownMenuShortcut>Soon</DropdownMenuShortcut>
+        <DropdownMenuItem asChild>
+          <Link href="/groups">
+            <Users /> Study groups
+          </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -414,8 +417,11 @@ function QuickCreate({ collapsed }: { collapsed?: boolean }) {
           <Target /> Goal
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled>
-          Note, flashcard… <DropdownMenuShortcut>Soon</DropdownMenuShortcut>
+        <DropdownMenuItem onSelect={() => router.push("/notes")}>
+          <NotebookPen /> Note
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/flashcards")}>
+          <Layers /> Flashcards
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
