@@ -161,7 +161,7 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await this.db.from("user_preferences").select("*").eq("user_id", id).maybeSingle();
     if (error) fail(error);
     const prefs = (data as UserPreferences | null) ?? defaultPreferences(id, new Date().toISOString());
-    return { ...Object.assign({ ai_enabled: true }, prefs), dashboard_layout: normalizeDashboardLayout(prefs.dashboard_layout) };
+    return { ...Object.assign({ ai_enabled: true, planner_settings: {}, notification_settings: {} }, prefs), dashboard_layout: normalizeDashboardLayout(prefs.dashboard_layout) };
   }
 
   async updatePreferences(patch: PreferencesPatch): Promise<UserPreferences> {

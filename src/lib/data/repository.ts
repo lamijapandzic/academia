@@ -3,6 +3,9 @@ import type {
   AiConversation,
   AiMessage,
   AiUsage,
+  AppNotification,
+  FocusSession,
+  StudySession,
   Flashcard,
   FlashcardDeck,
   FlashcardReview,
@@ -79,6 +82,9 @@ export interface EntityTypes {
   test_attempts: TestAttempt;
   question_attempts: QuestionAttempt;
   mistakes: Mistake;
+  study_sessions: StudySession;
+  focus_sessions: FocusSession;
+  notifications: AppNotification;
 }
 export type { EntityName, EntityInput };
 

@@ -403,7 +403,7 @@ export const aiMessageInputSchema = z.object({
 });
 
 export const aiUsageInputSchema = z.object({
-  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import", "flashcard_generation", "question_generation", "answer_estimate"]),
+  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import", "flashcard_generation", "question_generation", "answer_estimate", "briefing", "plan_advice"]),
   model: z.string().min(1).max(80),
   input_tokens: z.number().int().min(0).default(0),
   output_tokens: z.number().int().min(0).default(0),
@@ -533,6 +533,47 @@ export const mistakeInputSchema = z.object({
   resolved_at: isoDateTime.nullable().optional().transform((v) => v ?? null),
 });
 
+/* Phase 6 ------------------------------------------------------------ */
+
+export const studySessionInputSchema = z.object({
+  course_id: nullableId,
+  task_id: nullableId,
+  assessment_id: nullableId,
+  title: z.string().trim().min(1, "Give the session a title").max(200),
+  session_date: isoDate,
+  start_time: timeOfDay,
+  end_time: timeOfDay,
+  status: z.enum(["planned", "done", "skipped"]).default("planned"),
+  source: z.enum(["manual", "planner"]).default("manual"),
+  notes: optionalText(2000),
+});
+
+export const focusSessionInputSchema = z.object({
+  course_id: nullableId,
+  task_id: nullableId,
+  study_session_id: nullableId,
+  mode: z.enum(["pomodoro", "deep_work", "stopwatch"]).default("pomodoro"),
+  started_at: isoDateTime,
+  ended_at: isoDateTime,
+  focus_minutes: z.number().min(0).max(1440),
+  interruptions: z.number().int().min(0).max(1000).default(0),
+  notes: optionalText(2000),
+});
+
+export const notificationInputSchema = z.object({
+  kind: z.enum(["deadline", "exam", "review", "overdue", "attendance", "plan", "briefing", "system"]),
+  title: z.string().trim().min(1).max(200),
+  body: optionalText(1000),
+  href: z
+    .string()
+    .regex(/^\/[A-Za-z0-9/_?=&%.:-]*$/, "Links must stay inside Academia")
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  dedupe_key: z.string().min(1).max(200),
+  read_at: isoDateTime.nullable().optional().transform((v) => v ?? null),
+});
+
 export const ENTITY_SCHEMAS = {
   grading_schemes: gradingSchemeInputSchema,
   assessment_categories: assessmentCategoryInputSchema,
@@ -563,6 +604,9 @@ export const ENTITY_SCHEMAS = {
   test_attempts: testAttemptInputSchema,
   question_attempts: questionAttemptInputSchema,
   mistakes: mistakeInputSchema,
+  study_sessions: studySessionInputSchema,
+  focus_sessions: focusSessionInputSchema,
+  notifications: notificationInputSchema,
 } as const;
 
 export type EntityName = keyof typeof ENTITY_SCHEMAS;
@@ -572,6 +616,8 @@ export type EntityValues<K extends EntityName> = z.output<(typeof ENTITY_SCHEMAS
 /** Cross-field rules checked on the complete (merged) row. Return an error message or null. */
 export const ENTITY_RULES: Partial<Record<EntityName, (row: Record<string, unknown>) => string | null>> = {
   note_links: (r) => (r.source_note_id === r.target_note_id ? "A note can't link to itself" : null),
+  study_sessions: (r) => (String(r.end_time) <= String(r.start_time) ? "The session must end after it starts" : null),
+  focus_sessions: (r) => (String(r.ended_at) < String(r.started_at) ? "The session must end after it starts" : null),
   knowledge_edges: (r) => (r.from_node_id === r.to_node_id ? "A concept can't be its own prerequisite" : null),
   flashcards: (r) => (r.kind === "cloze" && r.cloze_index == null ? "Cloze cards need a deletion number" : null),
   assessments: (r) => {
