@@ -15,7 +15,7 @@ export const LOCAL_MODE_COOKIE = "academia_local";
 export type LocalModeValue = "empty" | "demo";
 
 /** Routes reachable without a session. Everything else is the private workspace. */
-export const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/privacy", "/auth", "/local"];
+export const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/privacy", "/auth", "/local", "/p"];
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
