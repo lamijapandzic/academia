@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { PlannedModule } from "@/components/shell/planned-module";
+import { Suspense } from "react";
+import { FocusRoom } from "@/components/focus/focus-room";
 
-// Roadmap placeholder — replaced when the module ships. See ROADMAP.md.
 export const metadata: Metadata = { title: "Focus Room" };
 
 export default function Page() {
-  return <PlannedModule id="focus" />;
+  return (
+    <Suspense>
+      <FocusRoom />
+    </Suspense>
+  );
 }

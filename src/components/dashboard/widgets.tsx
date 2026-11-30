@@ -19,6 +19,13 @@ import { useGradeBook } from "@/lib/workspace/use-grade-book";
 import { HonorsLine } from "@/components/progress/academic-progress";
 import { useAcademicRecord } from "@/lib/universities/use-academic-record";
 import { assumptionsInUse } from "@/lib/universities/academic-record";
+import { briefingLines, type Advice, type BriefingFacts } from "@/lib/domain/briefing";
+import { useStudyContext } from "@/lib/workspace/use-study-context";
+import { useAiReady } from "@/components/ai/tutor-chat";
+import { adviceWithAi } from "@/lib/ai/client";
+import { useRepository } from "@/lib/data/provider";
+import { minutesPerDay } from "@/lib/domain/productivity";
+import { buildQueue } from "@/lib/domain/fsrs";
 import { useAttendanceData } from "@/components/attendance/attendance";
 import { useTaskActions } from "@/components/tasks/use-task-actions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,6 +47,7 @@ export const WIDGET_META: Record<WidgetId, { title: string; description: string 
   upcoming_deadlines: { title: "Deadlines", description: "Overdue and upcoming tasks and assignments." },
   upcoming_exams: { title: "Upcoming exams", description: "Exams with countdowns and the score you need." },
   grades_overview: { title: "Grades", description: "Current results and semester GPA." },
+  daily_briefing: { title: "Daily briefing", description: "Today's classes, deadlines, exams, plan and reviews in a few lines, optionally written up by AI." },
   academic_standing: { title: "Academic standing", description: "GPA, CGPA, earned credits, standing and honours under your university's rules." },
 };
 
@@ -695,4 +703,85 @@ export function AcademicStandingWidget({ ws }: { ws: Workspace }) {
       </div>
     </WidgetFrame>
   );
+}
+
+export function DailyBriefingWidget({ ws }: { ws: Workspace }) {
+  const ctx = useStudyContext();
+  const tasks = useEntities("tasks");
+  const cards = useEntities("flashcards");
+  const aiReady = useAiReady();
+  const repo = useRepository();
+  const [ai, setAi] = React.useState<Advice | "loading" | null>(null);
+  if (ctx.loading || tasks.isPending) return <WidgetFrame title="Daily briefing"><div className="h-20" /></WidgetFrame>;
+  const today = ws.clock.date;
+  const classes = classesOn(ws.clock.date, ws.clock.weekday, ws.semesterSchedules, ws.semesterCourses, ws.currentSemester)
+    .filter((c) => c.schedule.kind !== "office_hours")
+    .map((c) => ({ time: c.schedule.start_time, course: c.course.name, kind: c.schedule.kind, location: c.schedule.location }));
+  const open = (tasks.data ?? []).filter((t) => t.status !== "completed" && t.status !== "submitted" && t.due_date);
+  const facts: BriefingFacts = {
+    date: today,
+    classes,
+    deadlines: open
+      .filter((t) => t.due_date! >= today && t.due_date! <= addDaysIso(today, 2))
+      .map((t) => ({ title: t.title, when: t.due_date === today ? "today" : t.due_date === addDaysIso(today, 1) ? "tomorrow" : "in 2 days", course: ws.courses.find((c) => c.id === t.course_id)?.name ?? null })),
+    overdue: open.filter((t) => t.due_date! < today).length,
+    exams: ctx.exams.slice(0, 2).map((e) => ({ name: e.assessment.name, course: e.course.name, days: e.days, readiness: e.readiness.label })),
+    dueCards: buildQueue((cards.data ?? []).filter((c) => c.state !== "new"), new Date(), { newLimit: 0, newIntroducedToday: 0 }).length,
+    plannedBlocks: ctx.planned.filter((s) => s.session_date === today).sort((a, b) => a.start_time.localeCompare(b.start_time)).map((s) => ({ time: s.start_time, title: s.title })),
+    focusMinutesYesterday: minutesPerDay(ctx.focus, today, 2)[0]?.minutes ?? 0,
+  };
+  const lines = briefingLines(facts);
+  const write = async () => {
+    setAi("loading");
+    try {
+      const res = await adviceWithAi<Advice>({ kind: "briefing", facts: lines.join("\n") });
+      setAi(res.data);
+      await repo.create("ai_usage", { feature: "briefing", model: res.model || "unknown", input_tokens: res.usage.input_tokens, output_tokens: res.usage.output_tokens }).catch(() => undefined);
+    } catch {
+      setAi(null);
+    }
+  };
+  return (
+    <WidgetFrame
+      title="Daily briefing"
+      action={
+        aiReady && ai == null ? (
+          <button type="button" onClick={() => void write()} className="text-[11px] text-subtle-foreground hover:text-foreground">
+            Write with AI
+          </button>
+        ) : null
+      }
+    >
+      {ai && ai !== "loading" ? (
+        <div className="grid gap-1.5 text-[13px]">
+          <p className="font-medium">{ai.headline}</p>
+          <ul className="grid gap-1 text-muted-foreground">
+            {ai.points.map((p, i) => (
+              <li key={i}>• {p}</li>
+            ))}
+          </ul>
+          <p className="text-[11px] text-subtle-foreground">Written by AI from the facts below; check anything important.</p>
+          <details className="text-[12px] text-muted-foreground">
+            <summary className="cursor-pointer">Facts</summary>
+            {lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </details>
+        </div>
+      ) : (
+        <ul className="grid gap-1 text-[13px]">
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+          {ai === "loading" ? <li className="text-[12px] text-muted-foreground">Writing…</li> : null}
+        </ul>
+      )}
+    </WidgetFrame>
+  );
+}
+
+function addDaysIso(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }

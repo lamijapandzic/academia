@@ -58,13 +58,15 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Knowledge Map: concepts and prerequisites per course with cycle prevention, layered layout, evidence-based mastery (practice with recency weighting, FSRS recall, open mistakes) with an explanation, "ready to learn next"
 - [ ] Not done: FSRS parameter optimisation from the student's own review history (defaults are used), image occlusion cards, drag-and-drop map editing (the map is a layered layout instead of React Flow)
 
-## Phase 6 — Productivity and intelligence
+## Phase 6 — Productivity and intelligence ✅
 
-- [ ] Smart Study Planner (constraint scheduling + AI recommendations, approval before changes)
-- [ ] Focus Room
-- [ ] Exam Center with explained readiness estimates
-- [ ] Analytics (Recharts) and reports
-- [ ] AI Daily Briefing grounded in user data; notifications and digests
+- [x] Smart Study Planner: deterministic constraint scheduler (study window, daily maximum, block length and breaks, rest days, busy times from classes/events/planned blocks, earliest deadline first, spacing for exam prep, unmet work reported), proposal review with per-block opt-out before anything is added, optional AI review of a proposal (advice only), manual blocks, done/skip, study blocks in the calendar
+- [x] Focus Room: pomodoro (25/5, long break every fourth), 90-minute deep work and stopwatch; pause, interruptions, notes; survives reloads; focused time saved automatically and linked to the planned block
+- [x] Exam Center: countdowns, explained readiness estimate (preparation time, concept mastery, latest practice) with concrete advice, day-by-day revision plan ending in a mock exam
+- [x] Analytics (Recharts): study time per day and per course, course results vs. pass marks, flashcard reviews, practice scores; key figures (streak, on-time tasks, recall rate); every chart has a table view
+- [x] Notifications: derived from deadlines, exams, due reviews, attendance limits and today's plan, de-duplicated, read/unread, optional browser notifications while the app is open, configurable lead times
+- [x] Daily briefing on the dashboard from computed facts, optionally written up by AI (facts shown alongside)
+- [ ] Not done: email or push digests (no mail/push service), calendar-provider sync of study blocks (Phase 7 integrations)
 
 ## Phase 7 — Extended ecosystem
 

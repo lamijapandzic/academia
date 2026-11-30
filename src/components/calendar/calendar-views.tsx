@@ -28,7 +28,7 @@ const HOUR = 48;
 /* ------------------------------------------------------------------ */
 
 function ItemDetails({ item, course, handlers }: { item: CalendarItem; course: Course | undefined; handlers: ItemHandlers }) {
-  const link = item.source === "task" ? `/tasks?task=${item.source_id}` : item.course_id ? `/courses/${item.course_id}${item.source === "assessment" ? "?tab=grades" : item.source === "class" ? "?tab=schedule" : ""}` : null;
+  const link = item.source === "study" ? "/planner" : item.source === "task" ? `/tasks?task=${item.source_id}` : item.course_id ? `/courses/${item.course_id}${item.source === "assessment" ? "?tab=grades" : item.source === "class" ? "?tab=schedule" : ""}` : null;
   return (
     <div className="grid gap-2 text-[13px]">
       <p className="font-medium">{item.title}</p>
@@ -50,7 +50,7 @@ function ItemDetails({ item, course, handlers }: { item: CalendarItem; course: C
         {link ? (
           <Button asChild size="sm" variant="secondary">
             <Link href={link}>
-              <ExternalLink /> {item.source === "task" ? "Open task" : item.source === "assessment" ? "Open grades" : "Open course"}
+              <ExternalLink /> {item.source === "study" ? "Open planner" : item.source === "task" ? "Open task" : item.source === "assessment" ? "Open grades" : "Open course"}
             </Link>
           </Button>
         ) : null}
@@ -61,7 +61,7 @@ function ItemDetails({ item, course, handlers }: { item: CalendarItem; course: C
         ) : null}
       </div>
       <p className="text-[11.5px] text-subtle-foreground">
-        {item.source === "class" ? "From the course's weekly schedule." : item.source === "assessment" ? "From the course's assessments." : item.source === "task" ? "From your tasks." : ""}
+        {item.source === "class" ? "From the course's weekly schedule." : item.source === "assessment" ? "From the course's assessments." : item.source === "task" ? "From your tasks." : item.source === "study" ? "A planned study block." : ""}
       </p>
     </div>
   );

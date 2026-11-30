@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { PlannedModule } from "@/components/shell/planned-module";
+import { Suspense } from "react";
+import { PlannerView } from "@/components/planner/planner-view";
 
-// Roadmap placeholder — replaced when the module ships. See ROADMAP.md.
 export const metadata: Metadata = { title: "Study Planner" };
 
 export default function Page() {
-  return <PlannedModule id="planner" />;
+  return (
+    <Suspense>
+      <PlannerView />
+    </Suspense>
+  );
 }

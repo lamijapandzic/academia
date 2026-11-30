@@ -55,7 +55,8 @@ export type WidgetId =
   | "upcoming_deadlines"
   | "upcoming_exams"
   | "grades_overview"
-  | "academic_standing";
+  | "academic_standing"
+  | "daily_briefing";
 
 export type WidgetSize = "normal" | "wide";
 
@@ -89,6 +90,8 @@ export interface UserPreferences {
   explanation_language: InterfaceLanguage | null;
   /** AI features on/off (Phase 4). */
   ai_enabled: boolean;
+  planner_settings: PlannerSettings;
+  notification_settings: NotificationSettings;
   created_at: string;
   updated_at: string;
 }
@@ -235,6 +238,9 @@ export interface WorkspaceSnapshot {
   test_attempts?: TestAttempt[];
   question_attempts?: QuestionAttempt[];
   mistakes?: Mistake[];
+  study_sessions?: StudySession[];
+  focus_sessions?: FocusSession[];
+  notifications?: AppNotification[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -621,7 +627,7 @@ export interface AiMessage {
   updated_at: string;
 }
 
-export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import" | "flashcard_generation" | "question_generation" | "answer_estimate";
+export type AiFeature = "tutor" | "studio" | "syllabus_import" | "timetable_import" | "flashcard_generation" | "question_generation" | "answer_estimate" | "briefing" | "plan_advice";
 
 export interface AiUsage {
   id: UUID;
@@ -822,4 +828,76 @@ export interface Mistake {
   resolved_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 6 — productivity                                               */
+/* ------------------------------------------------------------------ */
+
+export interface StudySession {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  task_id: UUID | null;
+  assessment_id: UUID | null;
+  title: string;
+  session_date: ISODate;
+  start_time: TimeOfDay;
+  end_time: TimeOfDay;
+  status: "planned" | "done" | "skipped";
+  source: "manual" | "planner";
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FocusSession {
+  id: UUID;
+  user_id: UUID;
+  course_id: UUID | null;
+  task_id: UUID | null;
+  study_session_id: UUID | null;
+  mode: "pomodoro" | "deep_work" | "stopwatch";
+  started_at: string;
+  ended_at: string;
+  focus_minutes: number;
+  interruptions: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type NotificationKind = "deadline" | "exam" | "review" | "overdue" | "attendance" | "plan" | "briefing" | "system";
+
+export interface AppNotification {
+  id: UUID;
+  user_id: UUID;
+  kind: NotificationKind;
+  title: string;
+  body: string | null;
+  href: string | null;
+  dedupe_key: string;
+  read_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlannerSettings {
+  /** Daily window in which the planner may place study blocks. */
+  day_start?: TimeOfDay;
+  day_end?: TimeOfDay;
+  max_daily_minutes?: number;
+  block_minutes?: number;
+  break_minutes?: number;
+  /** ISO weekdays (1–7) without study. */
+  rest_days?: number[];
+  /** Hours of preparation to plan per exam, scaled by its weight. */
+  exam_prep_hours?: number;
+}
+
+export interface NotificationSettings {
+  enabled?: boolean;
+  browser?: boolean;
+  deadline_days?: number;
+  exam_days?: number;
 }

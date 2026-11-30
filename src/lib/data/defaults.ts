@@ -2,6 +2,7 @@ import type { DashboardWidgetConfig, NavigationConfig, Profile, UserPreferences 
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetConfig[] = [
   { id: "today_focus", visible: true, size: "wide" },
+  { id: "daily_briefing", visible: true, size: "wide" },
   { id: "getting_started", visible: true, size: "wide" },
   { id: "timetable_today", visible: true, size: "normal" },
   { id: "upcoming_deadlines", visible: true, size: "normal" },
@@ -56,6 +57,8 @@ export function defaultPreferences(userId: string, now: string): UserPreferences
     weekly_study_hours: null,
     explanation_language: null,
     ai_enabled: true,
+    planner_settings: {},
+    notification_settings: {},
     created_at: now,
     updated_at: now,
   };

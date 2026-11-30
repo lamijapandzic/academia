@@ -542,6 +542,7 @@ function DataSettings() {
         </p>
       </SettingsSection>
       <AiSettings />
+      <NotificationSettingsSection />
       <SettingsSection title="Export" description="Download your profile, preferences, semesters, courses, instructors and timetable as JSON.">
         <div>
           <Button variant="secondary" onClick={() => void exportData()} disabled={busy}>
@@ -550,6 +551,73 @@ function DataSettings() {
         </div>
       </SettingsSection>
     </div>
+  );
+}
+
+function NotificationSettingsSection() {
+  const prefs = usePreferences();
+  const updatePrefs = useUpdatePreferences();
+  const s = prefs.data?.notification_settings ?? {};
+  const set = (patch: Partial<NonNullable<typeof s>>) => updatePrefs.mutate({ notification_settings: { ...s, ...patch } });
+  const [permission, setPermission] = React.useState<string>(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  return (
+    <SettingsSection title="Notifications" description="Reminders for deadlines, exams, due flashcards, attendance limits and today's study plan.">
+      <div className="grid gap-3 text-[13.5px]">
+        <div className="flex items-center gap-3">
+          <Switch id="n-enabled" checked={s.enabled !== false} onCheckedChange={(v) => set({ enabled: v })} />
+          <Label htmlFor="n-enabled" className="font-normal">
+            In-app notifications
+          </Label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Switch
+            id="n-browser"
+            checked={Boolean(s.browser) && permission === "granted"}
+            disabled={permission === "unsupported" || permission === "denied"}
+            onCheckedChange={async (v) => {
+              if (v && typeof Notification !== "undefined" && Notification.permission !== "granted") {
+                const p = await Notification.requestPermission();
+                setPermission(p);
+                if (p !== "granted") return;
+              }
+              set({ browser: v });
+            }}
+          />
+          <Label htmlFor="n-browser" className="font-normal">
+            Also show browser notifications while Academia is open in a background tab
+          </Label>
+          {permission === "denied" ? <span className="text-[12px] text-warning">Blocked in your browser settings.</span> : permission === "unsupported" ? <span className="text-[12px] text-muted-foreground">Not supported in this browser.</span> : null}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field id="n-deadline" label="Deadline reminders">
+            <Select value={String(s.deadline_days ?? 1)} onValueChange={(v) => set({ deadline_days: Number(v) })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">On the day</SelectItem>
+                <SelectItem value="1">1 day before</SelectItem>
+                <SelectItem value="2">2 days before</SelectItem>
+                <SelectItem value="3">3 days before</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="n-exam" label="Exam reminders">
+            <Select value={String(s.exam_days ?? 3)} onValueChange={(v) => set({ exam_days: Number(v) })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">1 day before</SelectItem>
+                <SelectItem value="3">3 days before</SelectItem>
+                <SelectItem value="7">1 week before</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <p className="text-[12px] text-muted-foreground">Academia has no email or push service; reminders appear while the app is open.</p>
+      </div>
+    </SettingsSection>
   );
 }
 

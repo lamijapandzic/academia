@@ -1,4 +1,4 @@
-import type { Flashcard, FlashcardDeck, KnowledgeEdge, KnowledgeNode, Mistake, PracticeSet, Question, Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
+import type { FocusSession, StudySession, Flashcard, FlashcardDeck, KnowledgeEdge, KnowledgeNode, Mistake, PracticeSet, Question, Formula, Note, NoteLink, RichNode, AcademicGoal, AcademicYear, Assessment, AssessmentCategory, AttendancePolicy, AttendanceRecord, CalendarEvent, Course, CourseSchedule, GradingScheme, Instructor, Semester, Subtask, Task, WorkspaceSnapshot } from "@/lib/domain/types";
 import { SCALE_PRESETS } from "@/lib/domain/grades";
 import { richTextToPlain } from "@/lib/domain/notes";
 import { expectedSessions } from "@/lib/domain/attendance";
@@ -358,7 +358,21 @@ export function buildDemoWorkspace(
     { ...base, id: id("88", 2), course_id: calc.id, node_id: null, question_id: null, source: "exam", category: "careless", topic: "Integration by parts", description: "Dropped a minus sign in the second step.", correction: null, prevention: "Box signs when expanding.", occurred_on: addDays(today, -12), resolved_at: null },
   ];
 
+  // Productivity (Phase 6): recent focus sessions and two planned study blocks.
+  const focusAt = (daysAgo: number, hour: number, minutes: number, courseId: string, n: number): FocusSession => {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, 0, 0);
+    return { ...base, id: id("91", n), course_id: courseId, task_id: null, study_session_id: null, mode: "pomodoro", started_at: start.toISOString(), ended_at: new Date(start.getTime() + minutes * 60_000).toISOString(), focus_minutes: minutes, interruptions: 0, notes: null };
+  };
+  const focus_sessions: FocusSession[] = [focusAt(1, 16, 50, mech.id, 1), focusAt(1, 18, 25, calc.id, 2), focusAt(2, 10, 75, ds.id, 3), focusAt(4, 15, 45, mech.id, 4), focusAt(6, 17, 30, writing.id, 5)];
+  const study_sessions: StudySession[] = [
+    { ...base, id: id("92", 1), course_id: mech.id, task_id: null, assessment_id: null, title: "Mechanics: past paper questions", session_date: addDays(today, 1), start_time: "16:00", end_time: "16:50", status: "planned", source: "manual", notes: null },
+    { ...base, id: id("92", 2), course_id: calc.id, task_id: null, assessment_id: null, title: "Calculus: integration practice", session_date: addDays(today, 2), start_time: "17:00", end_time: "17:50", status: "planned", source: "manual", notes: null },
+  ];
+
   return {
+    focus_sessions,
+    study_sessions,
+    notifications: [],
     knowledge_nodes,
     knowledge_edges,
     flashcard_decks: [deck],

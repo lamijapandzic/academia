@@ -32,6 +32,10 @@ const pages = [
   { name: "practice set", path: "/practice/d0000000-0000-4000-8000-860000000001", demo: true },
   { name: "mistakes", path: "/mistakes", demo: true },
   { name: "knowledge map", path: "/knowledge-map", demo: true },
+  { name: "planner", path: "/planner", demo: true },
+  { name: "focus room", path: "/focus", demo: true },
+  { name: "exam center", path: "/exams", demo: true },
+  { name: "analytics", path: "/analytics", demo: true },
   { name: "course notes", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=notes", demo: true },
 ];
 

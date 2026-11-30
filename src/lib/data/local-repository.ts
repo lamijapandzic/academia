@@ -199,7 +199,7 @@ export class LocalRepository implements Repository {
 
   async getPreferences(): Promise<UserPreferences> {
     const p = this.state.preferences ?? defaultPreferences(LOCAL_USER_ID, this.stamp());
-    return structuredClone({ ...Object.assign({ ai_enabled: true }, p), dashboard_layout: normalizeDashboardLayout(p.dashboard_layout) });
+    return structuredClone({ ...Object.assign({ ai_enabled: true, planner_settings: {}, notification_settings: {} }, p), dashboard_layout: normalizeDashboardLayout(p.dashboard_layout) });
   }
 
   async updatePreferences(patch: PreferencesPatch): Promise<UserPreferences> {

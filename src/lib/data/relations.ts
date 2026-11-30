@@ -58,6 +58,12 @@ export const RELATIONS: Relation[] = [
   { child: "mistakes", column: "course_id", parent: "courses", onDelete: "set_null" },
   { child: "mistakes", column: "node_id", parent: "knowledge_nodes", onDelete: "set_null" },
   { child: "mistakes", column: "question_id", parent: "questions", onDelete: "set_null" },
+  { child: "study_sessions", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "study_sessions", column: "task_id", parent: "tasks", onDelete: "set_null" },
+  { child: "study_sessions", column: "assessment_id", parent: "assessments", onDelete: "set_null" },
+  { child: "focus_sessions", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "focus_sessions", column: "task_id", parent: "tasks", onDelete: "set_null" },
+  { child: "focus_sessions", column: "study_session_id", parent: "study_sessions", onDelete: "set_null" },
 ];
 
 type Row = { id: string } & Record<string, unknown>;
@@ -93,4 +99,5 @@ export const UNIQUE_KEYS: Record<string, string[][]> = {
   note_links: [["source_note_id", "target_note_id"]],
   knowledge_edges: [["from_node_id", "to_node_id"]],
   question_attempts: [["attempt_id", "question_id"]],
+  notifications: [["dedupe_key"]],
 };

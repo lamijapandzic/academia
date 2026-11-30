@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] — 2026-12-03 — Phase 6: Productivity and intelligence
+
+### Added
+- **Study Planner** (`/planner`): deterministic constraint scheduler with settings (window, daily max, block/break length, rest days, exam prep), proposal review before saving, optional AI review, manual blocks; study blocks appear in the calendar.
+- **Focus Room** (`/focus`): pomodoro, deep work and stopwatch with pause/interruptions; focus time saved automatically and linked to planned blocks.
+- **Exam Center** (`/exams`): countdowns, explained readiness estimates with advice, revision plans.
+- **Analytics** (`/analytics`, Recharts): study time, course results, flashcard reviews, practice scores, key figures; table view for every chart.
+- **Notifications**: real notification center (deadlines, exams, due reviews, attendance, today's plan) with read state and optional browser notifications; settings in Data & privacy.
+- **Daily briefing** dashboard widget, optionally written by AI from computed facts (`/api/ai/advice`).
+- Pure, tested domain modules: `planner.ts`, `productivity.ts`, `briefing.ts`; cross-module `useStudyContext`.
+- Migration `20261203090000_phase6_productivity.sql` with RLS tests. E2E `e2e/phase6.spec.ts`; new pages in the axe suite.
+
 ## [0.6.0] — 2026-12-02 — Phase 5: Intelligent learning
 
 ### Added
