@@ -14,6 +14,10 @@ The main (orchestrating) session never edits code, runs builds or investigates d
 
 **Parallelise aggressively.** Whenever a request can be split into independent pieces (different files, modules, layers, or research questions), launch several subagents at the same time in one message instead of one after another, and give each a clearly separated scope so they don't edit the same files. Only run tasks sequentially when one truly depends on another's result. Each brief must stand alone (goal, files, rules from this document, definition of done incl. `npm run check`). Subagents themselves do the work directly and do **not** delegate further.
 
+## Answer style: ultracave
+
+Every session answers the user in the ultracave style defined in `.claude/skills/ultracave/SKILL.md` (caveman at maximum compression), from the first reply, without waiting for `/caveman ultra`. Read that file at session start and follow it. It stays on until the user says "stop caveman" or "normal mode" in that session. As the skill says, anything persisted outside chat (code, comments, commits, docs, PRs) stays in normal prose, as do security warnings, irreversible-action confirmations and questions to the user.
+
 ## Commands
 
 - `npm run check` — typecheck, lint and unit tests. Run before finishing any change.
