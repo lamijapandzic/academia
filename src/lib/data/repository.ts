@@ -4,6 +4,17 @@ import type {
   AiMessage,
   AiUsage,
   AppNotification,
+  Budget,
+  Expense,
+  GroupMember,
+  GroupPost,
+  Lecture,
+  Opportunity,
+  PortfolioProfile,
+  PortfolioProject,
+  Reference,
+  StudyGroup,
+  WritingProject,
   FocusSession,
   StudySession,
   Flashcard,
@@ -85,6 +96,14 @@ export interface EntityTypes {
   study_sessions: StudySession;
   focus_sessions: FocusSession;
   notifications: AppNotification;
+  references: Reference;
+  writing_projects: WritingProject;
+  lectures: Lecture;
+  opportunities: Opportunity;
+  portfolio_profiles: PortfolioProfile;
+  portfolio_projects: PortfolioProject;
+  expenses: Expense;
+  budgets: Budget;
 }
 export type { EntityName, EntityInput };
 
@@ -158,6 +177,19 @@ export interface Repository {
   /** A short-lived URL for viewing or downloading a stored file. Revoke blob: URLs when done. */
   documentFileUrl(path: string): Promise<string>;
   deleteDocumentFile(path: string): Promise<void>;
+
+  /* Study groups — shared between accounts, so only available with Supabase. */
+  readonly supportsGroups: boolean;
+  listGroups(): Promise<StudyGroup[]>;
+  createGroup(input: { name: string; description: string | null; displayName: string }): Promise<string>;
+  joinGroup(code: string, displayName: string): Promise<string>;
+  leaveGroup(groupId: string): Promise<void>;
+  deleteGroup(groupId: string): Promise<void>;
+  listGroupMembers(groupId: string): Promise<GroupMember[]>;
+  listGroupPosts(groupId: string): Promise<GroupPost[]>;
+  createGroupPost(groupId: string, body: string, linkUrl: string | null): Promise<GroupPost>;
+  deleteGroupPost(postId: string): Promise<void>;
+  removeGroupMember(groupId: string, userId: string): Promise<void>;
 
   exportSnapshot(): Promise<WorkspaceSnapshot>;
   /** Permanently removes the account (Supabase) or clears the browser workspace (local). */

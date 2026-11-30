@@ -39,7 +39,7 @@ export function useUploadDocuments() {
         continue;
       }
       if (file.size > MAX_DOCUMENT_BYTES) {
-        set(i, { state: "failed", error: "Larger than 25 MB." });
+        set(i, { state: "failed", error: "Larger than 100 MB." });
         continue;
       }
       let row: LibraryDocument | null = null;

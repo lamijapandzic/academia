@@ -141,8 +141,8 @@ export type ProfileValues = z.output<typeof profileInputSchema>;
 /* ------------------------------------------------------------------ */
 
 const uuidish = z.string().min(1).max(64);
-/** Matches the documents bucket limit (25 MB). */
-export const MAX_DOCUMENT_BYTES = 26214400;
+/** Matches the documents bucket limit (100 MB, raised in Phase 7 for lecture recordings). */
+export const MAX_DOCUMENT_BYTES = 104857600;
 const optionalText = (max: number) => trimmedOptional(max);
 const optionalDate = isoDate.nullable().optional().transform((v) => v ?? null);
 const optionalTime = timeOfDay.nullable().optional().transform((v) => v ?? null);
@@ -326,7 +326,7 @@ export const documentInputSchema = z.object({
   mime_type: z.string().max(120).nullable().optional().transform((v) => v ?? null),
   size_bytes: z.number().int().min(0).max(MAX_DOCUMENT_BYTES).nullable().optional().transform((v) => v ?? null),
   page_count: z.number().int().min(0).max(10000).nullable().optional().transform((v) => v ?? null),
-  kind: z.enum(["lecture", "textbook", "syllabus", "assignment", "exam", "notes", "paper", "other"]).default("other"),
+  kind: z.enum(["lecture", "textbook", "syllabus", "assignment", "exam", "notes", "paper", "recording", "other"]).default("other"),
   status: z.enum(["uploading", "processing", "ready", "failed"]).default("uploading"),
   error: z.string().max(500).nullable().optional().transform((v) => v ?? null),
   extracted_text: z.string().max(400000).nullable().optional().transform((v) => v ?? null),
@@ -403,7 +403,7 @@ export const aiMessageInputSchema = z.object({
 });
 
 export const aiUsageInputSchema = z.object({
-  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import", "flashcard_generation", "question_generation", "answer_estimate", "briefing", "plan_advice"]),
+  feature: z.enum(["tutor", "studio", "syllabus_import", "timetable_import", "flashcard_generation", "question_generation", "answer_estimate", "briefing", "plan_advice", "writing_feedback", "lecture_summary"]),
   model: z.string().min(1).max(80),
   input_tokens: z.number().int().min(0).default(0),
   output_tokens: z.number().int().min(0).default(0),
@@ -574,6 +574,115 @@ export const notificationInputSchema = z.object({
   read_at: isoDateTime.nullable().optional().transform((v) => v ?? null),
 });
 
+/* Phase 7 ------------------------------------------------------------ */
+
+const httpUrl = z.string().trim().max(2000).regex(/^https?:\/\//i, "Use a link starting with https://");
+const nullableUrl = httpUrl.nullable().optional().or(z.literal("").transform(() => null)).transform((v) => v || null);
+
+export const referenceInputSchema = z.object({
+  course_id: nullableId,
+  type: z.enum(["article", "book", "chapter", "website", "report", "thesis", "conference", "other"]).default("article"),
+  citation_key: z.string().trim().regex(/^[A-Za-z0-9_:-]{1,60}$/, "Use letters, numbers, - _ or : (no spaces)"),
+  title: z.string().trim().min(1, "Enter the title").max(500),
+  authors: z.array(z.object({ family: z.string().trim().min(1).max(120), given: z.string().trim().max(120).nullable() })).max(100).default([]),
+  year: z.number().int().min(1000).max(2100).nullable().optional().transform((v) => v ?? null),
+  container_title: optionalText(500),
+  publisher: optionalText(300),
+  edition: optionalText(40),
+  volume: optionalText(40),
+  issue: optionalText(40),
+  pages: optionalText(40),
+  doi: z
+    .string()
+    .trim()
+    .regex(/^10\.\d{4,9}\/\S+$/i, "A DOI looks like 10.1234/abcd")
+    .nullable()
+    .optional()
+    .or(z.literal("").transform(() => null))
+    .transform((v) => v || null),
+  url: nullableUrl,
+  isbn: optionalText(20),
+  accessed: isoDate.nullable().optional().transform((v) => v ?? null),
+  notes: optionalText(4000),
+  tags: tagsSchema,
+});
+
+export const writingProjectInputSchema = z.object({
+  course_id: nullableId,
+  note_id: nullableId,
+  title: z.string().trim().min(1, "Give the project a title").max(200),
+  kind: z.enum(["essay", "report", "lab_report", "thesis", "article", "presentation", "other"]).default("essay"),
+  target_words: z.number().int().min(1).max(200000).nullable().optional().transform((v) => v ?? null),
+  due_date: optionalDate,
+  citation_style: z.enum(["apa", "mla", "chicago", "harvard", "ieee"]).default("apa"),
+  status: z.enum(["planning", "drafting", "revising", "done"]).default("planning"),
+});
+
+export const lectureInputSchema = z.object({
+  course_id: nullableId,
+  title: z.string().trim().min(1).max(200),
+  lecture_date: isoDate,
+  audio_document_id: nullableId,
+  note_id: nullableId,
+  duration_seconds: z.number().int().min(0).max(43200).nullable().optional().transform((v) => v ?? null),
+  transcript: z.string().max(400000).nullable().optional().transform((v) => v || null),
+  markers: z.array(z.object({ t: z.number().min(0).max(43200), label: z.string().trim().min(1).max(200), kind: z.enum(["bookmark", "question", "important"]) })).max(500).default([]),
+});
+
+export const opportunityInputSchema = z.object({
+  kind: z.enum(["scholarship", "internship", "exchange", "job", "research", "competition", "conference", "other"]).default("internship"),
+  title: z.string().trim().min(1, "Give it a title").max(200),
+  organization: optionalText(200),
+  url: nullableUrl,
+  location: optionalText(200),
+  deadline: optionalDate,
+  status: z.enum(["saved", "preparing", "applied", "interview", "offer", "accepted", "rejected", "withdrawn"]).default("saved"),
+  requirements: z.array(z.object({ id: z.string().min(1).max(40), text: z.string().trim().min(1).max(200), done: z.boolean() })).max(50).default([]),
+  notes: optionalText(4000),
+  applied_on: optionalDate,
+});
+
+export const portfolioProfileInputSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, "3–40 characters: lowercase letters, numbers and hyphens"),
+  display_name: z.string().trim().min(1).max(120),
+  headline: optionalText(200),
+  bio: optionalText(2000),
+  is_public: z.boolean().default(false),
+});
+
+export const portfolioProjectInputSchema = z.object({
+  course_id: nullableId,
+  kind: z.enum(["project", "achievement", "certificate", "publication", "volunteering", "experience"]).default("project"),
+  title: z.string().trim().min(1, "Give it a title").max(200),
+  summary: optionalText(4000),
+  role: optionalText(200),
+  skills: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+  links: z.array(z.object({ label: z.string().trim().min(1).max(60), url: httpUrl })).max(10).default([]),
+  start_date: optionalDate,
+  end_date: optionalDate,
+  is_public: z.boolean().default(false),
+  position: z.number().int().min(0).default(0),
+});
+
+export const expenseInputSchema = z.object({
+  kind: z.enum(["expense", "income"]).default("expense"),
+  amount: z.number().gt(0, "Enter an amount above zero").lt(10000000),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code").default("BAM"),
+  category: z.string().trim().min(1, "Choose a category").max(60),
+  description: optionalText(300),
+  occurred_on: isoDate.optional(),
+});
+
+export const budgetInputSchema = z.object({
+  category: z.string().trim().min(1).max(60),
+  monthly_limit: z.number().gt(0).lt(10000000),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).default("BAM"),
+});
+
 export const ENTITY_SCHEMAS = {
   grading_schemes: gradingSchemeInputSchema,
   assessment_categories: assessmentCategoryInputSchema,
@@ -607,6 +716,14 @@ export const ENTITY_SCHEMAS = {
   study_sessions: studySessionInputSchema,
   focus_sessions: focusSessionInputSchema,
   notifications: notificationInputSchema,
+  references: referenceInputSchema,
+  writing_projects: writingProjectInputSchema,
+  lectures: lectureInputSchema,
+  opportunities: opportunityInputSchema,
+  portfolio_profiles: portfolioProfileInputSchema,
+  portfolio_projects: portfolioProjectInputSchema,
+  expenses: expenseInputSchema,
+  budgets: budgetInputSchema,
 } as const;
 
 export type EntityName = keyof typeof ENTITY_SCHEMAS;
@@ -616,6 +733,7 @@ export type EntityValues<K extends EntityName> = z.output<(typeof ENTITY_SCHEMAS
 /** Cross-field rules checked on the complete (merged) row. Return an error message or null. */
 export const ENTITY_RULES: Partial<Record<EntityName, (row: Record<string, unknown>) => string | null>> = {
   note_links: (r) => (r.source_note_id === r.target_note_id ? "A note can't link to itself" : null),
+  portfolio_projects: (r) => (r.start_date && r.end_date && String(r.end_date) < String(r.start_date) ? "The end date is before the start date" : null),
   study_sessions: (r) => (String(r.end_time) <= String(r.start_time) ? "The session must end after it starts" : null),
   focus_sessions: (r) => (String(r.ended_at) < String(r.started_at) ? "The session must end after it starts" : null),
   knowledge_edges: (r) => (r.from_node_id === r.to_node_id ? "A concept can't be its own prerequisite" : null),
