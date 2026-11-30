@@ -225,13 +225,26 @@ erDiagram
 
 `supabase/tests/40_phase3_rls.test.sql` covers isolation, cross-user links, storage paths, constraints and cascades.
 
+## Phase 4 tables
+
+Migration `20261201090000_phase4_ai.sql`.
+
+| Table | Purpose | Notes |
+| --- | --- | --- |
+| `ai_conversations` | Tutor / Study Studio conversations | `mode` tutor · hint · studio; cascade with their course or document |
+| `ai_messages` | Messages | `role` user · assistant only (no system rows); `citations` jsonb (≤ 40) with source id, title, page and excerpt |
+| `ai_usage` | Usage log | feature, model, input/output tokens; kept when courses are deleted |
+| `user_preferences.ai_enabled` | AI on/off | default true |
+
+`supabase/tests/50_phase4_rls.test.sql` covers isolation, cross-user inserts, constraints and cascades.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 
 - **Phase 2:** shipped (above). `course_topics` moves to Phase 4 with syllabus import.
 - **Phase 3:** shipped (above).
-- **Phase 4:** `document_chunks`, `document_embeddings` (pgvector), `ai_conversations`, `ai_messages`, `ai_usage`
+- **Phase 4:** shipped (above). Embedding tables (`document_chunks`, `document_embeddings`) are deferred until an embedding provider is chosen.
 - **Phase 5:** `flashcard_decks`, `flashcards`, `flashcard_reviews`, `practice_tests`, `questions`, `test_attempts`, `question_attempts`, `mistakes`, `knowledge_nodes`, `knowledge_edges`, `mastery_records`
 - **Phase 6:** `study_plans`, `study_sessions`, `focus_sessions`, `notifications`
 - **Phase 7:** `references`, `opportunities`, `applications`, `portfolio_projects`, `expenses`, `budgets`, `study_groups`, `group_members`, `integrations`

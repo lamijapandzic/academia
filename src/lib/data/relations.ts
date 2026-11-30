@@ -39,6 +39,9 @@ export const RELATIONS: Relation[] = [
   { child: "note_links", column: "source_note_id", parent: "notes", onDelete: "cascade" },
   { child: "note_links", column: "target_note_id", parent: "notes", onDelete: "cascade" },
   { child: "formulas", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "ai_conversations", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "ai_conversations", column: "document_id", parent: "documents", onDelete: "cascade" },
+  { child: "ai_messages", column: "conversation_id", parent: "ai_conversations", onDelete: "cascade" },
 ];
 
 type Row = { id: string } & Record<string, unknown>;

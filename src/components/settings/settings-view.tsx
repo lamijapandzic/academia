@@ -15,10 +15,13 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
-import { errorMessage, useProfile, usePreferences, useSessionUser, useUpdatePreferences, useUpdateProfile } from "@/lib/data/hooks";
+import { errorMessage, useEntities, useProfile, usePreferences, useSessionUser, useUpdatePreferences, useUpdateProfile } from "@/lib/data/hooks";
+import { useAiStatus } from "@/lib/ai/client";
 import { useRepository } from "@/lib/data/provider";
 import { profileInputSchema, type ProfileInput, type ProfileValues } from "@/lib/domain/schemas";
 import type { AccentColor, Density, NavigationConfig, ThemePreference } from "@/lib/domain/types";
@@ -538,11 +541,7 @@ function DataSettings() {
             : "Your workspace is stored in Academia's PostgreSQL database. Row Level Security ensures only your account can read or modify your records. Profile pictures are kept in private storage and served through short-lived signed links."}
         </p>
       </SettingsSection>
-      <SettingsSection title="AI and external services">
-        <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-          Nothing in your workspace is currently sent to an AI provider. When AI features become available, each will say what it sends before you use it, and you&apos;ll be able to turn them off.
-        </p>
-      </SettingsSection>
+      <AiSettings />
       <SettingsSection title="Export" description="Download your profile, preferences, semesters, courses, instructors and timetable as JSON.">
         <div>
           <Button variant="secondary" onClick={() => void exportData()} disabled={busy}>
@@ -551,6 +550,38 @@ function DataSettings() {
         </div>
       </SettingsSection>
     </div>
+  );
+}
+
+function AiSettings() {
+  const status = useAiStatus();
+  const prefs = usePreferences();
+  const updatePrefs = useUpdatePreferences();
+  const usage = useEntities("ai_usage");
+  const enabled = prefs.data?.ai_enabled !== false;
+  const month = new Date().toISOString().slice(0, 7);
+  const thisMonth = (usage.data ?? []).filter((u) => u.created_at.startsWith(month));
+  const tokens = thisMonth.reduce((s, u) => s + u.input_tokens + u.output_tokens, 0);
+  return (
+    <SettingsSection title="AI features" description="The course tutor, Study Studio and AI syllabus/timetable import.">
+      <div className="grid gap-3 text-[13.5px] leading-relaxed text-muted-foreground">
+        <div className="flex items-center gap-3">
+          <Switch id="ai-enabled" checked={enabled} onCheckedChange={(v) => updatePrefs.mutate({ ai_enabled: v })} />
+          <Label htmlFor="ai-enabled" className="font-normal text-foreground">
+            Use AI features
+          </Label>
+        </div>
+        <p>
+          {status.data?.configured
+            ? `This server uses ${status.data.model} through Anthropic's API.`
+            : "AI isn't set up on this server (no API key), so nothing can be sent to an AI service."}{" "}
+          When you ask the tutor a question, your question, the recent conversation and the most relevant excerpts from your notes and documents are sent — never your whole library, grades or profile. Imports send the file or text you choose. Grades, GPAs and schedules are always calculated by Academia itself, never by AI.
+        </p>
+        <p>
+          This month: <span className="font-mono text-foreground tabular">{thisMonth.length}</span> AI request{thisMonth.length === 1 ? "" : "s"}, <span className="font-mono text-foreground tabular">{tokens.toLocaleString("en")}</span> tokens.
+        </p>
+      </div>
+    </SettingsSection>
   );
 }
 

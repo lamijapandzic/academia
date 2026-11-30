@@ -55,6 +55,7 @@ export function defaultPreferences(userId: string, now: string): UserPreferences
     preferred_study_time: null,
     weekly_study_hours: null,
     explanation_language: null,
+    ai_enabled: true,
     created_at: now,
     updated_at: now,
   };

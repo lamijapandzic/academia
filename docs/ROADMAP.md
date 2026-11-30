@@ -40,14 +40,15 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Course workspace tabs: Notes, Materials, Formulas
 - [ ] Carried forward: OCR for scanned PDFs and semantic search (Phase 4), PDF annotations/highlights (Phase 4 Study Studio), real-time collaboration (Phase 7)
 
-## Phase 4 — AI integration
+## Phase 4 — AI integration ✅
 
-- [ ] AI service layer (provider abstraction, structured outputs, streaming, usage limits, prompt-injection defences)
-- [ ] Smart Syllabus Import with review-and-confirm and conflict detection
-- [ ] Document chunking, embeddings (pgvector), semantic search, citations
-- [ ] Course AI Tutor with Hint Mode
-- [ ] AI Study Studio
-- [ ] Timetable import from PDF/image/ICS/spreadsheet
+- [x] AI service layer: server-only Anthropic client (Claude Opus 5.5, server-side refusal fallbacks), structured outputs re-validated with Zod, SSE streaming, sign-in requirement and per-user rate limits, prompt-injection defences, usage log, on/off switch
+- [x] Smart Syllabus Import (PDF, image or pasted text) with editable review, weight/duplicate/overlap checks, confirmation, and creation of course, grading scheme, assessments, timetable, instructors and a topics note (rolled back on failure)
+- [x] Document chunking (page-aware), BM25 retrieval, verified citations that jump to PDF pages
+- [x] Course AI Tutor with Hint Mode and saved conversations
+- [x] AI Study Studio (document viewer + grounded assistant)
+- [x] Timetable import from screenshots, PDFs or text with course matching and conflict warnings (ICS import already works without AI)
+- [ ] Not done: embedding-based semantic search (needs an embedding provider; Anthropic has none), OCR of scanned PDFs for search, spreadsheet timetable import
 
 ## Phase 5 — Intelligent learning
 

@@ -26,16 +26,16 @@ import { CourseAttendance } from "@/components/attendance/attendance";
 import { NotesView } from "@/components/notes/notes-view";
 import { LibraryView } from "@/components/library/library-view";
 import { FormulasView } from "@/components/formulas/formulas-view";
+import { TutorChat } from "@/components/ai/tutor-chat";
 
 const PLANNED_TABS = [
   { id: "lectures", label: "Lectures", icon: Presentation, phase: 7 },
   { id: "practice", label: "Practice", icon: FileQuestion, phase: 5 },
   { id: "flashcards", label: "Flashcards", icon: Layers, phase: 5 },
   { id: "knowledge-map", label: "Knowledge Map", icon: Network, phase: 5 },
-  { id: "tutor", label: "AI Tutor", icon: Bot, phase: 4 },
 ] as const;
 
-const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", ...PLANNED_TABS.map((t) => t.id)];
+const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "tutor", ...PLANNED_TABS.map((t) => t.id)];
 
 export function CourseWorkspace() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -130,6 +130,9 @@ export function CourseWorkspace() {
           <TabsTrigger value="formulas">
             <Sigma /> Formulas
           </TabsTrigger>
+          <TabsTrigger value="tutor">
+            <Bot /> AI Tutor
+          </TabsTrigger>
           {PLANNED_TABS.map((t) => (
             <TabsTrigger key={t.id} value={t.id} className="text-subtle-foreground">
               <t.icon /> {t.label}
@@ -162,6 +165,9 @@ export function CourseWorkspace() {
         </TabsContent>
         <TabsContent value="formulas" className="pt-6">
           <FormulasView courseId={course.id} embedded />
+        </TabsContent>
+        <TabsContent value="tutor" className="pt-6">
+          <TutorChat scope={{ courseId: course.id }} course={{ name: course.name, code: course.code }} />
         </TabsContent>
         {PLANNED_TABS.map((t) => (
           <TabsContent key={t.id} value={t.id} className="pt-6">
