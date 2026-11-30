@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.8.0] — 2026-12-04 — Phase 7: Extended ecosystem
+
+### Added
+- **Writing** (`/writing`): writing projects with a linked draft note, word target and daily pace, sentence and readability statistics, `[@key]` citation check, bibliography insertion, optional AI feedback (advice only).
+- **Reference manager**: APA 7, MLA 9, Chicago author-date, Harvard and IEEE formatting; BibTeX import and export.
+- **Lecture Companion** (`/lectures`, course tab): browser recording with time-stamped markers, optional labelled live transcript, recording stored in the private library, generated lecture note, seek-to-marker playback, optional AI summary. Library plays audio files.
+- **Opportunities** (`/opportunities`): status board with deadlines and requirement checklists.
+- **Portfolio** (`/portfolio`) with per-item visibility and an opt-in public page `/p/<slug>` (accounts only).
+- **Student finance** (`/finance`): income and expenses per currency, monthly summaries, category budgets, CSV export.
+- **Study groups** (`/groups`, accounts only): create, join with an invite code, members and posts.
+- **Integrations** (`/integrations`): Canvas and Moodle assignment import to tasks, calendar feed URL import; hardened server fetch (`safeGet`) against SSRF; tokens never stored. Google/Microsoft shown as not configured.
+- Pure, tested domain modules `citations.ts`, `ecosystem.ts`, `integrations/address.ts`.
+- Migration `20261204090000_phase7_ecosystem.sql` (11 tables, group functions, public portfolio policies, audio in the documents bucket, 100 MB limit) with RLS tests. Demo workspace data for every new module. E2E `e2e/phase7.spec.ts`; new pages in the axe suite.
+
+### Changed
+- All roadmap modules through Phase 7 are available; the sidebar "Study groups" and "Create" menu entries now work.
+
 ## [0.7.0] — 2026-12-03 — Phase 6: Productivity and intelligence
 
 ### Added

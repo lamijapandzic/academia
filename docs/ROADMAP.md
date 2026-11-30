@@ -31,7 +31,7 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 
 ## Phase 3 — Knowledge workspace ✅
 
-- [x] Document uploads (drag and drop, multiple files, 25 MB), library with course/type filters, processing states (uploading → processing → ready / failed), private storage with signed URLs; IndexedDB storage in local workspaces
+- [x] Document uploads (drag and drop, multiple files, 25 MB — raised to 100 MB in Phase 7 for lecture recordings), library with course/type filters, processing states (uploading → processing → ready / failed), private storage with signed URLs; IndexedDB storage in local workspaces
 - [x] Browser-side text extraction (PDF text layer, text/Markdown) for search inside documents; scanned PDFs flagged as not searchable
 - [x] Rich-text notes (Tiptap): toolbar, slash commands, seven templates, KaTeX inline and block equations, tables, to-do lists, `[[links]]` with backlinks and one-click creation of missing notes, autosave, version history with line diff and restore, Markdown export, print to PDF, tags, pin, archive
 - [x] Global keyword search in the command palette across notes, documents and formulas (diacritic-insensitive, snippets with highlights)
@@ -68,13 +68,17 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Daily briefing on the dashboard from computed facts, optionally written up by AI (facts shown alongside)
 - [ ] Not done: email or push digests (no mail/push service), calendar-provider sync of study blocks (Phase 7 integrations)
 
-## Phase 7 — Extended ecosystem
+## Phase 7 — Extended ecosystem ✅
 
-- [ ] Academic Writing Assistant and reference manager
-- [ ] Lecture Companion
-- [ ] Opportunities, Portfolio, Student finance
-- [ ] Authorised integrations (Google/Microsoft calendars, Drive, Canvas, Moodle)
-- [ ] Collaboration and study groups
+- [x] Academic Writing Assistant: writing projects linked to a draft note, word target and words-per-day pace, sentence length and reading ease, `[@key]` citation check, optional AI feedback (advice only, never rewrites the draft)
+- [x] Reference manager: APA 7, MLA 9, Chicago (author-date), Harvard and IEEE formatting (deterministic, tested), BibTeX import/export, bibliography inserted into the draft
+- [x] Lecture Companion: in-browser recording (MediaRecorder) with time-stamped markers, optional live transcript where the browser supports speech recognition (labelled as automatic), recording saved to the private library, note created with the moments, seek-to-marker playback, optional AI summary
+- [x] Opportunities board (scholarships, internships, exchange…) with status columns, deadlines and requirement checklists
+- [x] Portfolio with per-item visibility and an opt-in public page at `/p/<slug>` (accounts only; anonymous readers see only rows marked public, enforced by RLS)
+- [x] Student finance: income/expenses per currency, monthly summaries, category budgets with near/over warnings, CSV export
+- [x] Study groups (accounts only): create, join by invite code, members, posts; membership enforced by RLS and security-definer functions
+- [x] Integrations: Canvas and Moodle assignment import and one-time calendar feed (ICS URL) import, through a server fetch that allows HTTPS to public addresses only (checked at connect time), no redirects, 10 s timeout, size cap; tokens are used once and never stored
+- [ ] Not done: Google Calendar / Outlook / Drive / OneDrive sync (needs OAuth apps registered by the operator — shown as "Not configured"), live ICS subscriptions, real-time collaborative editing, shared notes/decks inside groups
 
 ## Phase 8 — Production readiness
 

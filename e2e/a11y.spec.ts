@@ -36,6 +36,17 @@ const pages = [
   { name: "focus room", path: "/focus", demo: true },
   { name: "exam center", path: "/exams", demo: true },
   { name: "analytics", path: "/analytics", demo: true },
+  { name: "writing", path: "/writing", demo: true },
+  { name: "writing project", path: "/writing/d0000000-0000-4000-8000-a20000000001", demo: true },
+  { name: "lectures", path: "/lectures", demo: true },
+  { name: "lecture", path: "/lectures/d0000000-0000-4000-8000-a30000000001", demo: true },
+  { name: "lecture recorder", path: "/lectures/record", demo: true },
+  { name: "opportunities", path: "/opportunities", demo: true },
+  { name: "portfolio", path: "/portfolio", demo: true },
+  { name: "finance", path: "/finance", demo: true },
+  { name: "study groups", path: "/groups", demo: true },
+  { name: "integrations", path: "/integrations", demo: true },
+  { name: "public portfolio", path: "/p/someone" },
   { name: "course notes", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=notes", demo: true },
 ];
 
