@@ -42,6 +42,22 @@ export const RELATIONS: Relation[] = [
   { child: "ai_conversations", column: "course_id", parent: "courses", onDelete: "cascade" },
   { child: "ai_conversations", column: "document_id", parent: "documents", onDelete: "cascade" },
   { child: "ai_messages", column: "conversation_id", parent: "ai_conversations", onDelete: "cascade" },
+  { child: "knowledge_nodes", column: "course_id", parent: "courses", onDelete: "cascade" },
+  { child: "knowledge_edges", column: "from_node_id", parent: "knowledge_nodes", onDelete: "cascade" },
+  { child: "knowledge_edges", column: "to_node_id", parent: "knowledge_nodes", onDelete: "cascade" },
+  { child: "flashcard_decks", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "flashcards", column: "deck_id", parent: "flashcard_decks", onDelete: "cascade" },
+  { child: "flashcards", column: "node_id", parent: "knowledge_nodes", onDelete: "set_null" },
+  { child: "flashcard_reviews", column: "card_id", parent: "flashcards", onDelete: "cascade" },
+  { child: "practice_sets", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "questions", column: "set_id", parent: "practice_sets", onDelete: "cascade" },
+  { child: "questions", column: "node_id", parent: "knowledge_nodes", onDelete: "set_null" },
+  { child: "test_attempts", column: "set_id", parent: "practice_sets", onDelete: "cascade" },
+  { child: "question_attempts", column: "attempt_id", parent: "test_attempts", onDelete: "cascade" },
+  { child: "question_attempts", column: "question_id", parent: "questions", onDelete: "cascade" },
+  { child: "mistakes", column: "course_id", parent: "courses", onDelete: "set_null" },
+  { child: "mistakes", column: "node_id", parent: "knowledge_nodes", onDelete: "set_null" },
+  { child: "mistakes", column: "question_id", parent: "questions", onDelete: "set_null" },
 ];
 
 type Row = { id: string } & Record<string, unknown>;
@@ -75,4 +91,6 @@ export const UNIQUE_KEYS: Record<string, string[][]> = {
   task_dependencies: [["task_id", "depends_on_task_id"]],
   calendar_events: [["external_uid"]],
   note_links: [["source_note_id", "target_note_id"]],
+  knowledge_edges: [["from_node_id", "to_node_id"]],
+  question_attempts: [["attempt_id", "question_id"]],
 };

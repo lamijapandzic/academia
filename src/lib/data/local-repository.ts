@@ -46,6 +46,14 @@ const COURSE_COLUMN_DEFAULTS = {
 };
 const PROFILE_COLUMN_DEFAULTS = { university_id: null, program_code: null, curriculum_ref: null, enrollment_year: null, degree_track: "standard" as const };
 
+/** Mirrors SQL column defaults for generic tables (`now()`, `current_date`). */
+const DB_DEFAULTS: Partial<Record<EntityName, (now: string) => Record<string, unknown>>> = {
+  flashcards: (now) => ({ due: now }),
+  flashcard_reviews: (now) => ({ reviewed_at: now }),
+  test_attempts: (now) => ({ started_at: now }),
+  mistakes: (now) => ({ occurred_on: now.slice(0, 10) }),
+};
+
 interface LocalState extends WorkspaceSnapshot {
   is_demo: boolean;
 }
@@ -388,7 +396,11 @@ export class LocalRepository implements Repository {
 
   async createMany<K extends EntityName>(name: K, inputs: EntityInput<K>[]): Promise<EntityTypes[K][]> {
     const now = this.stamp();
-    const rows = inputs.map((input) => ({ id: uuid(), user_id: LOCAL_USER_ID, ...validateEntity(name, input), created_at: now, updated_at: now }) as unknown as EntityTypes[K]);
+    // DB_DEFAULTS mirrors SQL column defaults (now(), current_date) that the database would fill in.
+    const rows = inputs.map(
+      (input) =>
+        ({ id: uuid(), user_id: LOCAL_USER_ID, ...(DB_DEFAULTS[name]?.(now) ?? {}), ...stripUndefined(validateEntity(name, input) as object), created_at: now, updated_at: now }) as unknown as EntityTypes[K],
+    );
     const pending: Record<string, unknown>[] = [];
     for (const r of rows) {
       const rec = r as unknown as Record<string, unknown>;
