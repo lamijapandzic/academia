@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
+import { useT } from "@/lib/i18n/use-i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { BookPlus, CalendarClock, CalendarPlus, CalendarRange, ChartNoAxesColumn, Circle, FilePlus2, FileText, GraduationCap, Keyboard, LayoutGrid, ListTodo, LogOut, Moon, NotebookPen, PanelLeft, Search, Sigma, Sun } from "lucide-react";
 import { searchItems, type SearchItem } from "@/lib/domain/search";
@@ -26,6 +28,7 @@ const groupClass =
   "[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-subtle-foreground";
 
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const router = useRouter();
   const shell = useShell();
   const repo = useRepository();
@@ -85,13 +88,13 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               <Command.Input
                 value={search}
                 onValueChange={setSearch}
-                placeholder="Search notes, documents, formulas, courses and actions…"
+                placeholder={t("palette.placeholder")}
                 className="h-12 flex-1 bg-transparent text-[14px] outline-none placeholder:text-subtle-foreground"
               />
               <Kbd>Esc</Kbd>
             </div>
             <Command.List className="max-h-[min(60vh,420px)] overflow-y-auto p-1.5 scrollbar-thin">
-              <Command.Empty className="py-10 text-center text-[13px] text-muted-foreground">No results for “{search}”.</Command.Empty>
+              <Command.Empty className="py-10 text-center text-[13px] text-muted-foreground">{t("palette.noResults", { query: search })}</Command.Empty>
 
               {courses.length > 0 ? (
                 <Command.Group heading="Courses" className={groupClass}>
@@ -160,7 +163,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 </Command.Group>
               ) : null}
 
-              <Command.Group heading="Actions" className={groupClass}>
+              <Command.Group heading={t("palette.actions")} className={groupClass}>
                 <Command.Item value="new course create add" onSelect={() => run(() => shell.openCourseDialog({ semesterId: ws.currentSemester?.id }))} className={itemClass}>
                   <BookPlus /> New course
                 </Command.Item>
@@ -229,15 +232,15 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 </Command.Group>
               ) : null}
 
-              <Command.Group heading="Go to" className={groupClass}>
+              <Command.Group heading={t("palette.navigate")} className={groupClass}>
                 {ALL_NAV_ITEMS.map((item) => (
                   <Command.Item
                     key={item.id}
-                    value={`go ${item.label} ${item.description}`}
+                    value={`go ${item.label} ${t(`nav.${item.id}` as MessageKey)} ${item.description}`}
                     onSelect={() => run(() => router.push(item.href))}
                     className={itemClass}
                   >
-                    <item.icon /> {item.label}
+                    <item.icon /> {t(`nav.${item.id}` as MessageKey)}
                     {!isAvailable(item) ? <span className="ml-auto text-[11px] text-subtle-foreground">Coming soon</span> : null}
                   </Command.Item>
                 ))}

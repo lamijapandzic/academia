@@ -4,7 +4,7 @@ import { contentSecurityPolicy, securityHeaders } from "./headers";
 describe("contentSecurityPolicy", () => {
   it("allows only this origin and the Supabase project to be contacted", () => {
     const csp = contentSecurityPolicy({ supabaseUrl: "https://abc.supabase.co", dev: false });
-    expect(csp).toContain("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co");
+    expect(csp).toContain("connect-src 'self' blob: data: https://abc.supabase.co wss://abc.supabase.co");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("upgrade-insecure-requests");
@@ -13,11 +13,11 @@ describe("contentSecurityPolicy", () => {
   it("adds eval and websockets only in development", () => {
     const csp = contentSecurityPolicy({ supabaseUrl: "", dev: true });
     expect(csp).toContain("'unsafe-eval'");
-    expect(csp).toContain("connect-src 'self' ws:");
+    expect(csp).toContain("connect-src 'self' blob: data: ws:");
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
   it("ignores an invalid Supabase URL", () => {
-    expect(contentSecurityPolicy({ supabaseUrl: "not a url", dev: false })).toContain("connect-src 'self';");
+    expect(contentSecurityPolicy({ supabaseUrl: "not a url", dev: false })).toContain("connect-src 'self' blob: data:;");
   });
 });
 

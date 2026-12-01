@@ -28,7 +28,8 @@ export function contentSecurityPolicy({ supabaseUrl, dev }: { supabaseUrl: strin
     "img-src": extra("'self'", "blob:", "data:", supabase),
     "media-src": extra("'self'", "blob:", supabase),
     "font-src": "'self' data:",
-    "connect-src": extra("'self'", supabase, supabaseWs, dev ? "ws:" : ""),
+    // blob:/data: are this page's own in-memory files (PDF viewer, recordings), not network access.
+    "connect-src": extra("'self'", "blob:", "data:", supabase, supabaseWs, dev ? "ws:" : ""),
     "worker-src": "'self' blob:",
     "manifest-src": "'self'",
     "frame-src": "'self' blob:",

@@ -290,6 +290,16 @@ Migration `20261204090000_phase7_ecosystem.sql`.
 
 `supabase/tests/80_phase7_rls.test.sql` covers isolation, public portfolio visibility for `anon`, group membership rules and constraints.
 
+## Phase 8 — Audit log
+
+Migration `20261205090000_phase8_audit.sql`.
+
+| Table | Purpose | Notes |
+|---|---|---|
+| `audit_logs` | Security events per user | `action` like `group.joined`; small `details` JSON (≤ 4 KB). Owner can read; nobody can insert, update or delete through the API. Rows are written by `write_audit()` (internal) from triggers on `portfolio_profiles`, `portfolio_projects`, `study_groups`, `group_members`, `user_preferences` (AI consent), and by `log_audit_event()` for an allow-list of app-reported events (labelled `reported_by: app`, max 30/min). Deleted with the account. |
+
+`supabase/tests/90_phase8_audit.test.sql` covers isolation, append-only behaviour, the allow-list and trigger coverage.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
@@ -300,4 +310,4 @@ Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):
 - **Phase 5:** shipped (above); `mastery_records` replaced by computed estimates.
 - **Phase 6:** shipped (above); plans are proposals in the app, so no `study_plans` table.
 - **Phase 7:** shipped (above). Applications are fields on `opportunities`; no `integrations` table because tokens are never stored.
-- **Phase 8:** `audit_logs`
+- **Phase 8:** shipped (above).

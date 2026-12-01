@@ -10,8 +10,8 @@ export function listTimeZones(): string[] {
 
 export const LANGUAGES = [
   { value: "en", label: "English", available: true },
-  { value: "bs", label: "Bosanski", available: false },
-  { value: "tr", label: "Türkçe", available: false },
+  { value: "bs", label: "Bosanski (partial)", available: true },
+  { value: "tr", label: "Türkçe (partial)", available: true },
 ] as const;
 
 export const GRADING_SYSTEMS = [

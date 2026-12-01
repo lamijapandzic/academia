@@ -20,6 +20,9 @@ import { Sidebar } from "./sidebar";
 import { CommandPalette } from "./command-palette";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { AppearanceSync } from "./appearance-sync";
+import { WifiOff } from "lucide-react";
+import { useOnline } from "@/components/providers/service-worker";
+import { useT } from "@/lib/i18n/use-i18n";
 import { useHotkeys } from "./use-hotkeys";
 import { useMediaQuery } from "./use-media";
 import { signOutEverywhere } from "./sign-out";
@@ -98,6 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {repo.isDemo ? <DemoBanner /> : null}
+          {repo.mode === "supabase" ? <OfflineBanner /> : null}
           <MobileTopBar onMenu={() => setDrawerOpen(true)} onSearch={() => setPaletteOpen(true)} />
           <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none scrollbar-thin">
             <div key={pathname} className="mx-auto w-full max-w-[1180px] px-4 pt-6 pb-28 sm:px-6 md:pb-12 lg:px-10 lg:pt-9">
@@ -232,6 +236,17 @@ function ShellError({ message, onSignOut }: { message: string; onSignOut: () => 
           <Button onClick={onSignOut}>Sign in again</Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function OfflineBanner() {
+  const online = useOnline();
+  const t = useT();
+  if (online) return null;
+  return (
+    <div role="status" className="flex items-center gap-2 border-b border-warning/30 bg-warning/10 px-4 py-2 text-[12.5px] text-foreground">
+      <WifiOff className="size-3.5 shrink-0" aria-hidden /> {t("shell.offline")}
     </div>
   );
 }

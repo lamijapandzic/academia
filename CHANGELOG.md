@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.0] — 2026-12-05 — Phase 8: Production readiness
+
+### Added
+- **Content Security Policy** and hardened headers (`src/lib/security/headers.ts`), COOP, stricter Permissions-Policy.
+- **Shared rate limiter** with bounded memory and cross-site request rejection on every API route (account deletion is now rate-limited too).
+- **Audit log** (`audit_logs`, migration `20261205090000_phase8_audit.sql`): append-only, trigger-written events for public portfolio, groups and AI consent, plus allow-listed sign-in, password, export and import events; **Settings → Account → Security activity**. RLS tests.
+- **Interface languages**: Bosnian and Turkish for navigation, menus, command palette, page titles and settings; `<html lang>` follows the choice.
+- **Offline support**: service worker (`public/sw.js`), offline page, offline notice for account workspaces; cached pages cleared on sign-out.
+- **Performance budgets** (`npm run budget`) and a **CI workflow** (check, build, budget, e2e + axe, database tests).
+- Docs: `DEPLOYMENT.md`, `SECURITY.md`, `PERFORMANCE.md`, `I18N.md`. E2E `e2e/phase8.spec.ts`; more pages in the axe suite.
+
+### Changed
+- KaTeX loads on first use (about 70 KB gzipped less JavaScript on every page).
+
+### Fixed
+- Lecture recording was blocked by `Permissions-Policy: microphone=()`; the microphone is now allowed for this origin.
+- Account deletion left documents and lecture recordings in storage; they are now removed with the account.
+
 ## [0.8.0] — 2026-12-04 — Phase 7: Extended ecosystem
 
 ### Added

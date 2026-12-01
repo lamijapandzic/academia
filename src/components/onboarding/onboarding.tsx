@@ -254,7 +254,7 @@ function OnboardingFlow({ initialName, prefs }: { initialName: string; prefs: Us
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field id="ob-lang" label="Preferred language" hint="The interface is English-only for now.">
+                  <Field id="ob-lang" label="Preferred language" hint="Navigation and menus are translated; some screens are still in English.">
                     <Select value={region.preferred_language} onValueChange={(v) => setRegion({ ...region, preferred_language: v as "en" | "bs" | "tr" })}>
                       <SelectTrigger>
                         <SelectValue />

@@ -2,7 +2,7 @@
 
 import "katex/dist/katex.min.css";
 import * as React from "react";
-import katex from "katex";
+import { useKatex } from "@/lib/math/use-katex";
 import type { AiCitation } from "@/lib/domain/types";
 
 /**
@@ -153,13 +153,15 @@ function Inline({ text, byN, onCite }: { text: string; byN: Map<number, AiCitati
 }
 
 function Math({ latex, display = false }: { latex: string; display?: boolean }) {
+  const katex = useKatex();
   const html = React.useMemo(() => {
+    if (!katex) return null;
     try {
       return katex.renderToString(latex, { displayMode: display, throwOnError: false, strict: "ignore", trust: false });
     } catch {
       return null;
     }
-  }, [latex, display]);
+  }, [katex, latex, display]);
   if (!html) return <code>{latex}</code>;
   // KaTeX output with trust disabled: no links, no raw HTML from the input.
   return display ? <div role="img" aria-label={latex} className="overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} /> : <span role="img" aria-label={latex} dangerouslySetInnerHTML={{ __html: html }} />;

@@ -103,7 +103,7 @@ sequenceDiagram
 6. **Secrets:** only `.env.example` is committed.
 7. **Outbound requests:** user-supplied URLs (integrations, calendar feeds) go through `src/lib/integrations/safe-fetch.ts`; LMS tokens are used for one request and never persisted or logged.
 
-A Content Security Policy is planned for Phase 8 (it needs nonce support for Next's inline scripts).
+Phase 8 added a Content Security Policy, cross-site request rejection and rate limits on every API route, and an append-only audit log. Details and trade-offs: [SECURITY](SECURITY.md).
 
 ## Decisions
 
@@ -135,6 +135,10 @@ A Content Security Policy is planned for Phase 8 (it needs nonce support for Nex
 | 25 | Study groups use security-definer functions (`create_group`, `join_group`) plus an `is_group_member()` helper in RLS | Joining by invite code needs to read a group the caller isn't yet a member of, without exposing other groups; the helper avoids recursive policies. Groups are Supabase-only because they are shared between people. |
 | 26 | The public portfolio is read with the anonymous key and dedicated `anon` RLS policies | Only rows explicitly marked public are reachable; no service-role key is involved in public pages. |
 | 27 | Integrations fetch on the server through `safeGet` (HTTPS only, public addresses checked at connect time, no redirects, timeout, size cap) and never store tokens | Prevents SSRF and DNS rebinding against internal services; there is no token table to leak. OAuth providers (Google, Microsoft) need operator-registered apps and are labelled "Not configured". |
+| 28 | Static CSP (inline scripts allowed, everything else strict) instead of per-request nonces | Nonces force every page to render per request and are incompatible with Partial Prerendering; the static policy still blocks foreign scripts, plugins, framing and exfiltration to unknown origins. |
+| 29 | Audit log written by database triggers, not by app code | Events are recorded even if a client is modified; users can read but never edit their trail. App-reported events are allow-listed and labelled. |
+| 30 | Lightweight in-house i18n (typed dictionary + `useT`) rather than a framework | The interface language is a profile preference applied client-side, which keeps pages prerenderable without locale routing; a test enforces complete, placeholder-consistent dictionaries. |
+| 31 | Hand-written service worker (network-first pages, cache-first build assets) | Small and auditable; never caches API, auth, other origins or public pages, and clears pages on sign-out. |
 | 14 | University catalogs are static versioned JSON in `public/data/<id>/`, not database tables | Public, identical for everyone, versioned by retrieval date; no RLS needed and CDN-cacheable. Importing copies the scheme into the student's own rows, so refreshing the catalog never changes an enrolled course. See [IUS integration](IUS_INTEGRATION.md). |
 
 ## AI architecture (Phase 4)
