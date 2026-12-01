@@ -141,7 +141,21 @@ describe("published catalog snapshot", () => {
     );
     expect(latest("MATH201")?.status).toBe("historical");
   });
-  it("contains no lecturer e-mail addresses", () => {
-    expect(JSON.stringify(snap)).not.toMatch(/@ius\.edu\.ba/);
+  it("keeps staff data to name, title, institutional e-mail and role — no phones or photos", () => {
+    const text = JSON.stringify(snap);
+    expect(text).not.toMatch(/\b033[\s\d-]{5,}/);
+    expect(text).not.toMatch(/\.(jpe?g|png)"/i);
+    for (const c of snap.courses)
+      for (const s of c.syllabi)
+        for (const p of s.staff ?? []) {
+          expect(Object.keys(p).sort()).toEqual(["email", "name", "role", "title"]);
+          if (p.email) expect(p.email).toMatch(/^[\w.%+-]+@ius\.edu\.ba$/);
+        }
+  });
+  it("has section timetables for MATH101 (lectures and tutorials)", () => {
+    const s = latest("MATH101")!;
+    expect(s.sections?.some((x) => x.kind === "lecture")).toBe(true);
+    expect(s.sections?.some((x) => x.kind === "tutorial")).toBe(true);
+    expect(s.staff?.find((p) => p.role === "lecturer")?.name).toBeTruthy();
   });
 });

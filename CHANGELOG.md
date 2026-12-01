@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] — 2026-12-06 — IUS one-click course setup
+
+### Added
+- Adding an IUS course from the catalog now sets everything up: pick your lecture/tutorial/lab section and Academia creates the timetable, lecturer and assistants (with e-mail and office hours), grading plan with every assessment, weekly topics on the Knowledge Map, a standard formula sheet for the subject and the textbook.
+- Catalog snapshot now includes section timetables, teaching staff (name, title, institutional e-mail), office hours and required textbooks, parsed from the already retrieved public syllabus pages (no new crawl).
+- Formula packs for 14 subject areas, each formula checked with KaTeX in tests.
+
+### Changed
+- The import screen is shorter: sections first, everything else added automatically with opt-outs; the grading plan editor opens on demand.
+- Privacy policy for the catalog: institutional staff e-mails and office hours are now stored as published; phone numbers and photos are not.
+
 ## [1.0.0] — 2026-12-05 — Phase 8: Production readiness
 
 ### Added
