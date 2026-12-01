@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { clientIp, createLimiter, isCrossOrigin } from "@/lib/security/rate-limit";
 import { IUS_SYLLABUS_URL, parseIusSyllabus } from "@/lib/universities/ius/syllabus-parser";
 
 /**
@@ -15,12 +16,13 @@ const PER_CLIENT_LIMIT = 6;
 const MIN_UPSTREAM_GAP_MS = 10_000; // robots.txt Crawl-delay: 10
 
 const cache = new Map<string, { at: number; body: unknown }>();
-const hits = new Map<string, number[]>();
+const limiter = createLimiter({ windowMs: WINDOW_MS, max: PER_CLIENT_LIMIT });
 let lastUpstream = 0;
 
 const bodySchema = z.object({ url: z.string().trim().max(300) });
 
 export async function POST(request: NextRequest) {
+  if (isCrossOrigin(request.headers, request.nextUrl.origin)) return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Send a syllabus URL." }, { status: 400 });
   const url = parsed.data.url.replace(/\/$/, "");
@@ -31,11 +33,8 @@ export async function POST(request: NextRequest) {
   const cached = cache.get(url);
   if (cached && Date.now() - cached.at < CACHE_MS) return NextResponse.json(cached.body);
 
-  const client = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
-  const recent = (hits.get(client) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= PER_CLIENT_LIMIT) return NextResponse.json({ error: "Too many imports in a minute. Please wait a moment." }, { status: 429 });
-  hits.set(client, [...recent, now]);
+  if (!limiter.check(clientIp(request.headers), now).ok) return NextResponse.json({ error: "Too many imports in a minute. Please wait a moment." }, { status: 429 });
   if (now - lastUpstream < MIN_UPSTREAM_GAP_MS) {
     return NextResponse.json({ error: "E-Campus asks clients to wait 10 seconds between requests. Try again in a few seconds." }, { status: 429, headers: { "Retry-After": "10" } });
   }

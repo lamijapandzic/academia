@@ -1,4 +1,4 @@
-import type { GroupMember, GroupPost, StudyGroup,
+import type { AuditLog, GroupMember, GroupPost, StudyGroup,
   AcademicYear,
   Course,
   CourseSchedule,
@@ -458,6 +458,13 @@ export class LocalRepository implements Repository {
   async deleteDocumentFile(path: string): Promise<void> {
     await this.files.delete(path);
   }
+
+  /* The audit log lives in the database; a browser-only workspace has no server-side trail. */
+  readonly supportsAudit = false;
+  async listAuditLogs(): Promise<AuditLog[]> {
+    return [];
+  }
+  async logAuditEvent(): Promise<void> {}
 
   /* Study groups need shared, server-side data. */
   readonly supportsGroups = false;

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GroupMember, GroupPost, StudyGroup,
+import type { AuditLog, ClientAuditAction, GroupMember, GroupPost, StudyGroup,
   AcademicYear,
   Course,
   CourseSchedule,
@@ -365,6 +365,22 @@ export class SupabaseRepository implements Repository {
   async deleteDocumentFile(path: string): Promise<void> {
     const { error } = await this.db.storage.from(DOCUMENT_BUCKET).remove([path]);
     if (error) throw new RepositoryError(error.message, "unknown");
+  }
+
+  readonly supportsAudit = true;
+
+  async listAuditLogs(limit = 100): Promise<AuditLog[]> {
+    const { data, error } = await this.db.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(Math.min(500, Math.max(1, limit)));
+    if (error) fail(error);
+    return (data ?? []) as AuditLog[];
+  }
+
+  async logAuditEvent(action: ClientAuditAction, details: Record<string, string | number | boolean | null> = {}): Promise<void> {
+    try {
+      await this.db.rpc("log_audit_event", { p_action: action, p_details: details });
+    } catch {
+      // Best effort: an audit write must never block the user's action.
+    }
   }
 
   readonly supportsGroups = true;

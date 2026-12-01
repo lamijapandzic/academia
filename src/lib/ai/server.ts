@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/config";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { clientIp, createLimiter, isCrossOrigin } from "@/lib/security/rate-limit";
 
 /**
  * Server-side AI service. The Anthropic key never reaches the browser; every
@@ -29,7 +30,7 @@ export function anthropic(): Anthropic {
 
 const PER_MINUTE = Number(process.env.AI_REQUESTS_PER_MINUTE ?? 10);
 const PER_DAY = Number(process.env.AI_REQUESTS_PER_DAY ?? 150);
-const minute = new Map<string, number[]>();
+const minute = createLimiter({ windowMs: 60_000, max: PER_MINUTE });
 const day = new Map<string, { date: string; count: number }>();
 
 export type AiAccess = { ok: true; key: string } | { ok: false; status: number; error: string };
@@ -45,10 +46,9 @@ export type AiAccess = { ok: true; key: string } | { ok: false; status: number; 
  */
 export async function authorizeAi(request: NextRequest): Promise<AiAccess> {
   if (!aiConfigured()) return { ok: false, status: 503, error: "AI isn't configured on this server. The operator needs to set ANTHROPIC_API_KEY." };
-  const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return { ok: false, status: 403, error: "Cross-origin request rejected" };
+  if (isCrossOrigin(request.headers, request.nextUrl.origin)) return { ok: false, status: 403, error: "Cross-origin request rejected" };
 
-  let key = `ip:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
+  let key = `ip:${clientIp(request.headers)}`;
   if (isSupabaseConfigured) {
     const supabase = await getSupabaseServerClient();
     const { data } = await supabase.auth.getUser();
@@ -56,14 +56,11 @@ export async function authorizeAi(request: NextRequest): Promise<AiAccess> {
     else if (process.env.AI_ALLOW_LOCAL_WORKSPACES !== "true") return { ok: false, status: 401, error: "Sign in to use AI features. Browser-only workspaces can't use this server's AI." };
   }
 
-  const now = Date.now();
-  const recent = (minute.get(key) ?? []).filter((t) => now - t < 60_000);
-  if (recent.length >= PER_MINUTE) return { ok: false, status: 429, error: "Too many AI requests in a minute. Wait a moment and try again." };
+  if (!minute.check(key).ok) return { ok: false, status: 429, error: "Too many AI requests in a minute. Wait a moment and try again." };
   const today = new Date().toISOString().slice(0, 10);
   const d = day.get(key);
   const count = d?.date === today ? d.count : 0;
   if (count >= PER_DAY) return { ok: false, status: 429, error: `Daily AI limit reached (${PER_DAY} requests). It resets at midnight UTC.` };
-  minute.set(key, [...recent, now]);
   day.set(key, { date: today, count: count + 1 });
   return { ok: true, key };
 }

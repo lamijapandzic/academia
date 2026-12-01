@@ -33,6 +33,7 @@ import { signOutEverywhere } from "@/components/shell/sign-out";
 import { cn } from "@/lib/utils";
 import { AvatarUpload } from "./avatar-upload";
 import { UniversitySettings } from "./university-settings";
+import { SecurityActivity } from "./security-activity";
 
 const TABS = [
   { id: "profile", label: "Profile" },
@@ -525,6 +526,7 @@ function DataSettings() {
       a.click();
       URL.revokeObjectURL(url);
       toast.success("Export downloaded");
+      void repo.logAuditEvent("data.exported", { format: "json" });
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -672,6 +674,7 @@ function AccountSettings() {
     if (error) toast.error(error.message);
     else {
       toast.success("Password updated");
+      void repo.logAuditEvent("account.password_changed", { via: "settings" });
       pwForm.reset();
     }
   });
@@ -715,6 +718,10 @@ function AccountSettings() {
         {isLocal && isSupabaseConfigured ? (
           <p className="text-[12.5px] text-muted-foreground">Create an account to sync across devices. Local data isn&apos;t migrated automatically yet — export it first.</p>
         ) : null}
+      </SettingsSection>
+
+      <SettingsSection title="Security activity" description="Sign-ins, password changes, exports, public-page and group changes, recorded by the database and kept until you delete your account. You can't edit this log.">
+        <SecurityActivity />
       </SettingsSection>
 
       {!isLocal && session.data?.provider !== "google" ? (

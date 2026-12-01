@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useEntities, useEntityMutations } from "@/lib/data/hooks";
+import { useRepository } from "@/lib/data/provider";
 import { parseIcs, type ParsedIcsEvent } from "@/lib/domain/calendar";
 import { formatDate } from "@/lib/format";
 
@@ -21,6 +22,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
 export function IcsImportDialog({ open, onOpenChange, timeZone }: { open: boolean; onOpenChange: (o: boolean) => void; timeZone: string }) {
   const existing = useEntities("calendar_events");
   const m = useEntityMutations("calendar_events");
+  const repo = useRepository();
   const [parsed, setParsed] = React.useState<{ events: ParsedIcsEvent[]; skipped: number; errors: string[]; fileName: string } | null>(null);
   const [selected, setSelected] = React.useState<Set<number>>(new Set());
   const input = React.useRef<HTMLInputElement>(null);
@@ -84,6 +86,7 @@ export function IcsImportDialog({ open, onOpenChange, timeZone }: { open: boolea
         external_uid: e.uid && !(existing.data ?? []).some((x) => x.external_uid === e.uid) ? e.uid.slice(0, 500) : null,
       })),
     );
+    void repo.logAuditEvent("data.imported", { kind: "calendar", count: chosen.length });
     toast.success(`Imported ${chosen.length} event${chosen.length === 1 ? "" : "s"}`);
     reset();
     onOpenChange(false);

@@ -6,6 +6,8 @@ import type {
   AppNotification,
   Budget,
   Expense,
+  AuditLog,
+  ClientAuditAction,
   GroupMember,
   GroupPost,
   Lecture,
@@ -177,6 +179,12 @@ export interface Repository {
   /** A short-lived URL for viewing or downloading a stored file. Revoke blob: URLs when done. */
   documentFileUrl(path: string): Promise<string>;
   deleteDocumentFile(path: string): Promise<void>;
+
+  /* Security audit log — server-side, append-only; empty in browser-only workspaces. */
+  readonly supportsAudit: boolean;
+  listAuditLogs(limit?: number): Promise<AuditLog[]>;
+  /** Records an app-reported event (best effort: never throws). */
+  logAuditEvent(action: ClientAuditAction, details?: Record<string, string | number | boolean | null>): Promise<void>;
 
   /* Study groups — shared between accounts, so only available with Supabase. */
   readonly supportsGroups: boolean;

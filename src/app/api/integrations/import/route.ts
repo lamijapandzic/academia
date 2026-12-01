@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/config";
 import { fromCanvas, fromMoodle, type LmsAssignment } from "@/lib/domain/ecosystem";
 import { SafeFetchError, safeGet } from "@/lib/integrations/safe-fetch";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { clientIp, createLimiter, isCrossOrigin } from "@/lib/security/rate-limit";
 
 /**
  * Pulls data from an external system the student names (ICS feed, Canvas,
@@ -17,20 +18,17 @@ const body = z.discriminatedUnion("provider", [
   z.object({ provider: z.literal("moodle"), baseUrl: z.string().max(500), token: z.string().min(8).max(500) }),
 ]);
 
-const hits = new Map<string, number[]>();
+const limiter = createLimiter({ windowMs: 60_000, max: 10 });
 
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
-  let key = `ip:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
+  if (isCrossOrigin(request.headers, request.nextUrl.origin)) return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  let key = `ip:${clientIp(request.headers)}`;
   if (isSupabaseConfigured) {
     const { data } = await (await getSupabaseServerClient()).auth.getUser();
     if (data.user) key = `user:${data.user.id}`;
   }
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-  if (recent.length >= 10) return NextResponse.json({ error: "Too many imports in a minute. Wait a moment." }, { status: 429 });
-  hits.set(key, [...recent, now]);
+  const limit = limiter.check(key);
+  if (!limit.ok) return NextResponse.json({ error: "Too many imports in a minute. Wait a moment." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
 
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
