@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEntities, useEntityMutations } from "@/lib/data/hooks";
+import { useRepository } from "@/lib/data/provider";
 import { localDue, type LmsAssignment } from "@/lib/domain/ecosystem";
 import { formatDate } from "@/lib/format";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
@@ -71,6 +72,7 @@ export function IntegrationsView() {
 
 function LmsImport({ provider }: { provider: "canvas" | "moodle" }) {
   const ws = useWorkspace();
+  const repo = useRepository();
   const tasks = useEntities("tasks");
   const m = useEntityMutations("tasks");
   const [baseUrl, setBaseUrl] = React.useState("");
@@ -122,6 +124,7 @@ function LmsImport({ provider }: { provider: "canvas" | "moodle" }) {
       }),
     );
     toast.success(`Added ${chosen.length} task${chosen.length === 1 ? "" : "s"}`);
+    void repo.logAuditEvent("integration.imported", { provider, count: chosen.length });
     setItems(null);
   };
 

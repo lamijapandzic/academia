@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 import { usePreferences } from "@/lib/data/hooks";
+import { useLocale } from "@/lib/i18n/use-i18n";
 
 /** Applies stored appearance preferences (theme, accent, density) to the document. */
 export function AppearanceSync() {
@@ -26,6 +27,11 @@ export function AppearanceSync() {
       /* storage unavailable */
     }
   }, [data, setTheme]);
+
+  const locale = useLocale();
+  React.useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   return null;
 }

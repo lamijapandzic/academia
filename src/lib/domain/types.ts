@@ -1075,3 +1075,33 @@ export interface GroupPost {
   created_at: string;
   updated_at: string;
 }
+
+/* Phase 8 — audit log */
+export type AuditAction =
+  | "account.signed_in"
+  | "account.password_changed"
+  | "data.exported"
+  | "data.imported"
+  | "integration.imported"
+  | "portfolio.published"
+  | "portfolio.unpublished"
+  | "portfolio.address_changed"
+  | "portfolio.item_published"
+  | "portfolio.item_unpublished"
+  | "group.created"
+  | "group.deleted"
+  | "group.joined"
+  | "group.left"
+  | "group.member_removed"
+  | "ai.enabled"
+  | "ai.disabled";
+export type ClientAuditAction = "account.signed_in" | "account.password_changed" | "data.exported" | "data.imported" | "integration.imported";
+export interface AuditLog {
+  id: UUID;
+  user_id: UUID;
+  action: AuditAction;
+  entity: string | null;
+  entity_id: UUID | null;
+  details: Record<string, string | number | boolean | null>;
+  created_at: string;
+}

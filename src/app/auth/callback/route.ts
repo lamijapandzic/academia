@@ -13,6 +13,11 @@ export async function GET(request: NextRequest) {
   const supabase = await getSupabaseServerClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return NextResponse.redirect(new URL("/login?error=link", url.origin));
+  // Best effort: OAuth, email confirmation and recovery links all land here.
+  await supabase.rpc("log_audit_event", { p_action: "account.signed_in", p_details: { method: "link" } }).then(
+    () => undefined,
+    () => undefined,
+  );
 
   const response = NextResponse.redirect(new URL(next, url.origin));
   response.cookies.delete(LOCAL_MODE_COOKIE);

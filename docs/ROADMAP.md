@@ -80,9 +80,13 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Integrations: Canvas and Moodle assignment import and one-time calendar feed (ICS URL) import, through a server fetch that allows HTTPS to public addresses only (checked at connect time), no redirects, 10 s timeout, size cap; tokens are used once and never stored
 - [ ] Not done: Google Calendar / Outlook / Drive / OneDrive sync (needs OAuth apps registered by the operator — shown as "Not configured"), live ICS subscriptions, real-time collaborative editing, shared notes/decks inside groups
 
-## Phase 8 — Production readiness
+## Phase 8 — Production readiness ✅
 
-- [ ] Security audit, Content Security Policy, rate limiting, audit logs
-- [ ] i18n (en/bs/tr), accessibility review, performance budgets
-- [ ] Offline support / service worker
-- [ ] Deployment hardening and technical documentation
+- [x] Security review ([SECURITY](SECURITY.md)): Content Security Policy and hardened headers (microphone allowed for this origin only, so lecture recording works), cross-site request rejection and bounded rate limits on every API route, account deletion now also removes documents and recordings from storage
+- [x] Append-only audit log (`audit_logs`) written by database triggers (portfolio visibility, groups, AI consent) and allow-listed app events (sign-in, password change, export/import), visible in Settings → Account → Security activity; RLS tests
+- [x] Interface languages English, Bosnian and Turkish for navigation, menus, command palette, page titles and settings, with English fallback ([I18N](I18N.md))
+- [x] Accessibility: axe (WCAG 2.2 AA) suite extended to every Phase 7–8 page; keyboard-reachable controls; `<html lang>` follows the interface language
+- [x] Performance budgets per page enforced by `npm run budget` and CI; KaTeX made lazy (−70 KB gzipped on every page) ([PERFORMANCE](PERFORMANCE.md))
+- [x] Offline support: service worker caches build assets and visited pages, offline fallback page, offline notice for account workspaces, page cache cleared on sign-out; browser-only workspaces work fully offline
+- [x] Deployment hardening and docs ([DEPLOYMENT](DEPLOYMENT.md)); CI workflow running typecheck, lint, unit, build, budget, e2e/axe and database tests
+- [ ] Not done: full translation of module screens and localised date/number formats, nonce-based CSP (incompatible with prerendering today), distributed rate limiting (use the platform firewall), offline editing with sync for account workspaces

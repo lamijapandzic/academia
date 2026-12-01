@@ -47,6 +47,8 @@ const pages = [
   { name: "study groups", path: "/groups", demo: true },
   { name: "integrations", path: "/integrations", demo: true },
   { name: "public portfolio", path: "/p/someone" },
+  { name: "settings account", path: "/settings?tab=account", demo: true },
+  { name: "settings academic", path: "/settings?tab=academic", demo: true },
   { name: "course notes", path: "/courses/d0000000-0000-4000-8000-0000000000c1?tab=notes", demo: true },
 ];
 

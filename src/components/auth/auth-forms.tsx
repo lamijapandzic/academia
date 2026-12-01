@@ -14,6 +14,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { forgotSchema, loginSchema, resetSchema, safeNext, signupSchema } from "@/lib/auth-schemas";
 import { clearLocalModeCookie } from "@/components/shell/sign-out";
 import { resetRepositoryCache } from "@/lib/data/provider";
+import { SupabaseRepository } from "@/lib/data/supabase-repository";
 import { AuthDivider, AuthHeading } from "./auth-card";
 import { GoogleButton } from "./google-button";
 import { PasswordInput } from "./password-input";
@@ -48,6 +49,7 @@ export function LoginForm() {
     setError(null);
     const { error } = await getSupabaseBrowserClient().auth.signInWithPassword(values);
     if (error) return setError(friendly(error.message));
+    await new SupabaseRepository(getSupabaseBrowserClient()).logAuditEvent("account.signed_in", { method: "password" });
     clearLocalModeCookie();
     resetRepositoryCache();
     router.replace(next);
@@ -108,6 +110,7 @@ export function SignupForm() {
       },
     });
     if (error) return setError(friendly(error.message));
+    await new SupabaseRepository(getSupabaseBrowserClient()).logAuditEvent("account.signed_in", { method: "password" });
     clearLocalModeCookie();
     resetRepositoryCache();
     if (data.session) {
@@ -215,6 +218,7 @@ export function ResetPasswordForm() {
     if (!data.user) return setError("This reset link has expired. Request a new one.");
     const { error } = await supabase.auth.updateUser({ password });
     if (error) return setError(friendly(error.message));
+    await new SupabaseRepository(supabase).logAuditEvent("account.password_changed", { via: "reset_link" });
     router.replace("/overview");
   });
 

@@ -4,7 +4,7 @@
 
 Academia is a student operating system — one calm workspace for semesters, courses, timetables and (in later phases) grades, notes, flashcards, practice and source-grounded AI help. It is built around a single feedback loop: *organize → understand → learn → improve*.
 
-> **Status: Phase 7 — Extended ecosystem.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map, a study planner, a focus timer, an exam center, analytics, notifications, a writing assistant with a reference manager, a lecture companion, opportunities, a portfolio with an opt-in public page, student finance, study groups, Canvas/Moodle/calendar-feed import and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Production hardening (Phase 8) is next; anything not built is labelled as unavailable — nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
+> **Status: 1.0 — all roadmap phases (1–8) shipped.** On top of the Phase 1 foundation (accounts, onboarding, shell, dashboard, semesters and courses), grades with a what-if simulator, calendar, tasks, attendance, goals, optional IUS rules, notes, a document library, a formula library, flashcards with spaced repetition, a practice center with mock exams, a mistake journal, a knowledge map, a study planner, a focus timer, an exam center, analytics, notifications, a writing assistant with a reference manager, a lecture companion, opportunities, a portfolio with an opt-in public page, student finance, study groups, Canvas/Moodle/calendar-feed import and optional AI features (tutor, Study Studio, syllabus and timetable import — enabled when the server has an Anthropic API key) are implemented and persisted. Security hardening, an audit log, English/Bosnian/Turkish navigation, offline support and performance budgets are in place. Anything not built is labelled as unavailable — nothing pretends to work. See [ROADMAP](docs/ROADMAP.md).
 
 ## What works today
 
@@ -72,6 +72,7 @@ Email confirmation is on by default in Supabase; new users are sent to `/verify-
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build / server |
+| `npm run budget` | Per-page JavaScript budgets (after a build) |
 | `npm run typecheck` | TypeScript (strict) |
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm test` | Unit tests (Vitest) — grade engine, calendar/ICS, tasks, attendance, goals, repositories, validation |
@@ -111,6 +112,10 @@ docs/                  Product, architecture, design, database and roadmap docs
 - [Database schema](docs/DATABASE_SCHEMA.md) — tables, RLS, ER diagram
 - [IUS integration](docs/IUS_INTEGRATION.md) — sources, rules, catalog, assumptions, open questions
 - [Roadmap](docs/ROADMAP.md)
+- [Deployment](docs/DEPLOYMENT.md) — production checklist, environment, updates
+- [Security](docs/SECURITY.md) — controls, trade-offs, review checklist
+- [Performance](docs/PERFORMANCE.md) — budgets and techniques
+- [Interface languages](docs/I18N.md) — coverage and how to translate
 - [Changelog](CHANGELOG.md)
 - [CLAUDE.md](CLAUDE.md) — conventions for AI coding agents working in this repo
 
@@ -124,9 +129,9 @@ docs/                  Product, architecture, design, database and roadmap docs
 ## Known limitations
 
 - **AI features need an Anthropic API key** on the server (`ANTHROPIC_API_KEY`). Without one they are labelled as not set up and nothing is sent. Search for the tutor is keyword-based (BM25); embedding search is not implemented.
-- **Interface localisation** (Bosnian, Turkish) is not implemented; the preference is stored and the UI is English-only.
+- **Interface localisation:** Bosnian and Turkish cover navigation, menus, the command palette, page titles and settings; module screens are still in English (see [I18N](docs/I18N.md)).
 - **Local mode is per-browser.** It is not synced, and local data is not migrated when you create an account (export it first).
-- **PWA:** a web app manifest and icons are provided so the app is installable; there is no offline service worker yet.
+- **Offline:** the app is installable and works offline for browser-only workspaces and previously visited pages; account workspaces need a connection to load and save data.
 - **Calendar sync** with Google/Outlook and Drive/OneDrive is not implemented: it needs OAuth apps registered by whoever runs the server, so the Integrations page shows them as "Not configured". Use ICS export/import (file or one-time feed URL). Canvas and Moodle import uses a personal token that is used once and never stored. Reminders are in-app (and optional browser notifications while open); there are no email or push digests.
 - **Timetable import** from PDFs or screenshots needs the AI layer (Phase 4); ICS import works now.
 - Each course has one weekly timetable; per-week timetable versions are not supported yet.
