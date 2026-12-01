@@ -29,6 +29,33 @@ export interface CatalogSyllabus {
   weekly_hours: string | null;
   learning_outcomes: string[];
   weekly_topics: string[];
+  /** Timetable per section as published on the syllabus (absent in older snapshots). */
+  sections?: CatalogSection[];
+  staff?: CatalogStaff[];
+  office_hours?: { day: string; time: string; office: string | null }[];
+  textbooks?: string[];
+}
+
+export interface CatalogSlot {
+  /** ISO weekday, 1 = Monday. */
+  weekday: number;
+  start: string;
+  end: string;
+  venue: string | null;
+}
+
+export interface CatalogSection {
+  kind: "lecture" | "tutorial" | "lab" | "seminar";
+  /** Section number as published, e.g. "2" for MATH101.2. */
+  section: string;
+  slots: CatalogSlot[];
+}
+
+export interface CatalogStaff {
+  name: string;
+  role: "lecturer" | "assistant";
+  title: string | null;
+  email: string | null;
 }
 
 export interface CatalogCourse {

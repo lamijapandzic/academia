@@ -6,6 +6,7 @@ import * as React from "react";
 import { useRepository } from "@/lib/data/provider";
 import { errorMessage, qk } from "@/lib/data/hooks";
 import type { CatalogSnapshot, CurriculaSnapshot, ImportPlan } from "./catalog";
+import type { CourseSetupPlan } from "./course-setup";
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "force-cache" });
@@ -43,11 +44,14 @@ export function useImportCourse() {
   const qc = useQueryClient();
   const [pending, setPending] = React.useState(false);
 
-  const run = async (plan: ImportPlan) => {
+  const run = async (plan: ImportPlan, setup?: CourseSetupPlan) => {
     setPending(true);
     let courseId: string | null = null;
     try {
-      const course = await repo.createCourse(plan.course);
+      const course = await repo.createCourse({
+        ...plan.course,
+        ...(setup ? { section: setup.section ?? plan.course.section, room: setup.room, textbooks: setup.textbooks } : {}),
+      });
       courseId = course.id;
       await repo.create("grading_schemes", { course_id: course.id, ...plan.scheme });
       const cats = await repo.createMany(
@@ -68,7 +72,17 @@ export function useImportCourse() {
           })),
         );
       }
-      await Promise.all([qc.invalidateQueries({ queryKey: qk.courses }), qc.invalidateQueries({ queryKey: ["entity"] })]);
+      if (setup) {
+        for (const sc of setup.schedules) await repo.createSchedule({ course_id: course.id, ...sc });
+        for (const ins of setup.instructors) await repo.createInstructor({ course_id: course.id, ...ins });
+        if (setup.concepts.length) await repo.createMany("knowledge_nodes", setup.concepts.map((name, i) => ({ course_id: course.id, name, position: i })));
+        if (setup.formulas.length)
+          await repo.createMany(
+            "formulas",
+            setup.formulas.map((f, i) => ({ course_id: course.id, name: f.name, latex: f.latex, description: f.description ?? null, variables: f.variables ?? [], tags: [f.pack.toLowerCase()], position: i })),
+          );
+      }
+      await Promise.all([qc.invalidateQueries({ queryKey: qk.courses }), qc.invalidateQueries({ queryKey: qk.schedules }), qc.invalidateQueries({ queryKey: qk.instructors }), qc.invalidateQueries({ queryKey: ["entity"] })]);
       toast.success(`${plan.course.code} ${plan.course.name} added`);
       return course;
     } catch (err) {

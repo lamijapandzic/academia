@@ -5,8 +5,10 @@ Builds the IUS public course catalog snapshot from E-Campus.
 Politeness and scope (checked against https://ecampus.ius.edu.ba/robots.txt):
   * Only public, robots-allowed pages are fetched: /syllabi (index) and /syllabus/<slug>.
   * Crawl-delay: 10 seconds between requests, as requested by robots.txt.
-  * No authentication, no private systems (SIS, LMS), no personal data stored:
-    lecturer names, e-mails and phone numbers are deliberately NOT saved.
+  * No authentication, no private systems (SIS, LMS).
+  * Staff data is limited to what each public syllabus publishes for students in
+    the staff member's professional role: name, academic title, institutional
+    e-mail and office hours. Phone numbers and photos are NOT saved.
 
 Usage:
   python3 scripts/ius/fetch_catalog.py index   OUT_DIR       # list of all syllabi
@@ -188,7 +190,109 @@ def parse_syllabus(page: str) -> dict:
                 weeks.append(topic)
             if len(weeks) >= 16:
                 break
-    return {"info": info, "components": comps, "learning_outcomes": objectives[:15], "weekly_topics": weeks}
+    return {
+        "info": info,
+        "components": comps,
+        "learning_outcomes": objectives[:15],
+        "weekly_topics": weeks,
+        "sections": parse_sections(page),
+        "staff": parse_staff(page),
+        "office_hours": parse_office_hours(page),
+        "textbooks": parse_textbooks(page),
+    }
+
+
+DAYS = {"monday": 1, "tuesday": 2, "wednesday": 3, "thursday": 4, "friday": 5, "saturday": 6, "sunday": 7}
+SLOT_RE = re.compile(r"^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$", re.I)
+TYPE_MAP = {"course": "lecture", "lecture": "lecture", "tutorial": "tutorial", "lab": "lab", "laboratory": "lab", "seminar": "seminar"}
+INST_EMAIL = re.compile(r"^[A-Za-z0-9._%+-]+@ius\.edu\.ba$")
+
+
+def _table_rows(fragment: str):
+    for row in re.findall(r"(?s)<tr>(.*?)</tr>", fragment):
+        cells = [text(c) for c in re.findall(r"(?s)<td[^>]*>(.*?)</td>", row)]
+        if cells:
+            yield cells
+
+
+def parse_sections(page: str):
+    m = re.search(r'(?s)id="courseSchedule".*?</table>', page)
+    if not m:
+        return []
+    out: dict[tuple, dict] = {}
+    for cells in _table_rows(m.group(0)):
+        if len(cells) < 4:
+            continue
+        name, kind = cells[0].strip(), TYPE_MAP.get(cells[1].strip().lower())
+        sec = re.search(r"\.(\d+)$", name)
+        if not kind or not sec:
+            continue
+        slots = []
+        for day_cell, venue in ((cells[2], cells[3]), (cells[4] if len(cells) > 4 else "-", cells[5] if len(cells) > 5 else "-")):
+            t = SLOT_RE.match(day_cell.strip())
+            if not t:
+                continue
+            start, end = f"{int(t.group(2)):02d}:{t.group(3)}", f"{int(t.group(4)):02d}:{t.group(5)}"
+            if end <= start:
+                continue
+            v = venue.strip()
+            slots.append({"weekday": DAYS[t.group(1).lower()], "start": start, "end": end, "venue": None if v in ("", "-") else v[:120]})
+        if slots:
+            key = (kind, sec.group(1))
+            entry = out.setdefault(key, {"kind": kind, "section": sec.group(1), "slots": []})
+            for sl in slots:
+                if sl not in entry["slots"]:
+                    entry["slots"].append(sl)
+    order = {"lecture": 0, "tutorial": 1, "lab": 2, "seminar": 3}
+    return sorted(out.values(), key=lambda e: (order[e["kind"]], int(e["section"])))
+
+
+def _info_value(card: str, label: str):
+    m = re.search(rf'(?s)info-item-label">\s*{re.escape(label)}\s*</div>\s*<div class="info-item-value">(.*?)</div>', card)
+    if not m:
+        return None
+    v = text(m.group(1))
+    return None if v in ("", "-") else v
+
+
+def parse_staff(page: str):
+    # Comments are stripped before parsing, so anchor on the lecturer card's markup.
+    m = re.search(r'(?s)info-card-title">((?:(?!</h4>).)*)</h4>\s*<p class="info-card-subtitle">\s*Course Lecturer\s*</p>(.*?)id="courseObjectives"', page)
+    if not m:
+        return []
+    card = m.group(2)
+    staff = []
+    name = m
+    if name and text(name.group(1)) not in ("", "-"):
+        email = _info_value(card, "Email")
+        staff.append({"name": text(name.group(1))[:120], "role": "lecturer", "title": (_info_value(card, "Position") or "")[:80] or None, "email": email if email and INST_EMAIL.match(email) else None})
+    assistants = _info_value(card, "Assistant(s)")
+    emails = [e for e in re.split(r"[,;\s]+", _info_value(card, "Assistant E-mail") or "") if INST_EMAIL.match(e)]
+    if assistants:
+        for i, a in enumerate([x.strip() for x in re.split(r",|;|/| and ", assistants) if x.strip() and x.strip() != "-"]):
+            staff.append({"name": a[:120], "role": "assistant", "title": None, "email": emails[i] if i < len(emails) else None})
+    return staff
+
+
+def parse_office_hours(page: str):
+    m = re.search(r'(?s)id="courseOfficeHours".*?(?:</table>|id="courseAssessment")', page)
+    if not m:
+        return []
+    out = []
+    for cells in _table_rows(m.group(0)):
+        if len(cells) >= 3 and cells[0].lower() in DAYS and re.match(r"^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$", cells[1]):
+            out.append({"day": cells[0].capitalize(), "time": re.sub(r"\s+", "", cells[1]).replace("-", "–"), "office": None if cells[2] in ("", "-") else cells[2][:80]})
+    return out[:10]
+
+
+def parse_textbooks(page: str):
+    m = re.search(r'(?s)Required Textbook\s*</h5>\s*<p>(.*?)</p>', page)
+    books = []
+    if m:
+        t = text(m.group(1))
+        if t and t not in ("-", "N/A"):
+            books.append(t[:300])
+    return books
 
 
 def cmd_build(out: str, json_out: str):
@@ -222,6 +326,10 @@ def cmd_build(out: str, json_out: str):
                     "components": d["components"],
                     "learning_outcomes": d["learning_outcomes"],
                     "weekly_topics": d["weekly_topics"],
+                    "sections": d["sections"],
+                    "staff": d["staff"],
+                    "office_hours": d["office_hours"],
+                    "textbooks": d["textbooks"],
                     "retrieved_at": date.fromtimestamp(os.path.getmtime(path)).isoformat(),
                 }
             )
@@ -230,7 +338,7 @@ def cmd_build(out: str, json_out: str):
         "university": "ius",
         "source": idx["source"],
         "index_fetched_at": idx["fetched_at"],
-        "notice": "Public syllabus metadata from IUS E-Campus. Not an official IUS product. Lecturer contact details intentionally omitted.",
+        "notice": "Public syllabus metadata from IUS E-Campus. Not an official IUS product. Staff data limited to name, title, institutional e-mail and office hours as published on each syllabus; phone numbers and photos are not stored.",
         "courses": courses,
     }
     with open(json_out, "w") as f:
@@ -411,6 +519,10 @@ def cmd_publish(out: str, public_dir: str):
                 "weekly_hours": c.get("weekly_hours"),
                 "learning_outcomes": c.get("learning_outcomes", []),
                 "weekly_topics": c.get("weekly_topics", []),
+                "sections": c.get("sections", []),
+                "staff": c.get("staff", []),
+                "office_hours": c.get("office_hours", []),
+                "textbooks": c.get("textbooks", []),
             }
         )
     rank = {"current": 0, "historical": 1, "incomplete": 2, "not_retrieved": 3}

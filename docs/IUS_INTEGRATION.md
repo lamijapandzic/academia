@@ -16,7 +16,7 @@ and the course catalog.
 | Source | What we use | URL | Verified |
 | --- | --- | --- | --- |
 | IUS Study Rules (May 2024, IUS-SENAT-11-1615/24) | Grading table, special grades, pass mark, GPA/CGPA, repeats, withdrawal, standing, honour lists, extra load | linked from https://www.ius.edu.ba (Regulations) | 2026-11-28 |
-| IUS E-Campus public syllabi | Course code, title, ECTS, academic year, semester, cycle, prerequisites, assessment components (name, weight, quantity) | https://ecampus.ius.edu.ba/syllabi | 2026-11-28 (crawl date per course in `retrieved_at`) |
+| IUS E-Campus public syllabi | Course code, title, ECTS, academic year, semester, cycle, prerequisites, assessment components (name, weight, quantity), weekly topics, learning outcomes, section timetable (type, day, time, room), course lecturer and assistants (name, title, institutional e-mail), office hours, required textbook | https://ecampus.ius.edu.ba/syllabi | 2026-11-28 (crawl date per course in `retrieved_at`) |
 | IUS curricula PDFs (first cycle) | Program semester plans for course recommendations | https://www.ius.edu.ba/en/curricula | 2026-11-28 |
 
 Only public pages are used. No login, E-Campus session, API key or private data
@@ -24,9 +24,32 @@ is accessed, and authentication is never bypassed. `robots.txt` on E-Campus
 requests `Crawl-delay: 10`; the crawler waits at least 10 seconds between
 requests and identifies itself as `AcademiaCatalogBot/0.1`.
 
-**Privacy:** lecturer names, e-mail addresses, phone numbers and office details
-that appear on syllabus pages are not stored. A unit test asserts the published
-snapshot contains no `@ius.edu.ba` address.
+**Staff data:** so students don't have to type it in, the snapshot keeps what
+each public syllabus publishes about the teaching staff in their professional
+role: name, academic title, institutional `@ius.edu.ba` e-mail and office
+hours. Phone numbers and photos are **not** stored. A unit test enforces exactly
+these fields. Staff who want an entry corrected or removed can ask the
+repository owner; the next catalog build drops it.
+
+## One-click course setup
+
+Choosing a course in **Courses → Catalog** opens one screen where the student
+only picks their **lecture, tutorial and lab section** (each option shows day,
+time and room from the syllabus). Pressing *Add* creates, in one step:
+
+| Created | From |
+| --- | --- |
+| Course with ECTS, section, room, prerequisites, learning outcomes, textbook | syllabus |
+| Grading scheme, categories and every assessment (e.g. Quiz 1–3) | assessment components |
+| Weekly timetable for the chosen sections (shows in the calendar and attendance) | section timetable |
+| Lecturer and assistants with e-mail, office and office hours | lecturer card, office hours |
+| Concepts on the Knowledge Map, one per real weekly topic (exam weeks, holidays and reviews skipped) | weekly topics |
+| Standard formula sheet for the subject (calculus, statistics, circuits, finance, …) | Academia's own formula packs (`src/lib/universities/formula-packs.ts`) — textbook formulas, not from IUS |
+
+Every item can be switched off before adding, and the grading plan can still be
+edited. Overlapping sections and syllabi from earlier years are flagged. 310 of
+the 352 current syllabi publish section times; for the rest the timetable is
+left empty and the student is told so.
 
 ## Grade scale (Study Rules)
 
