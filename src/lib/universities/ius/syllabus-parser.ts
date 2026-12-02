@@ -1,9 +1,9 @@
 /**
  * Parses a public IUS E-Campus syllabus page (structured HTML) into catalog
- * data. Deterministic — no AI. Lecturer names, e-mails and phone numbers are
- * deliberately not extracted.
+ * data. Deterministic — no AI. Staff data is limited to name, title,
+ * institutional e-mail and office hours; phone numbers and photos are ignored.
  */
-import type { CatalogSyllabus, SyllabusComponent } from "../catalog";
+import type { CatalogSection, CatalogStaff, CatalogSyllabus, SyllabusComponent } from "../catalog";
 import { checkWeights } from "@/lib/domain/grades";
 
 export const IUS_SYLLABUS_URL = /^https:\/\/ecampus\.ius\.edu\.ba\/syllabus\/[a-z0-9-]{3,120}\/?$/;
@@ -108,6 +108,93 @@ export function parseIusSyllabus(html: string): ParsedSyllabus {
     components,
     learning_outcomes: outcomes.slice(0, 20),
     weekly_topics: topics,
+    sections: parseSections(page),
+    staff: parseStaff(page),
+    office_hours: parseOfficeHours(page),
+    textbooks: parseTextbooks(page),
     problems,
   };
+}
+
+const DAYS: Record<string, number> = { monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6, sunday: 7 };
+const SLOT = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/i;
+const TYPES: Record<string, CatalogSection["kind"]> = { course: "lecture", lecture: "lecture", tutorial: "tutorial", lab: "lab", laboratory: "lab", seminar: "seminar" };
+const INST_EMAIL = /^[\w.%+-]+@ius\.edu\.ba$/i;
+const pad = (h: string) => h.padStart(2, "0");
+
+function rows(fragment: string): string[][] {
+  return [...fragment.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1]!.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => text(c[1]!))).filter((c) => c.length);
+}
+
+/** "Course Schedule (All Sections)" table → sections with their weekly slots. */
+export function parseSections(page: string): CatalogSection[] {
+  const m = /id="courseSchedule"[\s\S]*?<\/table>/.exec(page);
+  if (!m) return [];
+  const out = new Map<string, CatalogSection>();
+  for (const cells of rows(m[0])) {
+    if (cells.length < 4) continue;
+    const kind = TYPES[cells[1]!.toLowerCase()];
+    const sec = /\.(\d+)$/.exec(cells[0]!);
+    if (!kind || !sec) continue;
+    const pairs: [string, string][] = [[cells[2]!, cells[3]!], [cells[4] ?? "-", cells[5] ?? "-"]];
+    for (const [day, venue] of pairs) {
+      const t = SLOT.exec(day.trim());
+      if (!t) continue;
+      const start = `${pad(t[2]!)}:${t[3]}`;
+      const end = `${pad(t[4]!)}:${t[5]}`;
+      if (end <= start) continue;
+      const key = `${kind}:${sec[1]}`;
+      const entry = out.get(key) ?? { kind, section: sec[1]!, slots: [] };
+      const slot = { weekday: DAYS[t[1]!.toLowerCase()]!, start, end, venue: venue && venue !== "-" ? venue.slice(0, 120) : null };
+      if (!entry.slots.some((x) => JSON.stringify(x) === JSON.stringify(slot))) entry.slots.push(slot);
+      out.set(key, entry);
+    }
+  }
+  const order = { lecture: 0, tutorial: 1, lab: 2, seminar: 3 };
+  return [...out.values()].sort((a, b) => order[a.kind] - order[b.kind] || Number(a.section) - Number(b.section));
+}
+
+function infoValue(card: string, label: string): string | null {
+  const re = new RegExp(`info-item-label">\\s*${label.replace(/[()]/g, "\\$&")}\\s*</div>\\s*<div class="info-item-value">([\\s\\S]*?)</div>`);
+  const m = re.exec(card);
+  const v = m ? text(m[1]!) : "";
+  return v && v !== "-" ? v : null;
+}
+
+/** Lecturer card → lecturer and assistants (name, title, institutional e-mail). */
+export function parseStaff(page: string): CatalogStaff[] {
+  const m = /info-card-title">((?:(?!<\/h4>)[\s\S])*)<\/h4>\s*<p class="info-card-subtitle">\s*Course Lecturer\s*<\/p>([\s\S]*?)id="courseObjectives"/.exec(page);
+  if (!m) return [];
+  const card = m[2]!;
+  const staff: CatalogStaff[] = [];
+  const name = text(m[1]!);
+  if (name && name !== "-") {
+    const email = infoValue(card, "Email");
+    staff.push({ name: name.slice(0, 120), role: "lecturer", title: infoValue(card, "Position")?.slice(0, 80) ?? null, email: email && INST_EMAIL.test(email) ? email : null });
+  }
+  const emails = (infoValue(card, "Assistant E-mail") ?? "").split(/[,;\s]+/).filter((e) => INST_EMAIL.test(e));
+  const assistants = infoValue(card, "Assistant(s)");
+  if (assistants) {
+    assistants
+      .split(/,|;|\/| and /)
+      .map((a) => a.trim())
+      .filter((a) => a && a !== "-")
+      .forEach((a, i) => staff.push({ name: a.slice(0, 120), role: "assistant", title: null, email: emails[i] ?? null }));
+  }
+  return staff;
+}
+
+export function parseOfficeHours(page: string): { day: string; time: string; office: string | null }[] {
+  const m = /id="courseOfficeHours"[\s\S]*?(?:<\/table>|id="courseAssessment")/.exec(page);
+  if (!m) return [];
+  return rows(m[0])
+    .filter((c) => c.length >= 3 && c[0]!.toLowerCase() in DAYS && /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(c[1]!))
+    .map((c) => ({ day: c[0]![0]!.toUpperCase() + c[0]!.slice(1).toLowerCase(), time: c[1]!.replace(/\s+/g, "").replace("-", "–"), office: c[2] && c[2] !== "-" ? c[2].slice(0, 80) : null }))
+    .slice(0, 10);
+}
+
+export function parseTextbooks(page: string): string[] {
+  const m = /Required Textbook\s*<\/h5>\s*<p>([\s\S]*?)<\/p>/.exec(page);
+  const t = m ? text(m[1]!) : "";
+  return t && t !== "-" && t !== "N/A" ? [t.slice(0, 300)] : [];
 }
