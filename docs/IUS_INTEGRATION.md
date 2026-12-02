@@ -51,6 +51,8 @@ edited. Overlapping sections and syllabi from earlier years are flagged. 310 of
 the 352 current syllabi publish section times; for the rest the timetable is
 left empty and the student is told so.
 
+Pasting a syllabus link (Courses → Catalog → Import from E-Campus link) reads the same fields live from the public page, so courses missing from the snapshot get the same one-click setup.
+
 ## Grade scale (Study Rules)
 
 | Percent | Letter | Coefficient | B&H local | Passing |

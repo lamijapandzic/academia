@@ -300,6 +300,17 @@ Migration `20261205090000_phase8_audit.sql`.
 
 `supabase/tests/90_phase8_audit.test.sql` covers isolation, append-only behaviour, the allow-list and trigger coverage.
 
+## Calendar feed subscriptions (1.2)
+
+Migration `20261206090000_calendar_subscriptions.sql`.
+
+| Table | Purpose | Notes |
+|---|---|---|
+| `calendar_subscriptions` | Subscribed ICS/webcal feeds | `url` https only, unique per user (private feed URLs are owner-only under RLS); optional course; `last_synced_at`, `last_error`, `event_count` |
+| `calendar_events.subscription_id` | Link from an event to its feed | Composite FK `(subscription_id, user_id)`, `on delete cascade`; a refresh replaces the feed's events |
+
+`supabase/tests/95_calendar_subscriptions.test.sql` covers isolation, https-only, duplicates, cross-user references and the cascade.
+
 ## Roadmap tables
 
 Added in the phase that needs them (see [ROADMAP](ROADMAP.md)):

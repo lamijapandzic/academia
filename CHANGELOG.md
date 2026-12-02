@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] — 2026-12-07 — Restore, calendar subscriptions, more translations
+
+### Added
+- **Restore from an export** (Settings → Data & privacy, and on the onboarding screen): adds every record of an Academia export to the current workspace with new ids and intact links — for backups and for moving a browser-only workspace into an account. Files and AI history aren't part of an export.
+- **Calendar feed subscriptions** (Integrations → Calendar feeds): subscribe to an ICS/webcal URL (Google, Outlook, university calendars); events refresh every 6 hours while the calendar is open or on demand. Migration `20261206090000_calendar_subscriptions.sql` with RLS tests. Repositories gain `removeMany`.
+- **Syllabus link import** now also fills sections, teaching staff, office hours and the textbook.
+- Bosnian and Turkish for the dashboard, course tabs, calendar views and the IUS course setup sheet; dates follow the interface language.
+
 ## [1.1.0] — 2026-12-06 — IUS one-click course setup
 
 ### Added

@@ -18,6 +18,9 @@ import type { CalendarEvent } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/use-i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
+
 import { rangeFor, shift, SOURCE_LABEL, type CalendarViewMode } from "./calendar-shared";
 import { AgendaList, MonthGrid, SemesterGrid, TimeGrid, type ItemHandlers } from "./calendar-views";
 import { EventDialog, type EventDraft } from "./event-dialog";
@@ -33,6 +36,7 @@ const VIEWS: { id: CalendarViewMode; label: string; key: string }[] = [
 ];
 
 export function CalendarView() {
+  const t = useT();
   const ws = useWorkspace();
   const router = useRouter();
   const params = useSearchParams();
@@ -217,10 +221,10 @@ export function CalendarView() {
                 role="tab"
                 aria-selected={view === v.id}
                 onClick={() => go({ view: v.id })}
-                title={`${v.label} (${v.key})`}
+                title={`${t(`calendar.${v.id}` as MessageKey)} (${v.key})`}
                 className={cn("h-full rounded-[5px] px-2.5 text-[12.5px]", view === v.id ? "bg-surface-2 font-medium" : "text-muted-foreground hover:text-foreground")}
               >
-                {v.label}
+                {t(`calendar.${v.id}` as MessageKey)}
               </button>
             ))}
           </div>

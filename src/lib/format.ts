@@ -1,8 +1,17 @@
 import { isoToUTC } from "@/lib/domain/time";
 import type { InstructorRole, SessionKind } from "@/lib/domain/types";
 
+let displayLocale = "en-GB";
+/** The locale dates are shown in; set by the app shell from the interface language. */
+export function setDisplayLocale(locale: string) {
+  displayLocale = locale;
+}
+export function getDisplayLocale() {
+  return displayLocale;
+}
+
 /** Formats a wall-clock ISO date without shifting it through a time zone. */
-export function formatDate(date: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }, locale = "en-GB") {
+export function formatDate(date: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }, locale = displayLocale) {
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(new Date(isoToUTC(date)));
 }
 
@@ -16,6 +25,11 @@ export function greeting(minutes: number): string {
   if (minutes < 12 * 60) return "Good morning";
   if (minutes < 18 * 60) return "Good afternoon";
   return "Good evening";
+}
+
+export function greetingKey(minutes: number): "greeting.morning" | "greeting.afternoon" | "greeting.evening" {
+  if (minutes < 5 * 60 || minutes >= 18 * 60) return "greeting.evening";
+  return minutes < 12 * 60 ? "greeting.morning" : "greeting.afternoon";
 }
 
 export function firstName(fullName: string | null | undefined): string | null {

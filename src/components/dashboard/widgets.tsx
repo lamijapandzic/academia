@@ -32,6 +32,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { useWorkspace } from "@/lib/workspace/use-workspace";
 import type { WidgetId } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/use-i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
+
 
 export type Workspace = ReturnType<typeof useWorkspace>;
 
@@ -50,6 +53,7 @@ export const WIDGET_META: Record<WidgetId, { title: string; description: string 
   daily_briefing: { title: "Daily briefing", description: "Today's classes, deadlines, exams, plan and reviews in a few lines, optionally written up by AI." },
   academic_standing: { title: "Academic standing", description: "GPA, CGPA, earned credits, standing and honours under your university's rules." },
 };
+const WIDGET_BY_TITLE = new Map(Object.entries(WIDGET_META).map(([id, m]) => [m.title, id]));
 
 export function WidgetFrame({
   title,
@@ -62,10 +66,13 @@ export function WidgetFrame({
   children: React.ReactNode;
   className?: string;
 }) {
+  const t = useT();
+  const widgetId = WIDGET_BY_TITLE.get(title);
+  const label = widgetId ? t(`widget.${widgetId}` as MessageKey) : title;
   return (
-    <section className={cn("flex h-full flex-col rounded-lg border border-border bg-surface shadow-xs", className)} aria-label={title}>
+    <section className={cn("flex h-full flex-col rounded-lg border border-border bg-surface shadow-xs", className)} aria-label={label}>
       <header className="flex h-11 shrink-0 items-center justify-between gap-2 px-4 compact:h-9 compact:px-3">
-        <h2 className="text-[12.5px] font-medium text-muted-foreground">{title}</h2>
+        <h2 className="text-[12.5px] font-medium text-muted-foreground">{label}</h2>
         {action}
       </header>
       <div className="flex-1 px-4 pb-4 compact:px-3 compact:pb-3">{children}</div>
