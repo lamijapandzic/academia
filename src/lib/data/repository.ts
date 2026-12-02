@@ -39,6 +39,7 @@ import type {
   AttendancePolicy,
   AttendanceRecord,
   CalendarEvent,
+  CalendarSubscription,
   GradeScenario,
   GradingScheme,
   Subtask,
@@ -74,6 +75,7 @@ export interface EntityTypes {
   subtasks: Subtask;
   task_dependencies: TaskDependency;
   calendar_events: CalendarEvent;
+  calendar_subscriptions: CalendarSubscription;
   attendance_policies: AttendancePolicy;
   attendance_records: AttendanceRecord;
   academic_goals: AcademicGoal;
@@ -172,6 +174,8 @@ export interface Repository {
   createMany<K extends EntityName>(name: K, inputs: EntityInput<K>[]): Promise<EntityTypes[K][]>;
   update<K extends EntityName>(name: K, id: string, patch: Partial<EntityInput<K>>): Promise<EntityTypes[K]>;
   remove(name: EntityName, id: string): Promise<void>;
+  /** Deletes several rows of one table (with the same cascades as `remove`). */
+  removeMany(name: EntityName, ids: string[]): Promise<void>;
 
   /* Document files (private). Paths are "<user id>/<document id>/<file name>". */
   /** Stores a file for a document row and returns its storage path. */

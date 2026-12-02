@@ -20,6 +20,7 @@ const ev = (extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
   recurrence: null,
   exdates: [],
   external_uid: null,
+  subscription_id: null,
   created_at: ts,
   updated_at: ts,
   ...extra,

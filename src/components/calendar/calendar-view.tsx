@@ -22,6 +22,7 @@ import { rangeFor, shift, SOURCE_LABEL, type CalendarViewMode } from "./calendar
 import { AgendaList, MonthGrid, SemesterGrid, TimeGrid, type ItemHandlers } from "./calendar-views";
 import { EventDialog, type EventDraft } from "./event-dialog";
 import { IcsImportDialog } from "./ics-import-dialog";
+import { useAutoRefreshSubscriptions } from "@/lib/calendar/use-subscriptions";
 
 const VIEWS: { id: CalendarViewMode; label: string; key: string }[] = [
   { id: "day", label: "Day", key: "D" },
@@ -35,6 +36,7 @@ export function CalendarView() {
   const ws = useWorkspace();
   const router = useRouter();
   const params = useSearchParams();
+  useAutoRefreshSubscriptions(ws.profile?.timezone || browserTimeZone());
   const events = useEntities("calendar_events");
   const assessments = useEntities("assessments");
   const tasks = useEntities("tasks");

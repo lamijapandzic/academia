@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { CalendarDays, Cloud, Download, GraduationCap, KeyRound, ShieldCheck } from "lucide-react";
+import { Cloud, Download, GraduationCap, KeyRound, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEntities, useEntityMutations } from "@/lib/data/hooks";
 import { useRepository } from "@/lib/data/provider";
+import { CalendarFeeds } from "./calendar-feeds";
 import { localDue, type LmsAssignment } from "@/lib/domain/ecosystem";
 import { formatDate } from "@/lib/format";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
@@ -37,15 +38,7 @@ export function IntegrationsView() {
           <LmsImport key="moodle" provider="moodle" />
         </TabsContent>
         <TabsContent value="calendar" className="pt-4">
-          <section className="grid gap-2 rounded-lg border border-border bg-surface p-4 text-[13px]">
-            <h2 className="flex items-center gap-2 text-[14.5px] font-medium">
-              <CalendarDays className="size-4" /> Calendar feeds (.ics)
-            </h2>
-            <p className="text-muted-foreground">Import from an .ics file or a feed URL (Google Calendar, Outlook, your university timetable) in the Calendar. Imports are one-time: the URL isn&apos;t stored, so re-import to pick up changes.</p>
-            <Button asChild variant="secondary" className="w-fit">
-              <a href="/calendar?import=ics">Open calendar import</a>
-            </Button>
-          </section>
+          <CalendarFeeds />
         </TabsContent>
         <TabsContent value="cloud" className="pt-4">
           <section className="grid gap-3 sm:grid-cols-2">
@@ -60,7 +53,7 @@ export function IntegrationsView() {
                     Not configured
                   </Badge>
                 </p>
-                <p className="text-muted-foreground">{x.why} Until then, export an .ics feed from the service and import it in the Calendar, and upload files to the Library.</p>
+                <p className="text-muted-foreground">{x.why} Until then, subscribe to the service&apos;s ICS feed under Calendar feeds, and upload files to the Library.</p>
               </div>
             ))}
           </section>

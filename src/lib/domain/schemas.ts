@@ -263,6 +263,22 @@ export const calendarEventInputSchema = z.object({
   recurrence: eventRecurrenceSchema.nullable().optional().transform((v) => v ?? null),
   exdates: z.array(isoDate).max(500).default([]),
   external_uid: z.string().max(500).nullable().optional().transform((v) => v ?? null),
+  subscription_id: uuidish.nullable().optional().transform((v) => v ?? null),
+});
+
+export const calendarSubscriptionInputSchema = z.object({
+  name: z.string().trim().min(1, "Name the calendar").max(120),
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((v) => v.replace(/^webcal:\/\//i, "https://"))
+    .refine((v) => /^https:\/\//i.test(v), "Use an https:// or webcal:// link"),
+  course_id: uuidish.nullable().optional().transform((v) => v ?? null),
+  kind: calendarEventInputSchema.shape.kind,
+  last_synced_at: z.string().nullable().optional().transform((v) => v ?? null),
+  last_error: optionalText(500),
+  event_count: z.number().int().min(0).default(0),
 });
 
 export const attendancePolicyInputSchema = z.object({
@@ -692,6 +708,7 @@ export const ENTITY_SCHEMAS = {
   subtasks: subtaskInputSchema,
   task_dependencies: taskDependencyInputSchema,
   calendar_events: calendarEventInputSchema,
+  calendar_subscriptions: calendarSubscriptionInputSchema,
   attendance_policies: attendancePolicyInputSchema,
   attendance_records: attendanceRecordInputSchema,
   academic_goals: academicGoalInputSchema,
