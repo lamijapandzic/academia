@@ -78,7 +78,15 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Student finance: income/expenses per currency, monthly summaries, category budgets with near/over warnings, CSV export
 - [x] Study groups (accounts only): create, join by invite code, members, posts; membership enforced by RLS and security-definer functions
 - [x] Integrations: Canvas and Moodle assignment import and one-time calendar feed (ICS URL) import, through a server fetch that allows HTTPS to public addresses only (checked at connect time), no redirects, 10 s timeout, size cap; tokens are used once and never stored
-- [ ] Not done: Google Calendar / Outlook / Drive / OneDrive sync (needs OAuth apps registered by the operator — shown as "Not configured"), live ICS subscriptions, real-time collaborative editing, shared notes/decks inside groups
+- [ ] Not done: Google Calendar / Outlook / Drive / OneDrive sync (needs OAuth apps registered by the operator — shown as "Not configured"), real-time collaborative editing, shared notes/decks inside groups
+
+## After 1.0 ✅
+
+- [x] IUS one-click course setup (1.1): sections, staff, topics, formulas and textbook from the syllabus
+- [x] Syllabus link import fills sections, staff, office hours and textbook too (1.2)
+- [x] Restore from an export, including moving a browser-only workspace into an account (1.2)
+- [x] Calendar feed subscriptions (ICS/webcal) refreshed every 6 hours while the calendar is open (1.2)
+- [x] Dashboard, course tabs, calendar views and the course setup sheet in Bosnian and Turkish; dates in the interface language (1.2)
 
 ## Phase 8 — Production readiness ✅
 
@@ -89,4 +97,4 @@ Each phase ships a usable, stable product. Status reflects the code in this repo
 - [x] Performance budgets per page enforced by `npm run budget` and CI; KaTeX made lazy (−70 KB gzipped on every page) ([PERFORMANCE](PERFORMANCE.md))
 - [x] Offline support: service worker caches build assets and visited pages, offline fallback page, offline notice for account workspaces, page cache cleared on sign-out; browser-only workspaces work fully offline
 - [x] Deployment hardening and docs ([DEPLOYMENT](DEPLOYMENT.md)); CI workflow running typecheck, lint, unit, build, budget, e2e/axe and database tests
-- [ ] Not done: full translation of module screens and localised date/number formats, nonce-based CSP (incompatible with prerendering today), distributed rate limiting (use the platform firewall), offline editing with sync for account workspaces
+- [ ] Not done: translation of the remaining module screens (forms, dialogs, messages), nonce-based CSP (incompatible with prerendering today), distributed rate limiting (use the platform firewall), offline editing with sync for account workspaces

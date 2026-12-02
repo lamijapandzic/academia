@@ -314,6 +314,10 @@ function ImportFromLink({ onParsed }: { onParsed: (c: CatalogCourse) => void }) 
             weekly_hours: body.weekly_hours,
             learning_outcomes: body.learning_outcomes,
             weekly_topics: body.weekly_topics,
+            sections: body.sections ?? [],
+            staff: body.staff ?? [],
+            office_hours: body.office_hours ?? [],
+            textbooks: body.textbooks ?? [],
           },
         ],
       });
@@ -343,7 +347,7 @@ function ImportFromLink({ onParsed }: { onParsed: (c: CatalogCourse) => void }) 
         </p>
       ) : null}
       <p className="text-[12px] text-muted-foreground">
-        Academia reads the public page once, parses the assessment table directly (no AI), and shows you everything to review before saving. Only links to public E-Campus syllabi are accepted.
+        Academia reads the public page once, parses it directly (no AI) — sections, staff, grading plan and topics — and shows you everything to review before saving. Only links to public E-Campus syllabi are accepted.
       </p>
     </form>
   );

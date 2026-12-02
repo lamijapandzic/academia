@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useT } from "@/lib/i18n/use-i18n";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Bot, CalendarCheck, ChartNoAxesColumn, ChevronLeft, ClipboardList, ClipboardX, Clock, FileQuestion, FolderOpen, Layers, LayoutList, Network, NotebookPen, Presentation, Sigma, Users } from "lucide-react";
@@ -36,6 +37,7 @@ import { LecturesView } from "@/components/lectures/lectures";
 const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "flashcards", "practice", "mistakes", "knowledge-map", "lectures", "tutor"];
 
 export function CourseWorkspace() {
+  const t = useT();
   const { courseId } = useParams<{ courseId: string }>();
   const params = useSearchParams();
   const router = useRouter();
@@ -102,49 +104,49 @@ export function CourseWorkspace() {
       <Tabs value={tab} onValueChange={setTab} className="min-w-0">
         <TabsList aria-label="Course sections">
           <TabsTrigger value="overview">
-            <LayoutList /> Overview
+            <LayoutList /> {t("courseTab.overview")}
           </TabsTrigger>
           <TabsTrigger value="schedule">
-            <Clock /> Schedule
+            <Clock /> {t("courseTab.schedule")}
           </TabsTrigger>
           <TabsTrigger value="people">
-            <Users /> People
+            <Users /> {t("courseTab.people")}
           </TabsTrigger>
           <TabsTrigger value="grades">
-            <ChartNoAxesColumn /> Grades
+            <ChartNoAxesColumn /> {t("courseTab.grades")}
           </TabsTrigger>
           <TabsTrigger value="tasks">
-            <ClipboardList /> Assignments
+            <ClipboardList /> {t("courseTab.tasks")}
           </TabsTrigger>
           <TabsTrigger value="attendance">
-            <CalendarCheck /> Attendance
+            <CalendarCheck /> {t("courseTab.attendance")}
           </TabsTrigger>
           <TabsTrigger value="notes">
-            <NotebookPen /> Notes
+            <NotebookPen /> {t("courseTab.notes")}
           </TabsTrigger>
           <TabsTrigger value="materials">
-            <FolderOpen /> Materials
+            <FolderOpen /> {t("courseTab.materials")}
           </TabsTrigger>
           <TabsTrigger value="formulas">
-            <Sigma /> Formulas
+            <Sigma /> {t("courseTab.formulas")}
           </TabsTrigger>
           <TabsTrigger value="flashcards">
-            <Layers /> Flashcards
+            <Layers /> {t("courseTab.flashcards")}
           </TabsTrigger>
           <TabsTrigger value="practice">
-            <FileQuestion /> Practice
+            <FileQuestion /> {t("courseTab.practice")}
           </TabsTrigger>
           <TabsTrigger value="mistakes">
-            <ClipboardX /> Mistakes
+            <ClipboardX /> {t("courseTab.mistakes")}
           </TabsTrigger>
           <TabsTrigger value="knowledge-map">
-            <Network /> Knowledge Map
+            <Network /> {t("courseTab.knowledge-map")}
           </TabsTrigger>
           <TabsTrigger value="lectures">
-            <Presentation /> Lectures
+            <Presentation /> {t("courseTab.lectures")}
           </TabsTrigger>
           <TabsTrigger value="tutor">
-            <Bot /> AI Tutor
+            <Bot /> {t("courseTab.tutor")}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="pt-6">

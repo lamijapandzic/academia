@@ -342,6 +342,13 @@ export class SupabaseRepository implements Repository {
     return normaliseRow(name, data as Record<string, unknown>);
   }
 
+  async removeMany(name: EntityName, ids: string[]): Promise<void> {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await this.db.from(name).delete().in("id", ids.slice(i, i + 200));
+      if (error) fail(error);
+    }
+  }
+
   async remove(name: EntityName, id: string): Promise<void> {
     const { error } = await this.db.from(name).delete().eq("id", id);
     if (error) fail(error);

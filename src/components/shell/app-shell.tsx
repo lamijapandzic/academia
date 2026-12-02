@@ -22,7 +22,9 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { AppearanceSync } from "./appearance-sync";
 import { WifiOff } from "lucide-react";
 import { useOnline } from "@/components/providers/service-worker";
-import { useT } from "@/lib/i18n/use-i18n";
+import { useLocale, useT } from "@/lib/i18n/use-i18n";
+import { INTL_LOCALE } from "@/lib/i18n/messages";
+import { setDisplayLocale } from "@/lib/format";
 import { useHotkeys } from "./use-hotkeys";
 import { useMediaQuery } from "./use-media";
 import { signOutEverywhere } from "./sign-out";
@@ -75,6 +77,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     "?": () => setShortcutsOpen(true),
   });
 
+  const locale = useLocale();
+  // Dates format in the interface language. Set before children render so the
+  // first paint after the profile loads already uses it (idempotent).
+  setDisplayLocale(INTL_LOCALE[locale]);
   const needsOnboarding = Boolean(ws.profile && !ws.profile.onboarding_completed_at);
   React.useEffect(() => {
     if (needsOnboarding) router.replace("/onboarding");

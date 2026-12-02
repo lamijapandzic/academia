@@ -222,9 +222,9 @@ export function buildDemoWorkspace(
     .concat(["Design hashing scheme", "Implement insert/lookup", "Write benchmarks", "Report"].map((title, i) => ({ ...base, id: id("5e", i + 10), task_id: tasks[2]!.id, title, done: i === 0, position: i })));
 
   const calendar_events: CalendarEvent[] = [
-    { ...base, id: id("5f", 1), course_id: mech.id, kind: "study", title: "Mechanics study group", location: "Library, room 3", notes: null, start_date: addDays(today, 1), end_date: addDays(today, 1), start_time: "16:00", end_time: "18:00", all_day: false, recurrence: { freq: "weekly", interval: 1 }, exdates: [], external_uid: null },
-    { ...base, id: id("5f", 2), course_id: null, kind: "university", title: "Career fair", location: "Main hall", notes: null, start_date: addDays(today, 6), end_date: addDays(today, 6), start_time: "10:00", end_time: "15:00", all_day: false, recurrence: null, exdates: [], external_uid: null },
-    { ...base, id: id("5f", 3), course_id: null, kind: "holiday", title: "Winter break", location: null, notes: null, start_date: addDays(end, -20), end_date: addDays(end, -7), start_time: null, end_time: null, all_day: true, recurrence: null, exdates: [], external_uid: null },
+    { ...base, subscription_id: null, id: id("5f", 1), course_id: mech.id, kind: "study", title: "Mechanics study group", location: "Library, room 3", notes: null, start_date: addDays(today, 1), end_date: addDays(today, 1), start_time: "16:00", end_time: "18:00", all_day: false, recurrence: { freq: "weekly", interval: 1 }, exdates: [], external_uid: null },
+    { ...base, subscription_id: null, id: id("5f", 2), course_id: null, kind: "university", title: "Career fair", location: "Main hall", notes: null, start_date: addDays(today, 6), end_date: addDays(today, 6), start_time: "10:00", end_time: "15:00", all_day: false, recurrence: null, exdates: [], external_uid: null },
+    { ...base, subscription_id: null, id: id("5f", 3), course_id: null, kind: "holiday", title: "Winter break", location: null, notes: null, start_date: addDays(end, -20), end_date: addDays(end, -7), start_time: null, end_time: null, all_day: true, recurrence: null, exdates: [], external_uid: null },
   ];
 
   const attendance_policies: AttendancePolicy[] = [

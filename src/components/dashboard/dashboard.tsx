@@ -20,9 +20,11 @@ import { useUpdatePreferences } from "@/lib/data/hooks";
 import { DEFAULT_DASHBOARD_LAYOUT } from "@/lib/data/defaults";
 import { semesterProgress } from "@/lib/domain/academic";
 import type { DashboardWidgetConfig, Density, WidgetId } from "@/lib/domain/types";
-import { firstName, formatDate, greeting } from "@/lib/format";
+import { firstName, formatDate, greetingKey } from "@/lib/format";
 import { useWorkspace } from "@/lib/workspace/use-workspace";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/use-i18n";
+
 import {
   CoursesWidget,
   CreditSummaryWidget,
@@ -73,6 +75,7 @@ function renderWidget(id: WidgetId, ws: Workspace, hide: () => void) {
 }
 
 export function Dashboard() {
+  const t = useT();
   const ws = useWorkspace();
   const router = useRouter();
   const params = useSearchParams();
@@ -116,7 +119,7 @@ export function Dashboard() {
             ) : null}
           </p>
           <h1 className="text-[24px] font-semibold tracking-[-0.025em]">
-            {greeting(ws.clock.minutes)}
+            {t(greetingKey(ws.clock.minutes))}
             {name ? `, ${name}` : ""}
           </h1>
         </div>

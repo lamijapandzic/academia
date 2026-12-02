@@ -40,6 +40,12 @@ test.describe("Phase 8", () => {
     await expect(nav.getByRole("link", { name: "Zadaci" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Postavke" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "bs");
+    await page.goto("/overview");
+    await expect(page.getByRole("heading", { level: 1, name: /^(Dobro jutro|Dobar dan|Dobro veče)/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Rokovi" })).toBeVisible();
+    await page.goto("/courses/d0000000-0000-4000-8000-0000000000c1");
+    await expect(page.getByRole("tab", { name: "Raspored" })).toBeVisible();
+    await page.goto("/settings?tab=academic");
     await page.getByLabel("Jezik interfejsa").click();
     await page.getByRole("option", { name: "Türkçe (partial)" }).click();
     await expect(nav.getByRole("link", { name: "Görevler" })).toBeVisible();

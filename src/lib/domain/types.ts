@@ -217,6 +217,7 @@ export interface WorkspaceSnapshot {
   subtasks?: Subtask[];
   task_dependencies?: TaskDependency[];
   calendar_events?: CalendarEvent[];
+  calendar_subscriptions?: CalendarSubscription[];
   attendance_policies?: AttendancePolicy[];
   attendance_records?: AttendanceRecord[];
   academic_goals?: AcademicGoal[];
@@ -427,6 +428,22 @@ export interface CalendarEvent {
   exdates: ISODate[];
   /** Identifier from an imported ICS file, used to avoid duplicate imports. */
   external_uid: string | null;
+  /** Set when the event comes from a calendar feed subscription (replaced on every refresh). */
+  subscription_id: UUID | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CalendarSubscription {
+  id: UUID;
+  user_id: UUID;
+  name: string;
+  url: string;
+  course_id: UUID | null;
+  kind: CalendarEvent["kind"];
+  last_synced_at: string | null;
+  last_error: string | null;
+  event_count: number;
   created_at: string;
   updated_at: string;
 }

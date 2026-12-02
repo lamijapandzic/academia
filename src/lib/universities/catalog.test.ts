@@ -159,3 +159,24 @@ describe("published catalog snapshot", () => {
     expect(s.staff?.find((p) => p.role === "lecturer")?.name).toBeTruthy();
   });
 });
+
+describe("parseIusSyllabus — sections and staff", () => {
+  const html = readFileSync(path.join(import.meta.dirname, "__fixtures__", "ius-syllabus-sections.html"), "utf8");
+  const p = parseIusSyllabus(html);
+  it("reads lecture and tutorial sections with times and rooms", () => {
+    expect(p.sections?.filter((s) => s.kind === "lecture").length).toBe(3);
+    expect(p.sections?.find((s) => s.kind === "lecture" && s.section === "2")?.slots).toEqual([{ weekday: 1, start: "09:00", end: "11:50", venue: "B F2.16" }]);
+    expect(p.sections?.some((s) => s.kind === "tutorial")).toBe(true);
+  });
+  it("reads staff without phone numbers", () => {
+    expect(p.staff).toEqual([
+      { name: "Ada Lovelace", role: "lecturer", title: "Full Professor Dr.", email: "alovelace@ius.edu.ba" },
+      { name: "Alan Turing", role: "assistant", title: null, email: "aturing@ius.edu.ba" },
+    ]);
+    expect(JSON.stringify(p)).not.toContain("033");
+  });
+  it("reads office hours and the textbook", () => {
+    expect(p.office_hours?.[0]).toEqual({ day: "Monday", time: "12:00–14:00", office: "A F1.32" });
+    expect(p.textbooks?.[0]).toMatch(/^University Calculus/);
+  });
+});

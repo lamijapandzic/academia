@@ -437,6 +437,10 @@ export class LocalRepository implements Repository {
     this.mutate((s) => deleteWithRelations(s as unknown as Tables, name, new Set([id])));
   }
 
+  async removeMany(name: EntityName, ids: string[]): Promise<void> {
+    if (ids.length) this.mutate((s) => deleteWithRelations(s as unknown as Tables, name, new Set(ids)));
+  }
+
   async uploadDocumentFile(documentId: string, file: File | Blob, fileName: string): Promise<string> {
     if (file.size > MAX_DOCUMENT_BYTES) throw new RepositoryError("Files must be 100 MB or smaller", "validation");
     this.find(this.table("documents"), documentId, "Document");

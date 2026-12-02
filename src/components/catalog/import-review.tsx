@@ -12,12 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { planImport, STATUS_LABEL, type CatalogCourse, type CatalogSyllabus, type SyllabusComponent } from "@/lib/universities/catalog";
 import { useImportCourse } from "@/lib/universities/use-catalog";
-import { conceptsFromTopics, defaultSectionChoice, describeSection, planCourseSetup, SECTION_KIND_LABEL, sectionKinds, type SectionChoice } from "@/lib/universities/course-setup";
+import { conceptsFromTopics, defaultSectionChoice, describeSection, planCourseSetup, sectionKinds, type SectionChoice } from "@/lib/universities/course-setup";
 import { formulasForCourse, packsForCourse } from "@/lib/universities/formula-packs";
 import type { UniversityRules } from "@/lib/universities/types";
 import { COURSE_COLORS, type Course, type Semester } from "@/lib/domain/types";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/use-i18n";
 
 export function statusVariant(status: CatalogSyllabus["status"]) {
   return status === "current" || status === "imported" ? "success" : status === "historical" ? "warning" : status === "incomplete" ? "danger" : "outline";
@@ -76,6 +77,7 @@ function ReviewBody({
   onImported?: (c: Course) => void;
 }) {
   const importer = useImportCourse();
+  const t = useT();
   const usable = semesters.filter((s) => !s.is_archived);
   const [syllabusSlug, setSyllabusSlug] = React.useState(course.syllabi[0]?.slug ?? "");
   const syllabus = course.syllabi.find((s) => s.slug === syllabusSlug) ?? course.syllabi[0];
@@ -127,12 +129,12 @@ function ReviewBody({
       {kinds.length ? (
         <section className="grid gap-3" aria-labelledby="sec-h">
           <h3 id="sec-h" className="text-[13px] font-medium">
-            Your sections
+            {t("import.sections")}
           </h3>
           {kinds.map((k) => {
             const options = (syllabus.sections ?? []).filter((s) => s.kind === k);
             return (
-              <Field key={k} id={`sec-${k}`} label={SECTION_KIND_LABEL[k]}>
+              <Field key={k} id={`sec-${k}`} label={t(`import.${k}`)}>
                 <Select value={choice[k] ?? "none"} onValueChange={(v) => setChoice((c) => ({ ...c, [k]: v === "none" ? null : v }))}>
                   <SelectTrigger>
                     <SelectValue />
@@ -140,10 +142,10 @@ function ReviewBody({
                   <SelectContent>
                     {options.map((o) => (
                       <SelectItem key={o.section} value={o.section}>
-                        {`Section ${o.section} — ${describeSection(o)}`}
+                        {`${t("import.section", { n: o.section })} — ${describeSection(o)}`}
                       </SelectItem>
                     ))}
-                    <SelectItem value="none">{`No ${SECTION_KIND_LABEL[k].toLowerCase()}`}</SelectItem>
+                    <SelectItem value="none">{t("import.none")}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -156,7 +158,7 @@ function ReviewBody({
 
       <section className="grid gap-2 rounded-lg border border-border p-3" aria-labelledby="auto-h">
         <h3 id="auto-h" className="text-[13px] font-medium">
-          Added automatically
+          {t("import.auto")}
         </h3>
         <ul className="grid gap-2 text-[12.5px]">
           <li className="flex items-start gap-2.5">
@@ -216,7 +218,7 @@ function ReviewBody({
       ) : null}
 
       <div className="grid grid-cols-2 gap-4">
-        <Field id="imp-sem" label="Semester">
+        <Field id="imp-sem" label={t("import.semester")}>
           <Select value={semesterId || undefined} onValueChange={setSemesterId}>
             <SelectTrigger>
               <SelectValue placeholder="Choose…" />
@@ -261,7 +263,7 @@ function ReviewBody({
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
         <Button variant="secondary" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           disabled={blocked || importer.pending}
@@ -273,7 +275,7 @@ function ReviewBody({
             }
           }}
         >
-          {importer.pending ? "Adding…" : `Add ${course.code}`}
+          {importer.pending ? t("import.adding") : t("import.add", { code: course.code })}
         </Button>
       </div>
 
