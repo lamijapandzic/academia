@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTheme } from "next-themes";
-import { ArrowDown, ArrowUp, Check, Download, Eye, EyeOff, Monitor, Moon, Pin, RotateCcw, Sun } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Download, Upload, Eye, EyeOff, Monitor, Moon, Pin, RotateCcw, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ import { errorMessage, useEntities, useProfile, usePreferences, useSessionUser, 
 import { useAiStatus } from "@/lib/ai/client";
 import { useRepository } from "@/lib/data/provider";
 import { profileInputSchema, type ProfileInput, type ProfileValues } from "@/lib/domain/schemas";
-import type { AccentColor, Density, NavigationConfig, ThemePreference } from "@/lib/domain/types";
+import type { AccentColor, Density, NavigationConfig, ThemePreference, WorkspaceSnapshot } from "@/lib/domain/types";
 import { isAvailable, NAV_SECTIONS } from "@/lib/navigation";
 import { GRADING_SYSTEMS, LANGUAGES, listTimeZones } from "@/lib/timezones";
 import { isSupabaseConfigured } from "@/lib/config";
@@ -32,6 +32,9 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { signOutEverywhere } from "@/components/shell/sign-out";
 import { cn } from "@/lib/utils";
 import { AvatarUpload } from "./avatar-upload";
+import { Progress } from "@/components/ui/progress";
+import { useRestoreSnapshot, type RestoreResult } from "@/lib/data/use-restore";
+import { asSnapshot, summarise, type RestoreSummary } from "@/lib/data/restore";
 import { UniversitySettings } from "./university-settings";
 import { useT } from "@/lib/i18n/use-i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -549,14 +552,113 @@ function DataSettings() {
       </SettingsSection>
       <AiSettings />
       <NotificationSettingsSection />
-      <SettingsSection title="Export" description="Download your profile, preferences, semesters, courses, instructors and timetable as JSON.">
+      <SettingsSection title="Export" description="Download everything in this workspace — courses, grades, tasks, notes, flashcards and the rest — as one JSON file. Uploaded files aren't included.">
         <div>
           <Button variant="secondary" onClick={() => void exportData()} disabled={busy}>
             <Download /> {busy ? "Preparing…" : "Export my data"}
           </Button>
         </div>
       </SettingsSection>
+      <RestoreSection />
     </div>
+  );
+}
+
+export function RestoreSection({ onRestored }: { onRestored?: () => void } = {}) {
+  const repo = useRepository();
+  const restore = useRestoreSnapshot();
+  const input = React.useRef<HTMLInputElement>(null);
+  const [file, setFile] = React.useState<{ name: string; snapshot: WorkspaceSnapshot; summary: RestoreSummary } | null>(null);
+  const [result, setResult] = React.useState<RestoreResult | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const onFile = async (f: File | undefined) => {
+    setError(null);
+    setResult(null);
+    if (!f) return;
+    if (f.size > 50 * 1024 * 1024) return setError("That file is larger than 50 MB.");
+    try {
+      const snapshot = asSnapshot(JSON.parse(await f.text()));
+      setFile({ name: f.name, snapshot, summary: summarise(snapshot) });
+    } catch (e) {
+      setError(e instanceof Error && !(e instanceof SyntaxError) ? e.message : "That file isn't valid JSON.");
+    } finally {
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <SettingsSection
+      title="Restore from an export"
+      description={
+        repo.mode === "supabase"
+          ? "Add the records from an Academia export to this account — for example to move a browser-only workspace into your account. Nothing here is overwritten; records are added alongside what you have."
+          : "Add the records from an Academia export to this workspace. Nothing here is overwritten; records are added alongside what you have."
+      }
+    >
+      <div className="grid gap-3">
+        <div>
+          <Button variant="secondary" onClick={() => input.current?.click()} disabled={restore.progress != null}>
+            <Upload /> Choose export file
+          </Button>
+          <input ref={input} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Export file to restore" onChange={(e) => void onFile(e.target.files?.[0])} />
+        </div>
+        {error ? (
+          <p role="alert" className="text-[13px] text-danger">
+            {error}
+          </p>
+        ) : null}
+        {file && !result ? (
+          <div className="grid gap-2 rounded-lg border border-border p-3 text-[13px]" role="region" aria-label="Restore preview">
+            <p>
+              <span className="font-medium">{file.name}</span> · exported {file.snapshot.exported_at ? new Date(file.snapshot.exported_at).toLocaleDateString("en-GB") : "on an unknown date"} · {file.summary.total} records
+            </p>
+            <p className="text-[12.5px] text-muted-foreground">
+              {Object.entries(file.summary.counts)
+                .map(([k, n]) => `${n} ${k.replace(/_/g, " ")}`)
+                .join(", ")}
+            </p>
+            {file.summary.skipped.length ? <p className="text-[12px] text-muted-foreground">Not restored: {file.summary.skipped.map((k) => k.replace(/_/g, " ")).join(", ")} (files and AI history aren&apos;t part of an export).</p> : null}
+            {restore.progress ? (
+              <div className="grid gap-1">
+                <Progress value={(restore.progress.done / Math.max(1, restore.progress.total)) * 100} aria-label="Restore progress" />
+                <span className="font-mono text-[11.5px] text-muted-foreground tabular">
+                  {restore.progress.done} / {restore.progress.total}
+                </span>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Button
+                  onClick={async () => {
+                    const r = await restore.run(file.snapshot, file.summary.total);
+                    setResult(r);
+                    setFile(null);
+                    onRestored?.();
+                    if (r.problems.length) toast.warning(`Restored ${r.created} records with ${r.problems.length} problem${r.problems.length === 1 ? "" : "s"}`);
+                    else toast.success(`Restored ${r.created} records`);
+                  }}
+                >
+                  Add {file.summary.total} records
+                </Button>
+                <Button variant="secondary" onClick={() => setFile(null)}>
+                  Cancel
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : null}
+        {result ? (
+          <div role="status" className="grid gap-1 text-[13px]">
+            <p>Restored {result.created} records.</p>
+            {result.problems.map((p) => (
+              <p key={p} className="text-[12.5px] text-warning">
+                {p}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </SettingsSection>
   );
 }
 
@@ -720,7 +822,7 @@ function AccountSettings() {
           </Button>
         </div>
         {isLocal && isSupabaseConfigured ? (
-          <p className="text-[12.5px] text-muted-foreground">Create an account to sync across devices. Local data isn&apos;t migrated automatically yet — export it first.</p>
+          <p className="text-[12.5px] text-muted-foreground">Create an account to sync across devices. To move this workspace, export it in Data &amp; privacy, sign in, then use Restore from an export.</p>
         ) : null}
       </SettingsSection>
 

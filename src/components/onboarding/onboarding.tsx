@@ -26,6 +26,7 @@ import { addDays, browserTimeZone, wallClock } from "@/lib/domain/time";
 import { suggestSemesterName } from "@/lib/domain/academic";
 import { GRADING_SYSTEMS, LANGUAGES, listTimeZones } from "@/lib/timezones";
 import { cn } from "@/lib/utils";
+import { RestoreSection } from "@/components/settings/settings-view";
 
 const GOALS = ["Improve my grades", "Stay on top of deadlines", "Study more consistently", "Prepare for exams earlier", "Understand difficult courses", "Reduce academic stress"];
 const METHODS = ["Active recall", "Spaced repetition", "Practice problems", "Summaries", "Mind maps", "Group study", "Past papers"];
@@ -401,6 +402,18 @@ function OnboardingFlow({ initialName, prefs }: { initialName: string; prefs: Us
             </Button>
           </div>
         </div>
+        <details className="mt-12 rounded-lg border border-border p-4 text-[13px]">
+          <summary className="cursor-pointer font-medium">Moving from another workspace? Restore an export instead</summary>
+          <div className="pt-4">
+            <RestoreSection
+              onRestored={() => {
+                // A full reload after a bulk restore guarantees every cached query starts fresh.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                void repo.updateProfile({ onboarding_completed_at: new Date().toISOString() }).then(() => window.location.assign("/overview"));
+              }}
+            />
+          </div>
+        </details>
       </main>
     </div>
   );
