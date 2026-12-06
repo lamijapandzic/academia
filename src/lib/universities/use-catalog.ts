@@ -8,6 +8,13 @@ import { errorMessage, qk } from "@/lib/data/hooks";
 import type { CatalogSnapshot, CurriculaSnapshot, ImportPlan } from "./catalog";
 import type { CourseSetupPlan } from "./course-setup";
 
+/**
+ * Bump whenever public/data/<university>/*.json is regenerated: the files are
+ * fetched with force-cache, so a new version string is what makes browsers
+ * download the new snapshot instead of reusing an old one.
+ */
+export const CATALOG_VERSION = "2026-12-01.2";
+
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "force-cache" });
   if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
@@ -18,7 +25,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 export function useCatalog(universityId: string | null | undefined) {
   return useQuery({
     queryKey: ["catalog", universityId],
-    queryFn: () => fetchJson<CatalogSnapshot>(`/data/${universityId}/catalog.json`),
+    queryFn: () => fetchJson<CatalogSnapshot>(`/data/${universityId}/catalog.json?v=${CATALOG_VERSION}`),
     enabled: Boolean(universityId),
     staleTime: Infinity,
     gcTime: 30 * 60_000,
@@ -28,7 +35,7 @@ export function useCatalog(universityId: string | null | undefined) {
 export function useCurricula(universityId: string | null | undefined) {
   return useQuery({
     queryKey: ["curricula", universityId],
-    queryFn: () => fetchJson<CurriculaSnapshot>(`/data/${universityId}/curricula.json`),
+    queryFn: () => fetchJson<CurriculaSnapshot>(`/data/${universityId}/curricula.json?v=${CATALOG_VERSION}`),
     enabled: Boolean(universityId),
     staleTime: Infinity,
   });
