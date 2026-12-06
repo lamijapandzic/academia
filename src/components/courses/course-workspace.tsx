@@ -33,6 +33,7 @@ import { PracticeView } from "@/components/practice/practice-view";
 import { MistakesView } from "@/components/mistakes/mistakes-view";
 import { KnowledgeMapView } from "@/components/knowledge/knowledge-map";
 import { LecturesView } from "@/components/lectures/lectures";
+import { SyllabusFillBanner } from "./syllabus-fill";
 
 const TABS = ["overview", "schedule", "people", "grades", "tasks", "attendance", "notes", "materials", "formulas", "flashcards", "practice", "mistakes", "knowledge-map", "lectures", "tutor"];
 
@@ -100,6 +101,8 @@ export function CourseWorkspace() {
           <CourseActions course={course} afterDelete={() => router.push("/courses")} />
         </div>
       </div>
+
+      <SyllabusFillBanner course={course} />
 
       <Tabs value={tab} onValueChange={setTab} className="min-w-0">
         <TabsList aria-label="Course sections">

@@ -66,4 +66,38 @@ test.describe("IUS integration", () => {
     await page.getByRole("tab", { name: "Knowledge Map" }).click();
     await expect(page.getByText(/Limits: The Idea of Limits/).first()).toBeVisible();
   });
+
+  test("an existing course is filled in from its syllabus without duplicates", async ({ page }) => {
+    await page.goto("/local?mode=demo");
+    await page.goto("/settings?tab=academic");
+    await page.getByRole("combobox", { name: "University" }).click();
+    await page.getByRole("option", { name: /International University of Sarajevo/ }).click();
+    await expect(page.getByRole("combobox", { name: "University" })).toContainText("International University of Sarajevo");
+
+    // Simulate a course added before one-click setup: grading plan only.
+    await page.goto("/courses/catalog");
+    await page.getByRole("tab", { name: "All courses" }).click();
+    await page.getByRole("textbox", { name: "Search the catalog" }).fill("MATH101");
+    await page.getByRole("button", { name: /Review and add MATH101/ }).click();
+    const sheet = page.getByRole("dialog");
+    for (const label of [/^Timetable/, /^Teaching staff/, /^Weekly topics/, /^Formula sheet/]) await sheet.getByLabel(label).click();
+    await sheet.getByRole("button", { name: "Add MATH101" }).click();
+    await expect(sheet).toBeHidden();
+
+    await page.goto("/courses");
+    await page.getByRole("link", { name: /Calculus I(?!I)/ }).first().click();
+    await page.getByRole("button", { name: "Fill in from syllabus" }).click();
+    const fill = page.getByRole("dialog");
+    await expect(fill.getByText(/Teaching staff — Leila Miller/)).toBeVisible();
+    await fill.getByRole("button", { name: "Fill in" }).click();
+    await expect(fill).toBeHidden();
+    await expect(page.getByRole("button", { name: "Fill in from syllabus" })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "People" }).click();
+    await expect(page.getByText("Leila Miller")).toHaveCount(1);
+    await page.getByRole("tab", { name: "Formulas" }).click();
+    await expect(page.getByText("Chain rule").first()).toBeVisible();
+    await page.getByRole("tab", { name: "Schedule" }).click();
+    await expect(page.getByText("09:00").first()).toBeVisible();
+  });
 });

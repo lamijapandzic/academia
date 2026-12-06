@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.1] — 2026-12-07
+
+### Added
+- **Fill in from syllabus** on IUS courses created before one-click setup: adds the chosen sections' timetable, teaching staff, Knowledge Map topics and formulas, skipping anything already there.
+
+### Fixed
+- Browsers could keep an old catalog snapshot (fetched with `force-cache`); catalog files are now requested with a version string.
+- Bosnian dates in browsers without Bosnian locale data (Chromium) fall back to Serbian Latin month names instead of "M12".
+
 ## [1.2.0] — 2026-12-07 — Restore, calendar subscriptions, more translations
 
 ### Added
