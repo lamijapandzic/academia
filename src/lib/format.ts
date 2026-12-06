@@ -3,8 +3,22 @@ import type { InstructorRole, SessionKind } from "@/lib/domain/types";
 
 let displayLocale = "en-GB";
 /** The locale dates are shown in; set by the app shell from the interface language. */
+/** Fallbacks for runtimes without locale data (Chromium ships no Bosnian; Serbian Latin uses the same month names). */
+const LOCALE_FALLBACKS: Record<string, string[]> = { "bs-BA": ["bs-BA", "sr-Latn-BA", "sr-Latn", "hr-HR"], "tr-TR": ["tr-TR"], "en-GB": ["en-GB"] };
+/** Checks real output: some runtimes claim a locale but print placeholder months like "M12". */
+function hasLocaleData(l: string): boolean {
+  try {
+    const month = new Intl.DateTimeFormat(l, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 11, 1)));
+    return !/^M\d+$/.test(month) && (l.startsWith("en") || month !== "December");
+  } catch {
+    return false;
+  }
+}
+export function resolveLocale(locale: string, supported: (l: string) => boolean = hasLocaleData): string {
+  return (LOCALE_FALLBACKS[locale] ?? [locale]).find(supported) ?? "en-GB";
+}
 export function setDisplayLocale(locale: string) {
-  displayLocale = locale;
+  displayLocale = resolveLocale(locale);
 }
 export function getDisplayLocale() {
   return displayLocale;

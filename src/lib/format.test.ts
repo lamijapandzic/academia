@@ -10,6 +10,12 @@ describe("display locale", () => {
     setDisplayLocale("bs-BA");
     expect(formatDate("2026-12-02", { day: "numeric", month: "long" })).toMatch(/^2\.? decembar$/);
   });
+  it("falls back when a runtime has no Bosnian locale data", async () => {
+    const { resolveLocale } = await import("./format");
+    expect(resolveLocale("bs-BA", (l) => l !== "bs-BA")).toBe("sr-Latn-BA");
+    expect(resolveLocale("bs-BA", () => false)).toBe("en-GB");
+    expect(resolveLocale("tr-TR", () => true)).toBe("tr-TR");
+  });
   it("picks the greeting for the time of day", () => {
     expect(greetingKey(8 * 60)).toBe("greeting.morning");
     expect(greetingKey(14 * 60)).toBe("greeting.afternoon");
