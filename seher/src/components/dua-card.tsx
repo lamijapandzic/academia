@@ -4,12 +4,14 @@ import { Check, Copy, Repeat } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { DuaEntry } from "@/content/duas";
+import { useReview } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { EvidenceBadge, StatusBadge } from "./evidence";
 import { Badge, Card, cx } from "./ui";
 
 export function DuaCard({ dua, className }: { dua: DuaEntry; className?: string }) {
   const { t, lang } = useT();
+  const review = useReview();
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -42,7 +44,7 @@ export function DuaCard({ dua, className }: { dua: DuaEntry; className?: string 
         <EvidenceBadge type={dua.evidence} />
         <span className="text-[12px] text-muted">{dua.ref}</span>
         {dua.repeat ? <Badge tone="gold">{t("dua.repeat", { n: dua.repeat })}</Badge> : null}
-        <StatusBadge status={dua.verification.status} />
+        <StatusBadge status={review.status("dua", dua.id, dua)} />
       </div>
       <div className="mt-3 flex gap-1 border-t border-border pt-3">
         <button type="button" onClick={copy} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink hover:bg-surface-2">

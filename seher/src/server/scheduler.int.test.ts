@@ -3,6 +3,7 @@
  * API, planner, dispatcher, retries, expiry, rescheduling, concurrency.
  * Run with: TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres npm run test:db
  */
+import { createStaff } from "./auth";
 import { createDecipheriv, createECDH, createHmac, randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -218,8 +219,7 @@ describe.skipIf(!ADMIN_URL)("scheduler + API on PostgreSQL", () => {
     await register(prefsWith(["event"], { eventOffsets: [7, 3, 1, 0] }), "https://push.test/a");
     const before = await pool.query("select id from notification_jobs where event_slug = 'raghaib' and state = 'pending'");
     expect(before.rowCount).toBe(1);
-    await pool.query("with u as (insert into auth.users default values returning id) insert into staff (user_id, role, display_name) select id, 'reviewer', 'R' from u");
-    const reviewer = (await pool.query("select user_id from staff")).rows[0].user_id;
+    const { id: reviewer } = await createStaff(pool, null, { email: `r${Date.now()}@seher.test`, name: "R", role: "reviewer" });
     await pool.query(
       "insert into event_occurrences (event_slug, country, hijri_year, gregorian_date, status) values ('raghaib', 'BA', 1449, '2027-12-02', 'estimated')",
     );

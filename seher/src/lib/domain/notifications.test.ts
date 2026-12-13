@@ -1,3 +1,5 @@
+import { registry } from "@/content/registry";
+import { reviewKey } from "@/content/review";
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "@/content/notification-templates";
 import {
@@ -82,6 +84,16 @@ describe("event reminders", () => {
   it("sends nothing religious in production mode until templates are published", () => {
     const jobs = planNotifications(DEV, base({ quietHours: null }), { now: new Date("2027-11-25T00:00:00Z"), horizonDays: 10, mode: "production" });
     expect(jobs.filter((j) => TEMPLATES[j.key.split("|")[3]].status !== "published")).toHaveLength(0);
+  });
+
+  it("sends a template in production once a reviewer published exactly that text", () => {
+    const opts = { now: new Date("2027-11-25T00:00:00Z"), horizonDays: 10, mode: "production" as const };
+    const prefs = base({ quietHours: null, categories: only(["event"]) });
+    const key = reviewKey("template", "night.7");
+    const sum = registry().find((r) => r.key === key)!.checksum;
+    const ok = planNotifications(DEV, prefs, { ...opts, published: { [key]: sum } });
+    expect(ok.map((j) => j.key.split("|")[3])).toEqual(["night.7"]);
+    expect(planNotifications(DEV, prefs, { ...opts, published: { [key]: "f".repeat(64) } })).toHaveLength(0);
   });
 });
 

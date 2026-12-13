@@ -3,14 +3,13 @@
 import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { DUA_CATEGORIES, DUA_CATEGORY_NAMES, DUAS, type DuaCategory } from "@/content/duas";
-import { CONTENT_MODE, isVisible } from "@/content/mode";
+import { DUA_CATEGORIES, DUA_CATEGORY_NAMES, type DuaCategory } from "@/content/duas";
+import { useReview, useVisibleDuas } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { fold } from "@/lib/text";
 import { DuaCard } from "./dua-card";
 import { Card, cx } from "./ui";
 
-const VISIBLE_DUAS = DUAS.filter((d) => isVisible(d.verification));
 
 export function DuasView() {
   const { t, lang } = useT();
@@ -20,11 +19,14 @@ export function DuasView() {
   const raw = params.get("c");
   const category = (DUA_CATEGORIES as readonly string[]).includes(raw ?? "") ? (raw as DuaCategory) : null;
   const [query, setQuery] = useState("");
+  const VISIBLE_DUAS = useVisibleDuas();
+  const review = useReview();
+  const anyUnreviewed = VISIBLE_DUAS.some((d) => review.status("dua", d.id, d) !== "published");
 
   const list = useMemo(() => {
     const q = fold(query.trim());
     return VISIBLE_DUAS.filter((d) => (!category || d.categories.includes(category)) && (!q || fold(`${d.transliteration[lang]} ${d.meaning[lang]} ${d.ref} ${d.context?.[lang] ?? ""}`).includes(q)));
-  }, [category, query, lang]);
+  }, [category, query, lang, VISIBLE_DUAS]);
 
   useEffect(() => {
     if (!location.hash) return;
@@ -33,13 +35,13 @@ export function DuasView() {
   }, []);
 
   const select = (c: DuaCategory | null) => router.replace(c ? `${path}?c=${c}` : path, { scroll: false });
-  const counts = useMemo(() => Object.fromEntries(DUA_CATEGORIES.map((c) => [c, VISIBLE_DUAS.filter((d) => d.categories.includes(c)).length])), []);
+  const counts = useMemo(() => Object.fromEntries(DUA_CATEGORIES.map((c) => [c, VISIBLE_DUAS.filter((d) => d.categories.includes(c)).length])), [VISIBLE_DUAS]);
 
   return (
     <div className="flex flex-col gap-5 animate-rise">
       <header className="pt-2">
         <h1 className="font-display text-[28px] font-medium leading-tight">{t("duas.title")}</h1>
-        {CONTENT_MODE === "preview" && VISIBLE_DUAS.length ? <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("duas.note")}</p> : null}
+        {anyUnreviewed ? <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("duas.note")}</p> : null}
       </header>
 
       {VISIBLE_DUAS.length === 0 ? (

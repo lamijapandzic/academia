@@ -30,6 +30,20 @@ export function formatHijri(lang: Lang, h: HijriDate, opts: { year?: boolean } =
   return lang === "bs" ? `${h.day}. ${m}${showYear ? ` ${h.year}.` : ""}` : `${h.day} ${m}${showYear ? ` ${h.year}` : ""}`;
 }
 
+/**
+ * An instant (ISO timestamp) in the viewer's local time: "13. decembar 2026. 12:44".
+ * Built from our own month names, because browsers do not all ship Bosnian locale data.
+ */
+export function formatTimestamp(lang: Lang, at: string, opts: { seconds?: boolean } = {}): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(at))
+      .map((p) => [p.type, p.value]),
+  );
+  const time = `${parts.hour}:${parts.minute}${opts.seconds ? `:${parts.second}` : ""}`;
+  return `${formatGregorian(lang, `${parts.year}-${parts.month}-${parts.day}`)} ${time}`;
+}
+
 export function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(total / 3600);

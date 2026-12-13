@@ -76,9 +76,10 @@ export function PrayerView() {
             <button type="button" onClick={() => setOffsetDays((d) => d - 1)} aria-label={t("cal.prev")} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2">
               <ChevronLeft className="h-5 w-5" aria-hidden />
             </button>
-            <button type="button" onClick={() => setOffsetDays(0)} className="min-h-11 rounded-xl px-3 text-center" aria-label={`${formatGregorian(lang, selectedDate, { weekday: true })}. ${t("cal.today")}`}>
+            <button type="button" onClick={() => setOffsetDays(0)} className="min-h-11 rounded-xl px-3 text-center">
               <span className="block text-[15px] font-medium">{formatGregorian(lang, selectedDate, { weekday: true })}</span>
               <span className="block text-[12px] text-gold-ink tabular">{formatHijri(lang, toHijri(selectedDate))}</span>
+              <span className="sr-only">. {t("cal.today")}</span>
             </button>
             <button type="button" onClick={() => setOffsetDays((d) => d + 1)} aria-label={t("cal.next")} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2">
               <ChevronRight className="h-5 w-5" aria-hidden />

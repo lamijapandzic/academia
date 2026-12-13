@@ -7,7 +7,7 @@ prayer times, Hijri calendar, blessed nights and important dates, in Bosnian
 Read [`docs/PLAN.md`](docs/PLAN.md) for the naming study, brand, architecture,
 database design, platform limits and phase plan.
 
-## What works today (Phases 1–2)
+## What works today (Phases 1–4)
 
 - Onboarding: language, city (geolocation → nearest supported city, or search), optional name.
 - Home: greeting, Gregorian + Hijri date, city, live next-prayer countdown, today's times, next events, quick access.
@@ -22,6 +22,17 @@ database design, platform limits and phase plan.
 - **Daily hadith** with Arabic, translation, narrator, collection and number, grading, explanation and a 14-day archive.
 - **Dua library**: 31 duas in 17 categories with Arabic, transliteration, meaning, source and grade; search; copy.
 - **Tesbih**: counter with targets (33/99/100/custom), rounds, daily total, vibration, selectable dhikr; stored on the device only.
+- **Ramadan centre**: countdown before Ramadan, day N of Ramadan during it, today's sehur and iftar, full timetable
+  with the last ten nights marked, and links to iftar duas, Laylat al-Qadr and reminders.
+- **Worship tracker** (device only): five prayers per day, fasts (Ramadan / voluntary / qada), Quran pages, streak,
+  weekly and Ramadan summaries, qada balance, JSON export/import and delete.
+- **Offline**: the service worker precaches every page and event page after the first visit; app shortcuts
+  (Vaktija, Kalendar, Ramazan, Tesbih).
+- **Admin panel** (`/admin`): staff accounts (editor / reviewer / admin), review workflow Draft → Awaiting
+  verification → Verified → Published → Archived bound to the exact text (SHA-256), recording official
+  IZ BiH / Diyanet dates with a source, append-only audit log. See [`docs/SECURITY.md`](docs/SECURITY.md).
+- Tests: unit (Vitest), PostgreSQL integration (migrations, RLS, scheduler, admin), Playwright end-to-end
+  and axe accessibility checks on every page in light and dark mode.
 
 ## What is deliberately labelled, not faked
 
@@ -44,6 +55,11 @@ npm run dev      # http://localhost:3000
 npm run check    # typecheck + unit tests
 npm run build && npm start
 TEST_DATABASE_URL=postgres://… npm run test:db   # PostgreSQL integration tests
+npm run build && npm run test:e2e                # Playwright + axe (PLAYWRIGHT_CHROMIUM_PATH optional)
+DATABASE_URL=postgres://… npm run admin:create -- you@example.org "Ime Prezime" admin
 ```
+
+The first admin signs in at `/admin` with the printed one-time password and must change it.
+Then: *Sinhronizuj sadržaj* (admin) loads every text into the review queue.
 
 Copy `.env.example` to `.env.local` to configure notifications.

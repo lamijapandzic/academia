@@ -1,6 +1,6 @@
 # Seher — product, architecture and delivery plan
 
-Status: Phases 1 and 2 built. This document is the source of truth for scope;
+Status: Phases 1–4 built (see the table in §7 for what each still needs). This document is the source of truth for scope;
 anything not marked **built** below does not exist yet.
 
 ## 1. Naming
@@ -133,5 +133,5 @@ planner re-creates them. Expired subscriptions (HTTP 404/410) get
 | 1 | Naming, design system, shell, onboarding, BS/TR switching, home, calendar, prayer times (calculated, labelled) | **built** |
 | 1b | Official IZ BiH + Diyanet timetable ingestion | planned — needs data access |
 | 2 | PostgreSQL schema (Supabase-compatible), Web Push + scheduler, event reminders, daily hadith, duas, tasbih | **built** — needs a provisioned database, VAPID keys and a cron; device delivery via real push services still to test |
-| 3 | Ramadan centre, worship tracker, offline improvements, Capacitor wrapper for widgets | planned |
-| 4 | Admin + verification workflow, audit, security review, e2e + a11y tests | planned |
+| 3 | Ramadan centre, worship tracker, offline improvements, Capacitor wrapper for widgets | **built** except widgets: home-screen widgets and adhan sound need a native (Capacitor) app; the PWA offers manifest shortcuts instead |
+| 4 | Admin + verification workflow, audit, security review, e2e + a11y tests | **built** — needs named qualified reviewers; staff 2FA recommended before launch (`docs/SECURITY.md`) |

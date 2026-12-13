@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DHIKR } from "@/content/dhikr";
 import { duaById } from "@/content/duas";
-import { isVisible } from "@/content/mode";
+import { useReview } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
 import { Button, Card, Skeleton, cx } from "./ui";
@@ -54,6 +54,7 @@ export function TasbihView() {
   const { t, lang } = useT();
   const day = useDay();
   const params = useSearchParams();
+  const review = useReview();
   const [s, setS] = useState<TasbihState | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const applied = useRef(false);
@@ -70,7 +71,7 @@ export function TasbihView() {
     }
     const dua = params.get("dua");
     const target = Number(params.get("target"));
-    if (dua && duaById(dua) && isVisible(duaById(dua)!.verification)) {
+    if (dua && duaById(dua) && review.visible("dua", dua, duaById(dua)!)) {
       if (st.dhikr !== `dua:${dua}`) {
         st.count = 0;
         st.rounds = 0;
@@ -81,7 +82,7 @@ export function TasbihView() {
       st.target = target;
     }
     setS(st);
-  }, [today, params]);
+  }, [today, params, review]);
 
   useEffect(() => {
     if (!s) return;
@@ -153,7 +154,6 @@ export function TasbihView() {
           <button
             type="button"
             onClick={tap}
-            aria-label={t("tasbih.increment", { n: s.count })}
             className="relative flex h-64 w-64 select-none items-center justify-center rounded-full bg-hero text-hero-ink shadow-soft transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none [touch-action:manipulation] [-webkit-tap-highlight-color:transparent]"
           >
             <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 240 240" aria-hidden>
@@ -173,6 +173,7 @@ export function TasbihView() {
                 />
               ) : null}
             </svg>
+            <span className="sr-only">{t("tasbih.increment", { n: s.count })}</span>
             <span className="relative flex flex-col items-center" aria-hidden>
               <span className="text-[72px] font-light leading-none tabular">{s.count}</span>
               <span className="mt-2 text-[13px] text-hero-muted tabular">{s.target > 0 ? `/ ${s.target}` : t("tasbih.tap")}</span>

@@ -6,13 +6,15 @@
  * reschedule. Nothing here depends on the app being open.
  */
 import { renderTemplate, EVENT_FORMS, TEMPLATES, templateCategory } from "@/content/notification-templates";
-import { isVisible } from "@/content/mode";
+import { templateContent } from "@/content/registry";
+import { effectiveStatus, NONE_PUBLISHED, reviewKey, visibleStatus, type Published } from "@/content/review";
 import type { Lang } from "@/content/types";
 import { HADITHS } from "@/content/hadiths";
 import { DUAS } from "@/content/duas";
 import { HIJRI_MONTHS, MESSAGES, WEEKDAYS } from "@/lib/i18n/messages";
 import { cityById } from "./cities";
 import { itemForDate } from "./daily";
+import { isRamadanDay } from "./ramadan";
 import { eventDef, occurrencesForHijriYear, type VerifiedDate } from "./events";
 import { toHijri } from "./hijri";
 import { QUIET_HOURS_EXEMPT, type NotificationCategory, type NotificationPrefs } from "./notification-prefs";
@@ -34,6 +36,8 @@ export interface PlanOptions {
   horizonDays?: number;
   overrides?: VerifiedDate[];
   mode?: "preview" | "production";
+  /** Reviewer-published content (key → checksum) from the database. */
+  published?: Published;
 }
 
 const SEHUR_MINUTES_BEFORE = 45;
@@ -65,6 +69,7 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
   if (!city) return [];
   const lang: Lang = prefs.lang;
   const mode = opts.mode ?? "preview";
+  const published = opts.published ?? NONE_PUBLISHED;
   const horizon = opts.horizonDays ?? 3;
   const now = opts.now;
   const today = wallClock(now, city.timeZone).date;
@@ -79,7 +84,7 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
     meta: { ref: string; url: string; eventSlug?: string; hijriYear?: number },
   ) => {
     const tpl = TEMPLATES[tplId];
-    if (!isVisible({ status: tpl.status, reviewer: null, verifiedAt: null }, mode)) return;
+    if (!visibleStatus(tpl.status === "published" ? "published" : effectiveStatus(published, reviewKey("template", tplId), templateContent(tplId), tpl.status), mode)) return;
     const category = templateCategory(tplId);
     const slot = QUIET_HOURS_EXEMPT.includes(category) ? at : applyQuietHours(at.date, at.minutes, prefs.quietHours);
     const sendAt = zonedInstant(slot.date, slot.minutes, city.timeZone);
@@ -130,7 +135,7 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
     const wd = weekdayOf(date);
     const day = prayerDay(city, date);
     const t = day.times;
-    const ramadanDay = h.month === 9;
+    const ramadanDay = isRamadanDay(date, city.country, opts.overrides);
 
     if (on("prayer")) {
       for (const p of prefs.prayers as PrayerKey[]) {
@@ -163,12 +168,12 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
       if (ram !== null && (ram === 30 || ram === 14)) push("ramadan_countdown", { n: ram }, { date, minutes: 10 * 60 }, { ref: `${h.year}:${ram}`, url: "/calendar/ramadan-start" });
     }
     if (on("daily_hadith")) {
-      const pool = HADITHS.filter((x) => isVisible(x.verification, mode));
+      const pool = HADITHS.filter((x) => visibleStatus(effectiveStatus(published, reviewKey("hadith", x.id), x, x.verification.status), mode));
       const hd = itemForDate(date, pool);
       if (hd) push("daily_hadith", { text: truncate(hd.text[lang]) }, { date, minutes: 8 * 60 }, { ref: date, url: "/hadith" });
     }
     if (on("daily_dua")) {
-      const pool = DUAS.filter((x) => isVisible(x.verification, mode));
+      const pool = DUAS.filter((x) => visibleStatus(effectiveStatus(published, reviewKey("dua", x.id), x, x.verification.status), mode));
       const du = itemForDate(date, pool);
       if (du) push("daily_dua", { text: truncate(du.meaning[lang]) }, { date, minutes: 20 * 60 + 30 }, { ref: date, url: `/duas#${du.id}` });
     }

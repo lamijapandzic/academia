@@ -1,6 +1,6 @@
 "use client";
 
-import { BookHeart, CalendarDays, CircleDot, Clock, House, ScrollText, Settings } from "lucide-react";
+import { BookHeart, CalendarDays, CircleDot, Clock, House, Moon, NotebookPen, ScrollText, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -22,8 +22,10 @@ const NAV: { href: string; key: MessageKey; icon: typeof House }[] = [
 /** Desktop sidebar has room for the secondary sections too. */
 const SIDEBAR: typeof NAV = [
   ...NAV.slice(0, 4),
+  { href: "/ramadan", key: "nav.ramadan", icon: Moon },
   { href: "/hadith", key: "nav.hadith", icon: ScrollText },
   { href: "/tasbih", key: "nav.tasbih", icon: CircleDot },
+  { href: "/tracker", key: "nav.tracker", icon: NotebookPen },
   NAV[4],
 ];
 
@@ -75,6 +77,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", onChange);
   }, [prefs]);
 
+  // The editorial panel has its own layout and needs no onboarding.
+  if (path.startsWith("/admin")) return <>{children}</>;
   if (!prefs) return <Splash />;
   if (!prefs.onboarded) return <Onboarding />;
 

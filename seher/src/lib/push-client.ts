@@ -85,7 +85,10 @@ export function detectSupport(): PushSupport {
 
 export async function fetchServerConfig(): Promise<{ enabled: boolean; publicKey: string | null }> {
   const res = await fetch("/api/push/config", { cache: "no-store" });
-  if (!res.ok) return { enabled: false, publicKey: null };
+  if (!res.ok) {
+    await res.body?.cancel();
+    return { enabled: false, publicKey: null };
+  }
   return res.json();
 }
 
@@ -185,7 +188,10 @@ export async function sendTestPush(): Promise<boolean> {
   const { token } = read();
   if (!token) return false;
   const res = await fetch("/api/push/test", { method: "POST", headers: authHeaders(token) });
-  if (!res.ok) return false;
+  if (!res.ok) {
+    await res.body?.cancel();
+    return false;
+  }
   return ((await res.json()) as { sent: boolean }).sent;
 }
 
@@ -204,5 +210,9 @@ export async function fetchPushStatus(): Promise<{ jobs: StatusJob[]; activeSubs
     write({ ...read(), token: null });
     return null;
   }
-  return res.ok ? res.json() : null;
+  if (!res.ok) {
+    await res.body?.cancel();
+    return null;
+  }
+  return res.json();
 }

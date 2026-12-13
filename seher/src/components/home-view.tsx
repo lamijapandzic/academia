@@ -1,12 +1,12 @@
 "use client";
 
-import { Bell, BookHeart, CalendarDays, ChevronRight, CircleDot, Clock, Info, MapPin } from "lucide-react";
+import { Bell, BookHeart, CalendarDays, ChevronRight, CircleDot, Clock, Info, MapPin, Moon, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
-import { DUAS } from "@/content/duas";
-import { isVisible } from "@/content/mode";
 import { itemForDate } from "@/lib/domain/daily";
 import { upcomingOccurrences } from "@/lib/domain/events";
+import { ramadanInfo } from "@/lib/domain/ramadan";
+import { useOverrides, useReview, useVisibleDuas, useVisibleHadiths } from "@/lib/content-status";
 import { toHijri } from "@/lib/domain/hijri";
 import { PRAYER_KEYS } from "@/lib/domain/prayer-calc";
 import { formatMinutes, zonedInstant } from "@/lib/domain/time";
@@ -15,27 +15,29 @@ import { usePrefs, useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
 import { EvidenceBadge, StatusBadge } from "./evidence";
 import { EventRow } from "./event-row";
-import { VISIBLE_HADITHS } from "./hadith-view";
 import { GeoPattern } from "./pattern";
 import { Badge, Card, cx, SectionTitle, Skeleton } from "./ui";
-
-const VISIBLE_DUAS = DUAS.filter((d) => isVisible(d.verification));
 
 export function HomeView() {
   const prefs = usePrefs();
   const { t, lang } = useT();
   const day = useDay();
+  const overrides = useOverrides();
+  const review = useReview();
+  const hadithPool = useVisibleHadiths();
+  const duaPool = useVisibleDuas();
   const today = day?.wall.date;
   const country = day?.city.country;
 
   const upcoming = useMemo(
-    () => (today && country ? upcomingOccurrences(today, country, 400).slice(0, 2) : []),
-    [today, country],
+    () => (today && country ? upcomingOccurrences(today, country, 400, { overrides }).slice(0, 2) : []),
+    [today, country, overrides],
   );
 
   if (!day || !prefs) return <HomeSkeleton />;
-  const hadith = itemForDate(day.wall.date, VISIBLE_HADITHS);
-  const dua = itemForDate(day.wall.date, VISIBLE_DUAS);
+  const ramadan = ramadanInfo(day.wall.date, day.city.country, overrides);
+  const hadith = itemForDate(day.wall.date, hadithPool);
+  const dua = itemForDate(day.wall.date, duaPool);
 
   const { city, now, wall, next, current } = day;
   const hijri = toHijri(wall.date);
@@ -139,6 +141,19 @@ export function HomeView() {
         </Card>
       </div>
 
+      {ramadan && (ramadan.phase === "during" || ramadan.daysUntil <= 60) ? (
+        <Link href="/ramadan" className="flex items-center gap-4 rounded-[var(--radius-card)] border border-gold/40 bg-gold/10 p-4 transition-colors hover:bg-gold/15">
+          <Moon className="h-6 w-6 shrink-0 text-gold-ink" aria-hidden />
+          <span className="flex-1">
+            <span className="block text-[15px] font-medium">
+              {ramadan.phase === "during" ? t("ram.dayOf", { n: ramadan.day, total: ramadan.span.days }) : `${t("ram.untilLabel")}: ${t("ram.days", { n: ramadan.daysUntil })}`}
+            </span>
+            <span className="block text-[13px] text-muted">{t("nav.ramadan")} · {t(`status.${ramadan.span.startStatus}`)}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted" aria-hidden />
+        </Link>
+      ) : null}
+
       {/* Upcoming event */}
       <section aria-labelledby="up-title">
         <SectionTitle
@@ -186,7 +201,7 @@ export function HomeView() {
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Badge tone="primary">{t(`hadith.grade.${hadith.grading}`)}</Badge>
-                  <StatusBadge status={hadith.verification.status} />
+                  <StatusBadge status={review.status("hadith", hadith.id, hadith)} />
                 </div>
               </Card>
             </section>
@@ -212,7 +227,7 @@ export function HomeView() {
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <EvidenceBadge type={dua.evidence} />
                   <span className="text-[12px] text-muted">{dua.ref}</span>
-                  <StatusBadge status={dua.verification.status} />
+                  <StatusBadge status={review.status("dua", dua.id, dua)} />
                 </div>
                 <Link href={`/duas#${dua.id}`} className="mt-3 inline-flex min-h-10 items-center text-[13px] font-medium text-primary underline-offset-4 hover:underline dark:text-gold-ink">
                   {t("home.more")}
@@ -226,22 +241,24 @@ export function HomeView() {
       {/* Quick access */}
       <section aria-labelledby="quick-title">
         <SectionTitle id="quick-title">{t("home.quick")}</SectionTitle>
-        <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+        <div className="grid grid-cols-4 gap-2 sm:gap-3 lg:grid-cols-8">
           {[
             { href: "/prayer?view=month", icon: Clock, label: t("home.quickPrayer") },
             { href: "/calendar", icon: CalendarDays, label: t("home.quickCalendar") },
+            { href: "/ramadan", icon: Moon, label: t("nav.ramadan") },
             { href: "/duas", icon: BookHeart, label: t("nav.duas") },
             { href: "/tasbih", icon: CircleDot, label: t("nav.tasbih") },
+            { href: "/tracker", icon: NotebookPen, label: t("nav.tracker") },
             { href: "/settings/notifications", icon: Bell, label: t("nav.notifications") },
             { href: "/settings#city", icon: MapPin, label: t("home.quickCity") },
           ].map(({ href, icon: Icon, label }) => (
             <Link
               key={href}
               href={href}
-              className="flex min-h-24 flex-col items-start justify-between rounded-2xl border border-border bg-surface p-3.5 shadow-soft transition-colors hover:bg-surface-2"
+              className="flex min-h-24 flex-col items-start justify-between gap-2 rounded-2xl border border-border bg-surface p-3 shadow-soft transition-colors hover:bg-surface-2"
             >
               <Icon className="h-5 w-5 text-primary dark:text-gold-ink" aria-hidden />
-              <span className="text-[13px] font-medium leading-snug text-ink">{label}</span>
+              <span className="text-[12px] font-medium leading-snug text-ink sm:text-[13px]">{label}</span>
             </Link>
           ))}
         </div>

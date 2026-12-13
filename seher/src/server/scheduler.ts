@@ -7,6 +7,8 @@
  *                overlap), send to every live subscription, record deliveries,
  *                retry with back-off, expire 404/410 subscriptions.
  */
+import type { Published } from "@/content/review";
+import { publishedMap } from "./content-admin";
 import type { Pool, PoolClient } from "pg";
 import { CONTENT_MODE } from "@/content/mode";
 import type { CountryCode } from "@/lib/domain/cities";
@@ -83,9 +85,20 @@ function insertJob(c: PoolClient, deviceId: string, j: PlannedJob) {
   );
 }
 
-export async function planDevice(pool: Pool, device: DeviceRow, now: Date, overrides: VerifiedDate[], mode = CONTENT_MODE) {
+export interface PlanContext {
+  overrides: VerifiedDate[];
+  published: Published;
+}
+
+/** Officially recorded dates and reviewer-published texts, loaded once per planning run. */
+export async function loadPlanContext(db: Pick<Pool, "query">): Promise<PlanContext> {
+  const [overrides, published] = await Promise.all([loadOverrides(db), publishedMap(db)]);
+  return { overrides, published };
+}
+
+export async function planDevice(pool: Pool, device: DeviceRow, now: Date, ctx: PlanContext, mode = CONTENT_MODE) {
   const prefs = notificationPrefsSchema.parse(device.prefs);
-  const planned = planNotifications(device.id, prefs, { now, overrides, mode });
+  const planned = planNotifications(device.id, prefs, { now, overrides: ctx.overrides, published: ctx.published, mode });
   return tx(pool, async (c) => {
     // Lock the device row so concurrent planners for it serialise.
     await c.query("select 1 from devices where id = $1 for update", [device.id]);
@@ -111,7 +124,7 @@ export async function planDevice(pool: Pool, device: DeviceRow, now: Date, overr
 }
 
 export async function planDue(pool: Pool, now: Date, limit = 200) {
-  const overrides = await loadOverrides(pool);
+  const ctx = await loadPlanContext(pool);
   const { rows } = await pool.query<DeviceRow>(
     `select d.id, d.lang, d.location_id, d.prefs, d.planned_at from devices d
       where (d.planned_at is null or d.planned_at < $1)
@@ -122,7 +135,7 @@ export async function planDue(pool: Pool, now: Date, limit = 200) {
   const totals = { devices: 0, inserted: 0, updated: 0, cancelled: 0, errors: 0 };
   for (const d of rows) {
     try {
-      const r = await planDevice(pool, d, now, overrides);
+      const r = await planDevice(pool, d, now, ctx);
       totals.devices++;
       totals.inserted += r.inserted;
       totals.updated += r.updated;

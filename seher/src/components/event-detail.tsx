@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { duaById } from "@/content/duas";
 import { EVENT_CONTENT } from "@/content/events";
-import { isVisible } from "@/content/mode";
 import { upcomingOccurrences, type EventId } from "@/lib/domain/events";
+import { useOverrides, useReview } from "@/lib/content-status";
+import { visibleStatus } from "@/content/review";
 import { useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
 import { EventIcon, useOccurrenceLabels } from "./event-row";
@@ -19,18 +20,21 @@ import { Badge, Card, SectionTitle, Skeleton } from "./ui";
 export function EventDetail({ id }: { id: EventId }) {
   const { t, lang } = useT();
   const day = useDay();
+  const overrides = useOverrides();
+  const review = useReview();
   const labels = useOccurrenceLabels();
   const c = EVENT_CONTENT[id];
   const today = day?.wall.date;
   const country = day?.city.country;
   const dates = useMemo(
-    () => (today && country ? upcomingOccurrences(today, country, 800, { includeWhiteDays: true }).filter((o) => o.eventId === id).slice(0, 3) : []),
-    [today, country, id],
+    () => (today && country ? upcomingOccurrences(today, country, 800, { includeWhiteDays: true, overrides }).filter((o) => o.eventId === id).slice(0, 3) : []),
+    [today, country, id, overrides],
   );
 
   if (!day) return <Skeleton className="mt-2 h-96 w-full rounded-[var(--radius-card)]" />;
   const next = dates[0];
-  const showContent = isVisible(c.verification);
+  const status = review.status("event", id, c);
+  const showContent = visibleStatus(status);
 
   return (
     <article className="flex flex-col gap-5 animate-rise">
@@ -55,11 +59,11 @@ export function EventDetail({ id }: { id: EventId }) {
         </div>
       </header>
 
-      {showContent && c.verification.status !== "published" ? (
+      {showContent && status !== "published" ? (
       <aside className="flex gap-3 rounded-2xl border border-border bg-surface-2 p-4">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-gold-ink" aria-hidden />
         <div>
-          <p className="text-[14px] font-semibold">{t(`status.${c.verification.status}`)}</p>
+          <p className="text-[14px] font-semibold">{t(`status.${status}`)}</p>
           <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("status.contentNote")}</p>
         </div>
       </aside>

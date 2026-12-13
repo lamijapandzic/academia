@@ -10,6 +10,7 @@ import { toHijri } from "@/lib/domain/hijri";
 import { daysInMonth, parseISODate, toISODate, weekdayOf } from "@/lib/domain/time";
 import { formatGregorian, formatHijri } from "@/lib/i18n/format";
 import { GREGORIAN_MONTHS, HIJRI_MONTHS, WEEKDAYS_SHORT } from "@/lib/i18n/messages";
+import { useOverrides } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
 import { EventRow } from "./event-row";
@@ -68,6 +69,7 @@ export function CalendarView() {
 type Country = NonNullable<ReturnType<typeof useDay>>["city"]["country"];
 
 function MonthView({ today, country }: { today: string; country: Country }) {
+  const overrides = useOverrides();
   const { t, lang } = useT();
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState(today);
@@ -82,10 +84,10 @@ function MonthView({ today, country }: { today: string; country: Country }) {
     const lead = (weekdayOf(first) + 6) % 7; // Monday-first
     const days = Array.from({ length: n }, (_, i) => {
       const date = toISODate(year, month, i + 1);
-      return { date, hijri: toHijri(date), events: occurrencesOn(date, country).filter((o) => o.eventId !== "white-days"), white: isWhiteDay(date), monThu: isMonThu(date) };
+      return { date, hijri: toHijri(date), events: occurrencesOn(date, country, overrides).filter((o) => o.eventId !== "white-days"), white: isWhiteDay(date), monThu: isMonThu(date) };
     });
     return { lead, days };
-  }, [year, month, country]);
+  }, [year, month, country, overrides]);
 
   const hFirst = cells.days[0].hijri;
   const hLast = cells.days[cells.days.length - 1].hijri;
@@ -95,9 +97,9 @@ function MonthView({ today, country }: { today: string; country: Country }) {
       : `${HIJRI_MONTHS[lang][hFirst.month - 1]} – ${HIJRI_MONTHS[lang][hLast.month - 1]} ${hLast.year}${lang === "bs" ? "." : ""}`;
 
   const sel = useMemo(() => {
-    const events = occurrencesOn(selected, country);
+    const events = occurrencesOn(selected, country, overrides);
     return { events, white: isWhiteDay(selected), monThu: isMonThu(selected) };
-  }, [selected, country]);
+  }, [selected, country, overrides]);
   const weekdayOrder = [1, 2, 3, 4, 5, 6, 0];
 
   return (
@@ -117,9 +119,9 @@ function MonthView({ today, country }: { today: string; country: Country }) {
             <ChevronRight className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center" role="grid" aria-label={`${GREGORIAN_MONTHS[lang][month - 1]} ${year}`}>
+        <div className="grid grid-cols-7 gap-1 text-center" role="group" aria-label={`${GREGORIAN_MONTHS[lang][month - 1]} ${year}`}>
           {weekdayOrder.map((w) => (
-            <div key={w} role="columnheader" className="pb-1 text-[11px] font-medium uppercase text-muted">
+            <div key={w} aria-hidden className="pb-1 text-[11px] font-medium uppercase text-muted">
               {WEEKDAYS_SHORT[lang][w]}
             </div>
           ))}
@@ -134,10 +136,8 @@ function MonthView({ today, country }: { today: string; country: Country }) {
               <button
                 key={c.date}
                 type="button"
-                role="gridcell"
-                aria-selected={isSel}
+                aria-pressed={isSel}
                 aria-current={isToday ? "date" : undefined}
-                aria-label={`${formatGregorian(lang, c.date, { weekday: true })}, ${formatHijri(lang, c.hijri)}${hasEvent ? `, ${c.events.map((e) => EVENT_CONTENT[e.eventId].name[lang]).join(", ")}` : ""}`}
                 onClick={() => setSelected(c.date)}
                 className={cx(
                   "relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-xl text-[15px] transition-colors duration-150",
@@ -145,8 +145,9 @@ function MonthView({ today, country }: { today: string; country: Country }) {
                   isToday && !isSel && "ring-1 ring-gold",
                 )}
               >
-                <span className={cx("tabular leading-none", isToday && "font-semibold")}>{parseISODate(c.date).day}</span>
-                <span className={cx("mt-1 text-[10px] leading-none tabular", isSel ? "text-primary-ink/80" : "text-muted")}>{c.hijri.day}</span>
+                <span className="sr-only">{`${formatGregorian(lang, c.date, { weekday: true })}, ${formatHijri(lang, c.hijri)}${hasEvent ? `, ${c.events.map((e) => EVENT_CONTENT[e.eventId].name[lang]).join(", ")}` : ""}`}</span>
+                <span aria-hidden className={cx("tabular leading-none", isToday && "font-semibold")}>{parseISODate(c.date).day}</span>
+                <span aria-hidden className={cx("mt-1 text-[10px] leading-none tabular", isSel ? "text-primary-ink/80" : "text-muted")}>{c.hijri.day}</span>
                 <span className="absolute bottom-1 flex gap-0.5">
                   {hasEvent ? <span className={cx("h-1.5 w-1.5 rounded-full", isSel ? "bg-primary-ink" : "bg-gold")} /> : null}
                   {c.monThu && !hasEvent ? <span className={cx("h-1 w-1 rounded-full", isSel ? "bg-primary-ink/60" : "bg-muted/50")} /> : null}
@@ -190,9 +191,10 @@ function MonthView({ today, country }: { today: string; country: Country }) {
 }
 
 function YearView({ today, country }: { today: string; country: Country }) {
+  const overrides = useOverrides();
   const { t, lang } = useT();
   const [hy, setHy] = useState(() => toHijri(today).year);
-  const list = useMemo(() => occurrencesForHijriYear(hy, country).filter((o) => o.eventId !== "white-days"), [hy, country]);
+  const list = useMemo(() => occurrencesForHijriYear(hy, country, overrides).filter((o) => o.eventId !== "white-days"), [hy, country, overrides]);
   const byMonth = useMemo(() => {
     const m = new Map<number, typeof list>();
     for (const o of list) m.set(o.hijri.month, [...(m.get(o.hijri.month) ?? []), o]);
@@ -223,7 +225,8 @@ function YearView({ today, country }: { today: string; country: Country }) {
 }
 
 function UpcomingView({ today, country }: { today: string; country: Country }) {
-  const list = useMemo(() => upcomingOccurrences(today, country, 370), [today, country]);
+  const overrides = useOverrides();
+  const list = useMemo(() => upcomingOccurrences(today, country, 370, { overrides }), [today, country, overrides]);
   return (
     <Card className="p-1.5">
       {list.map((o) => (

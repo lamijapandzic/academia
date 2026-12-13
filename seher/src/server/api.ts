@@ -11,7 +11,7 @@ import { serverConfig, type ServerConfig } from "./env";
 import { bearer, clientKey, createLimiter, error, isCrossOrigin, json, readJson } from "./http";
 import { getPool } from "./db";
 import { createPushSender, type PushSender } from "./push-sender";
-import { dispatchDue, planDevice, planDue, loadOverrides } from "./scheduler";
+import { dispatchDue, loadPlanContext, planDevice, planDue } from "./scheduler";
 
 const subscriptionSchema = z.object({
   endpoint: z.string().url().max(1000).startsWith("https://"),
@@ -67,7 +67,7 @@ export async function register(req: Request, deps: ApiDeps): Promise<Response> {
   }
   await upsertSubscription(pool, deviceId, body.data.subscription);
   // Plan immediately so reminders exist even before the next cron tick.
-  await planDevice(pool, { id: deviceId, lang: body.data.prefs.lang, location_id: body.data.prefs.cityId, prefs: body.data.prefs, planned_at: null }, deps.now(), await loadOverrides(pool));
+  await planDevice(pool, { id: deviceId, lang: body.data.prefs.lang, location_id: body.data.prefs.cityId, prefs: body.data.prefs, planned_at: null }, deps.now(), await loadPlanContext(pool));
   return json({ ok: true, ...(newToken ? { token: newToken } : {}) }, newToken ? 201 : 200);
 }
 
@@ -82,7 +82,7 @@ export async function savePrefs(req: Request, deps: ApiDeps): Promise<Response> 
   const body = await readJson(req, prefsBodySchema);
   if (!body.ok) return body.res;
   await updatePrefs(pool, device.id, body.data.prefs);
-  await planDevice(pool, { ...device, prefs: body.data.prefs, planned_at: null }, deps.now(), await loadOverrides(pool));
+  await planDevice(pool, { ...device, prefs: body.data.prefs, planned_at: null }, deps.now(), await loadPlanContext(pool));
   return json({ ok: true });
 }
 

@@ -62,7 +62,7 @@ export interface VerifiedDate {
   verifiedAt: string;
 }
 
-/** Only entries approved by a named reviewer belong here. Empty until Phase 4. */
+/** Built-in confirmed dates (none). Reviewed dates come from the database at runtime. */
 export const VERIFIED_DATES: VerifiedDate[] = [];
 
 export interface Occurrence {
@@ -151,10 +151,10 @@ export function upcomingOccurrences(
 }
 
 /** Occurrences touching a civil date (for calendar cells). */
-export function occurrencesOn(date: string, country: CountryCode): Occurrence[] {
+export function occurrencesOn(date: string, country: CountryCode, overrides: VerifiedDate[] = VERIFIED_DATES): Occurrence[] {
   const y = toHijri(date).year;
   return [y - 1, y, y + 1]
-    .flatMap((yr) => occurrencesForHijriYear(yr, country))
+    .flatMap((yr) => occurrencesForHijriYear(yr, country, overrides))
     .filter((o) => o.start <= date && date <= o.end);
 }
 

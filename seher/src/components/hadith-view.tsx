@@ -2,8 +2,8 @@
 
 import { ChevronDown, ScrollText } from "lucide-react";
 import { useMemo } from "react";
-import { HADITHS, type Hadith } from "@/content/hadiths";
-import { isVisible } from "@/content/mode";
+import type { Hadith } from "@/content/hadiths";
+import { useReview, useVisibleHadiths } from "@/lib/content-status";
 import { itemForDate } from "@/lib/domain/daily";
 import { addDays } from "@/lib/domain/time";
 import { formatGregorian } from "@/lib/i18n/format";
@@ -12,10 +12,10 @@ import { useDay } from "@/lib/use-day";
 import { StatusBadge } from "./evidence";
 import { Badge, Card, SectionTitle, Skeleton } from "./ui";
 
-export const VISIBLE_HADITHS = HADITHS.filter((h) => isVisible(h.verification));
 
 export function HadithBody({ hadith, large = false }: { hadith: Hadith; large?: boolean }) {
   const { t, lang } = useT();
+  const review = useReview();
   return (
     <>
       <p className={large ? "arabic text-[24px] leading-[2.1]" : "arabic text-[20px] leading-[2]"} lang="ar">
@@ -40,7 +40,7 @@ export function HadithBody({ hadith, large = false }: { hadith: Hadith; large?: 
       <div className="mt-3 flex flex-wrap gap-2">
         <Badge tone="primary">{t(`hadith.grade.${hadith.grading}`)}</Badge>
         {hadith.excerpt ? <Badge>{t("hadith.excerpt")}</Badge> : null}
-        <StatusBadge status={hadith.verification.status} />
+        <StatusBadge status={review.status("hadith", hadith.id, hadith)} />
       </div>
     </>
   );
@@ -49,14 +49,15 @@ export function HadithBody({ hadith, large = false }: { hadith: Hadith; large?: 
 export function HadithView() {
   const { t, lang } = useT();
   const day = useDay();
+  const pool = useVisibleHadiths();
   const date = day?.wall.date;
   const archive = useMemo(
-    () => (date ? Array.from({ length: 14 }, (_, i) => addDays(date, -(i + 1))).map((d) => ({ date: d, hadith: itemForDate(d, VISIBLE_HADITHS) })) : []),
-    [date],
+    () => (date ? Array.from({ length: 14 }, (_, i) => addDays(date, -(i + 1))).map((d) => ({ date: d, hadith: itemForDate(d, pool) })) : []),
+    [date, pool],
   );
 
   if (!day || !date) return <Skeleton className="mt-2 h-96 w-full rounded-[var(--radius-card)]" />;
-  const today = itemForDate(date, VISIBLE_HADITHS);
+  const today = itemForDate(date, pool);
 
   return (
     <div className="flex flex-col gap-6 animate-rise">
