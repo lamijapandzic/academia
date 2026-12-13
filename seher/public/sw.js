@@ -1,7 +1,7 @@
 /* Seher service worker: offline shell + Web Push display.
- * Scheduling is done on the server (Phase 2); this worker only shows what it receives. */
-const VERSION = "seher-v1";
-const SHELL = ["/", "/prayer", "/calendar", "/settings", "/manifest.webmanifest", "/icons/icon-192.png"];
+ * Scheduling is done on the server; this worker only shows what it receives. */
+const VERSION = "seher-v2";
+const SHELL = ["/", "/prayer", "/calendar", "/duas", "/hadith", "/tasbih", "/settings", "/settings/notifications", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

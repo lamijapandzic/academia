@@ -1,8 +1,11 @@
 "use client";
 
-import { CalendarDays, ChevronRight, Clock, Info, MapPin } from "lucide-react";
+import { Bell, BookHeart, CalendarDays, ChevronRight, CircleDot, Clock, Info, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { DUAS } from "@/content/duas";
+import { isVisible } from "@/content/mode";
+import { itemForDate } from "@/lib/domain/daily";
 import { upcomingOccurrences } from "@/lib/domain/events";
 import { toHijri } from "@/lib/domain/hijri";
 import { PRAYER_KEYS } from "@/lib/domain/prayer-calc";
@@ -10,9 +13,13 @@ import { formatMinutes, zonedInstant } from "@/lib/domain/time";
 import { formatCountdown, formatGregorian, formatHijri } from "@/lib/i18n/format";
 import { usePrefs, useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
+import { EvidenceBadge, StatusBadge } from "./evidence";
 import { EventRow } from "./event-row";
+import { VISIBLE_HADITHS } from "./hadith-view";
 import { GeoPattern } from "./pattern";
 import { Badge, Card, cx, SectionTitle, Skeleton } from "./ui";
+
+const VISIBLE_DUAS = DUAS.filter((d) => isVisible(d.verification));
 
 export function HomeView() {
   const prefs = usePrefs();
@@ -27,6 +34,8 @@ export function HomeView() {
   );
 
   if (!day || !prefs) return <HomeSkeleton />;
+  const hadith = itemForDate(day.wall.date, VISIBLE_HADITHS);
+  const dua = itemForDate(day.wall.date, VISIBLE_DUAS);
 
   const { city, now, wall, next, current } = day;
   const hijri = toHijri(wall.date);
@@ -150,13 +159,80 @@ export function HomeView() {
         </Card>
       </section>
 
+      {/* Daily hadith and dua (only reviewed content in production builds) */}
+      {hadith || dua ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {hadith ? (
+            <section aria-labelledby="hd-title">
+              <SectionTitle
+                id="hd-title"
+                action={
+                  <Link href="/hadith" className="inline-flex min-h-9 items-center gap-0.5 text-[13px] font-medium text-gold-ink">
+                    {t("home.more")}
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                }
+              >
+                {t("home.hadith")}
+              </SectionTitle>
+              <Card as="article" className="p-5">
+                <blockquote className="font-display text-[17px] leading-relaxed">
+                  {lang === "tr" ? "“" : "„"}
+                  {hadith.text[lang]}
+                  {lang === "tr" ? "”" : "“"}
+                </blockquote>
+                <p className="mt-3 text-[12px] text-muted">
+                  {hadith.narrator[lang]} · {hadith.source}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Badge tone="primary">{t(`hadith.grade.${hadith.grading}`)}</Badge>
+                  <StatusBadge status={hadith.verification.status} />
+                </div>
+              </Card>
+            </section>
+          ) : null}
+          {dua ? (
+            <section aria-labelledby="du-title">
+              <SectionTitle
+                id="du-title"
+                action={
+                  <Link href="/duas" className="inline-flex min-h-9 items-center gap-0.5 text-[13px] font-medium text-gold-ink">
+                    {t("home.allDuas")}
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                }
+              >
+                {t("home.dua")}
+              </SectionTitle>
+              <Card as="article" className="p-5">
+                <p className="arabic line-clamp-3 text-[22px] leading-[2]" lang="ar">
+                  {dua.arabic}
+                </p>
+                <p className="mt-2 text-[15px] leading-relaxed">{dua.meaning[lang]}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <EvidenceBadge type={dua.evidence} />
+                  <span className="text-[12px] text-muted">{dua.ref}</span>
+                  <StatusBadge status={dua.verification.status} />
+                </div>
+                <Link href={`/duas#${dua.id}`} className="mt-3 inline-flex min-h-10 items-center text-[13px] font-medium text-primary underline-offset-4 hover:underline dark:text-gold-ink">
+                  {t("home.more")}
+                </Link>
+              </Card>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Quick access */}
       <section aria-labelledby="quick-title">
         <SectionTitle id="quick-title">{t("home.quick")}</SectionTitle>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
           {[
             { href: "/prayer?view=month", icon: Clock, label: t("home.quickPrayer") },
             { href: "/calendar", icon: CalendarDays, label: t("home.quickCalendar") },
+            { href: "/duas", icon: BookHeart, label: t("nav.duas") },
+            { href: "/tasbih", icon: CircleDot, label: t("nav.tasbih") },
+            { href: "/settings/notifications", icon: Bell, label: t("nav.notifications") },
             { href: "/settings#city", icon: MapPin, label: t("home.quickCity") },
           ].map(({ href, icon: Icon, label }) => (
             <Link

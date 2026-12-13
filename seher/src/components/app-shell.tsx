@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Clock, House, Settings } from "lucide-react";
+import { BookHeart, CalendarDays, CircleDot, Clock, House, ScrollText, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -8,13 +8,23 @@ import { applyDocumentPrefs, usePrefs, useT } from "@/lib/prefs";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { SeherMark, Wordmark } from "./brand";
 import { Onboarding } from "./onboarding";
+import { PushSync } from "./push-sync";
 import { cx } from "./ui";
 
 const NAV: { href: string; key: MessageKey; icon: typeof House }[] = [
   { href: "/", key: "nav.home", icon: House },
   { href: "/prayer", key: "nav.prayer", icon: Clock },
   { href: "/calendar", key: "nav.calendar", icon: CalendarDays },
+  { href: "/duas", key: "nav.duas", icon: BookHeart },
   { href: "/settings", key: "nav.settings", icon: Settings },
+];
+
+/** Desktop sidebar has room for the secondary sections too. */
+const SIDEBAR: typeof NAV = [
+  ...NAV.slice(0, 4),
+  { href: "/hadith", key: "nav.hadith", icon: ScrollText },
+  { href: "/tasbih", key: "nav.tasbih", icon: CircleDot },
+  NAV[4],
 ];
 
 function isActive(path: string, href: string) {
@@ -70,6 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:flex">
+      <PushSync />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
         {t("nav.main")}
       </a>
@@ -80,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Wordmark />
         </Link>
         <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
-          {NAV.map(({ href, key, icon: Icon }) => {
+          {SIDEBAR.map(({ href, key, icon: Icon }) => {
             const active = isActive(path, href);
             return (
               <Link
@@ -113,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label={t("nav.main")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 backdrop-blur-md safe-bottom lg:hidden"
       >
-        <ul className="mx-auto grid max-w-xl grid-cols-4">
+        <ul className="mx-auto grid max-w-xl grid-cols-5">
           {NAV.map(({ href, key, icon: Icon }) => {
             const active = isActive(path, href);
             return (

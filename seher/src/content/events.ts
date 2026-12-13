@@ -6,7 +6,7 @@
  * UI shows that state. Summaries are summaries, not quotations.
  */
 import type { EventId } from "@/lib/domain/events";
-import type { Dua, Evidence, L10n, Verification } from "./types";
+import type { Evidence, L10n, Verification } from "./types";
 
 export interface EventContent {
   name: L10n;
@@ -20,35 +20,6 @@ export interface EventContent {
 }
 
 const pending: Verification = { status: "awaiting_verification", reviewer: null, verifiedAt: null };
-
-export const DUAS: Record<string, Dua> = {
-  "afw": {
-    id: "afw",
-    arabic: "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
-    transliteration: "Allāhumme inneke ‘afuwwun tuḥibbu-l-‘afwe fa‘fu ‘annī",
-    meaning: {
-      bs: "Allahu moj, Ti si Onaj Koji prašta i voliš praštanje, pa oprosti mi.",
-      tr: "Allah’ım, Sen affedicisin, affetmeyi seversin; beni affet.",
-    },
-    ref: "Tirmizi, 3513",
-    evidence: "sahih",
-    verification: pending,
-  },
-  "arafah": {
-    id: "arafah",
-    arabic:
-      "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
-    transliteration:
-      "Lā ilāhe illallāhu waḥdehū lā šerīke leh, lehu-l-mulku we lehu-l-ḥamd, we huwe ‘alā kulli šej’in kadīr",
-    meaning: {
-      bs: "Nema boga osim Allaha, Jedinog, Koji nema sudruga. Njemu pripada vlast i Njemu pripada hvala, i On sve može.",
-      tr: "Allah’tan başka ilah yoktur; O tektir, ortağı yoktur. Mülk O’nundur, hamd O’na mahsustur ve O her şeye kadirdir.",
-    },
-    ref: "Tirmizi, 3585",
-    evidence: "hasan",
-    verification: pending,
-  },
-};
 
 export const EVENT_CONTENT: Record<EventId, EventContent> = {
   "hijri-new-year": {
@@ -401,8 +372,8 @@ export const EVENT_CONTENT: Record<EventId, EventContent> = {
     verification: pending,
   },
   "dhul-hijjah-ten": {
-    name: { bs: "Prvih deset dana zul-hidžde", tr: "Zilhicce’nin ilk on günü" },
-    short: { bs: "1.–10. zul-hidžde", tr: "1–10 Zilhicce" },
+    name: { bs: "Prvih deset dana zul-hidždže", tr: "Zilhicce’nin ilk on günü" },
+    short: { bs: "1.–10. zul-hidždže", tr: "1–10 Zilhicce" },
     about: {
       bs: "Dani u kojima su dobra djela Allahu najdraža. Obuhvataju Dan Arefata i prvi dan Kurban-bajrama.",
       tr: "Salih amellerin Allah’a en sevimli olduğu günlerdir. Arefe gününü ve Kurban Bayramı’nın ilk gününü kapsar.",
@@ -420,7 +391,7 @@ export const EVENT_CONTENT: Record<EventId, EventContent> = {
         type: "scholarly",
         ref: "El-Fedžr, 89:1–2 (tefsir Ibn Abbasa)",
         summary: {
-          bs: "Mnogi mufessiri „deset noći“ tumače kao prvih deset dana zul-hidžde.",
+          bs: "Mnogi mufessiri „deset noći“ tumače kao prvih deset dana zul-hidždže.",
           tr: "Birçok müfessir “on gece”yi Zilhicce’nin ilk on günü olarak yorumlamıştır.",
         },
       },
@@ -440,7 +411,7 @@ export const EVENT_CONTENT: Record<EventId, EventContent> = {
       },
     ],
     fasting: {
-      bs: "Dobrovoljni post od 1. do 9. zul-hidžde; 10. dan (bajram) se ne posti.",
+      bs: "Dobrovoljni post od 1. do 9. zul-hidždže; 10. dan (bajram) se ne posti.",
       tr: "1–9 Zilhicce nafile oruç; 10. gün (bayram) oruç tutulmaz.",
     },
     duas: [],
@@ -448,7 +419,7 @@ export const EVENT_CONTENT: Record<EventId, EventContent> = {
   },
   arafah: {
     name: { bs: "Dan Arefata", tr: "Arefe Günü" },
-    short: { bs: "9. zul-hidžde", tr: "9 Zilhicce" },
+    short: { bs: "9. zul-hidždže", tr: "9 Zilhicce" },
     about: {
       bs: "Dan kada hadžije stoje na Arefatu, središnji obred hadža. Za one koji nisu na hadžu post ovog dana je posebno vrijedan.",
       tr: "Hacıların Arafat’ta vakfe yaptığı, haccın temel rüknü olan gün. Hacda olmayanlar için bu günün orucu çok faziletlidir.",
@@ -491,7 +462,7 @@ export const EVENT_CONTENT: Record<EventId, EventContent> = {
   },
   "eid-al-adha": {
     name: { bs: "Kurban-bajram", tr: "Kurban Bayramı" },
-    short: { bs: "10.–13. zul-hidžde", tr: "10–13 Zilhicce" },
+    short: { bs: "10.–13. zul-hidždže", tr: "10–13 Zilhicce" },
     about: {
       bs: "Praznik kurbana, u spomen na Ibrahimovu, a.s., pokornost. Klanja se bajram-namaz i kolje kurban. Dani bajrama i dani tešrika nisu dani posta.",
       tr: "Hz. İbrahim’in teslimiyetini anan kurban bayramı. Bayram namazı kılınır ve kurban kesilir. Bayram ve teşrik günleri oruç günleri değildir.",

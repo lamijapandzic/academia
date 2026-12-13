@@ -90,9 +90,9 @@ function raghaibHijriDay(year: number): number {
   return 1 + offset;
 }
 
-function build(def: EventDef, hijri: HijriDate, country: CountryCode, dayDate: string): Occurrence {
+function build(def: EventDef, hijri: HijriDate, country: CountryCode, dayDate: string, overrides: VerifiedDate[]): Occurrence {
   const start = def.night ? addDays(dayDate, -1) : dayDate;
-  const override = VERIFIED_DATES.find(
+  const override = overrides.find(
     (v) => v.eventId === def.id && v.country === country && v.hijriYear === hijri.year,
   );
   const s = override?.date ?? start;
@@ -110,19 +110,23 @@ function build(def: EventDef, hijri: HijriDate, country: CountryCode, dayDate: s
 }
 
 /** All occurrences in a Hijri year, white days once per month. Sorted by date. */
-export function occurrencesForHijriYear(year: number, country: CountryCode): Occurrence[] {
+export function occurrencesForHijriYear(
+  year: number,
+  country: CountryCode,
+  overrides: VerifiedDate[] = VERIFIED_DATES,
+): Occurrence[] {
   const out: Occurrence[] = [];
   for (const def of EVENTS) {
     if (def.id === "white-days") {
       for (let m = 1; m <= 12; m++) {
         const h = { year, month: m, day: 13 };
-        out.push(build(def, h, country, fromHijri(h)));
+        out.push(build(def, h, country, fromHijri(h), overrides));
       }
       continue;
     }
     const h = def.hijri ?? { month: 7, day: raghaibHijriDay(year) };
     const hd = { year, month: h.month, day: h.day };
-    out.push(build(def, hd, country, fromHijri(hd)));
+    out.push(build(def, hd, country, fromHijri(hd), overrides));
   }
   return out.sort((a, b) => a.start.localeCompare(b.start));
 }
@@ -132,10 +136,12 @@ export function upcomingOccurrences(
   from: string,
   country: CountryCode,
   horizonDays = 400,
-  opts: { includeWhiteDays?: boolean } = {},
+  opts: { includeWhiteDays?: boolean; overrides?: VerifiedDate[] } = {},
 ): Occurrence[] {
   const startYear = toHijri(from).year;
-  const list = [startYear - 1, startYear, startYear + 1, startYear + 2].flatMap((y) => occurrencesForHijriYear(y, country));
+  const list = [startYear - 1, startYear, startYear + 1, startYear + 2].flatMap((y) =>
+    occurrencesForHijriYear(y, country, opts.overrides ?? VERIFIED_DATES),
+  );
   return list.filter(
     (o) =>
       o.end >= from &&

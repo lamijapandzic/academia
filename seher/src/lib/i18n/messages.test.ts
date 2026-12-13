@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EVENT_CONTENT, DUAS, MON_THU } from "@/content/events";
+import { EVENT_CONTENT, MON_THU } from "@/content/events";
+import { DUAS } from "@/content/duas";
+import { HADITHS } from "@/content/hadiths";
 import { GREGORIAN_MONTHS, HIJRI_MONTHS, MESSAGES, WEEKDAYS, WEEKDAYS_SHORT } from "./messages";
 import { formatGregorian, formatHijri, translate } from "./format";
 
@@ -30,7 +32,8 @@ describe("translations", () => {
   it("religious content is present in both languages", () => {
     const texts = [
       ...Object.values(EVENT_CONTENT).flatMap((c) => [c.name, c.short, c.about, ...c.worship, ...(c.fasting ? [c.fasting] : []), ...c.evidence.map((e) => e.summary)]),
-      ...Object.values(DUAS).map((d) => d.meaning),
+      ...DUAS.flatMap((d) => [d.meaning, ...(d.context ? [d.context] : [])]),
+      ...HADITHS.flatMap((h) => [h.text, h.explanation, h.narrator]),
       MON_THU.name,
       MON_THU.about,
     ];

@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Download, Info, Lock, Trash2 } from "lucide-react";
+import { Bell, ChevronRight, Download, Info, Lock, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Lang } from "@/content/types";
 import { resetPrefs, setPrefs, usePrefs, useT, type Theme } from "@/lib/prefs";
@@ -124,6 +125,10 @@ export function SettingsView() {
           <Card className="divide-y divide-border">
             <Row icon={<Bell className="h-4 w-4" />} title={t("set.notifications")}>
               {t("set.notificationsBody")}
+              <Link href="/settings/notifications" className="mt-2 flex min-h-10 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline dark:text-gold-ink">
+                {t("notif.manage")}
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </Link>
             </Row>
             {!install.installed ? (
               <Row icon={<Download className="h-4 w-4" />} title={t("set.install")}>

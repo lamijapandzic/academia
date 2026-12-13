@@ -1,5 +1,4 @@
--- Seher: initial schema (DRAFT — not yet applied to any database; Phase 2 wires it up
--- and adds tests in supabase/tests/). Owner-only RLS on all personal data; religious
+-- Seher: initial schema. Tested against PostgreSQL 16 with supabase/tests/ (scripts/test-db.sh). Owner-only RLS on all personal data; religious
 -- content is readable by everyone only when published, writable only by staff.
 
 create extension if not exists pgcrypto;
@@ -10,7 +9,7 @@ create type evidence_type  as enum ('quran', 'sahih', 'hasan', 'disputed', 'scho
 create type date_status    as enum ('estimated', 'announced', 'confirmed');
 create type prayer_source  as enum ('izbih', 'diyanet', 'calculated');
 create type staff_role     as enum ('editor', 'reviewer', 'admin');
-create type job_state      as enum ('pending', 'sent', 'failed', 'cancelled');
+create type job_state      as enum ('pending', 'sending', 'sent', 'failed', 'cancelled');
 
 -- ── Staff & helpers ──────────────────────────────────────────────────────
 create table staff (
@@ -139,35 +138,41 @@ create table event_occurrences (
 );
 create trigger event_occurrences_touch before update on event_occurrences for each row execute function touch_updated_at();
 
--- ── Users ────────────────────────────────────────────────────────────────
+-- ── Users (optional accounts, Phase 3+) ──────────────────────────────────
 create table profiles (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
   lang text not null default 'bs' check (lang in ('bs', 'tr')),
   location_id text references locations,
-  quiet_from time,
-  quiet_to time,
   updated_at timestamptz not null default now()
 );
 create trigger profiles_touch before update on profiles for each row execute function touch_updated_at();
 
-create table notification_prefs (
-  user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  category text not null,                     -- 'prayer' | 'event' | 'white_days' | 'friday' | ...
-  enabled boolean not null default true,
-  offsets_days integer[] not null default '{7,3,1,0}' check (offsets_days <@ array[0,1,2,3,4,5,6,7,14]),
+-- ── Devices & push (no account needed) ───────────────────────────────────
+-- A device registers with a random secret it keeps locally; only its SHA-256
+-- is stored. All access goes through the API with the service connection, so
+-- anon/authenticated roles get no policies at all on these tables.
+create table devices (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  user_id uuid references auth.users on delete set null,
+  lang text not null default 'bs' check (lang in ('bs', 'tr')),
+  location_id text not null references locations,
+  prefs jsonb not null,                       -- validated by the API (zod schema)
+  planned_at timestamptz,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (user_id, category)
+  last_seen_at timestamptz not null default now()
 );
+create trigger devices_touch before update on devices for each row execute function touch_updated_at();
 
 create table push_subscriptions (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  endpoint text not null unique,
+  device_id uuid not null references devices on delete cascade,
+  endpoint text not null unique check (endpoint ~ '^https://'),
   p256dh text not null,
   auth text not null,
   created_at timestamptz not null default now(),
-  expired_at timestamptz,
-  unique (id, user_id)
+  expired_at timestamptz                      -- set on HTTP 404/410; never used again
 );
 
 create table notification_templates (
@@ -183,34 +188,44 @@ create table notification_templates (
 
 create table notification_jobs (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users on delete cascade,
-  dedupe_key text not null unique,            -- user|occurrence|offset — prevents duplicates
-  occurrence_id uuid references event_occurrences on delete cascade,
+  device_id uuid not null references devices on delete cascade,
+  dedupe_key text not null unique,            -- device|category|ref|offset — prevents duplicates
+  category text not null,
+  event_slug text,
+  hijri_year integer,
   send_at timestamptz not null,
   payload jsonb not null,
   state job_state not null default 'pending',
-  attempts integer not null default 0 check (attempts between 0 and 3),
+  attempts integer not null default 0 check (attempts between 0 and 5),
+  next_attempt_at timestamptz,
   last_error text,
-  unique (id, user_id)
+  sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
-create index notification_jobs_due on notification_jobs (send_at) where state = 'pending';
+create index notification_jobs_due on notification_jobs (coalesce(next_attempt_at, send_at)) where state = 'pending';
+create trigger notification_jobs_touch before update on notification_jobs for each row execute function touch_updated_at();
 
 create table notification_deliveries (
   id bigint generated always as identity primary key,
-  job_id uuid not null,
-  user_id uuid not null,
-  subscription_id uuid not null,
+  job_id uuid not null references notification_jobs on delete cascade,
+  subscription_id uuid not null references push_subscriptions on delete cascade,
   http_status integer,
-  at timestamptz not null default now(),
-  foreign key (job_id, user_id) references notification_jobs (id, user_id) on delete cascade,
-  foreign key (subscription_id, user_id) references push_subscriptions (id, user_id) on delete cascade
+  error text,
+  at timestamptz not null default now()
 );
 
--- Date changed → cancel pending reminders; the planner re-creates them.
+-- A reviewer changed an event date → cancel pending reminders for it in that
+-- country and mark the devices for re-planning.
 create function cancel_jobs_on_date_change() returns trigger language plpgsql as $$
 begin
-  if new.gregorian_date is distinct from old.gregorian_date then
-    update notification_jobs set state = 'cancelled' where occurrence_id = new.id and state = 'pending';
+  if new.gregorian_date is distinct from old.gregorian_date or new.status is distinct from old.status then
+    update notification_jobs j set state = 'cancelled', last_error = 'event date changed'
+      from devices d join locations l on l.id = d.location_id
+     where j.device_id = d.id and l.country = new.country
+       and j.event_slug = new.event_slug and j.hijri_year = new.hijri_year and j.state = 'pending';
+    update devices d set planned_at = null
+      from locations l where l.id = d.location_id and l.country = new.country;
   end if;
   return new;
 end $$;
@@ -264,7 +279,7 @@ alter table verifications enable row level security;
 alter table event_types enable row level security;
 alter table event_occurrences enable row level security;
 alter table profiles enable row level security;
-alter table notification_prefs enable row level security;
+alter table devices enable row level security;
 alter table push_subscriptions enable row level security;
 alter table notification_templates enable row level security;
 alter table notification_jobs enable row level security;
@@ -291,18 +306,16 @@ create policy read_published on content_items for select using (status = 'publis
 create policy staff_write on content_items for all using (is_staff()) with check (is_staff());
 create policy read_published on content_translations for select using (status = 'published' or is_staff());
 create policy staff_write on content_translations for all using (is_staff()) with check (is_staff());
-create policy read_published on notification_templates for select using (is_staff());
 create policy staff_write on notification_templates for all using (is_staff()) with check (is_staff());
 create policy reviewers on verifications for all using (is_staff('reviewer')) with check (is_staff('reviewer') and reviewer_id = auth.uid());
 create policy admins_read on audit_log for select using (is_staff('admin'));
 
 -- personal data: owner only
 create policy owner on profiles for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy owner on notification_prefs for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy owner on push_subscriptions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy owner_read on notification_jobs for select using (user_id = auth.uid());
-create policy owner_read on notification_deliveries for select using (user_id = auth.uid());
 create policy owner on worship_days for all using (user_id = auth.uid()) with check (user_id = auth.uid());
--- notification_jobs / deliveries are written only by the service role (scheduler).
+-- devices / push_subscriptions: no policies → only the service connection (API, scheduler).
+-- Staff may inspect delivery tracking.
+create policy staff_read on notification_jobs for select using (is_staff());
+create policy staff_read on notification_deliveries for select using (is_staff());
 
 insert into countries values ('BA', 'Islamska zajednica u Bosni i Hercegovini'), ('TR', 'Diyanet İşleri Başkanlığı');
