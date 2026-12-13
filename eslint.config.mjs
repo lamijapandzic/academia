@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate product with its own toolchain.
+    "seher/**",
   ]),
 ]);
 

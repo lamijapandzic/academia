@@ -1,0 +1,185 @@
+"use client";
+
+import { CalendarDays, ChevronRight, Clock, Info, MapPin } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
+import { upcomingOccurrences } from "@/lib/domain/events";
+import { toHijri } from "@/lib/domain/hijri";
+import { PRAYER_KEYS } from "@/lib/domain/prayer-calc";
+import { formatMinutes, zonedInstant } from "@/lib/domain/time";
+import { formatCountdown, formatGregorian, formatHijri } from "@/lib/i18n/format";
+import { usePrefs, useT } from "@/lib/prefs";
+import { useDay } from "@/lib/use-day";
+import { EventRow } from "./event-row";
+import { GeoPattern } from "./pattern";
+import { Badge, Card, cx, SectionTitle, Skeleton } from "./ui";
+
+export function HomeView() {
+  const prefs = usePrefs();
+  const { t, lang } = useT();
+  const day = useDay();
+  const today = day?.wall.date;
+  const country = day?.city.country;
+
+  const upcoming = useMemo(
+    () => (today && country ? upcomingOccurrences(today, country, 400).slice(0, 2) : []),
+    [today, country],
+  );
+
+  if (!day || !prefs) return <HomeSkeleton />;
+
+  const { city, now, wall, next, current } = day;
+  const hijri = toHijri(wall.date);
+  const maghrib = day.today.times.maghrib ?? 1080;
+  const fajr = day.today.times.fajr ?? 300;
+  const part = wall.minutes >= maghrib || wall.minutes < fajr ? "evening" : wall.minutes < 11 * 60 ? "morning" : "day";
+
+  return (
+    <div className="flex flex-col gap-6 animate-rise">
+      {/* Greeting + dates */}
+      <header className="flex items-start justify-between gap-3 pt-2">
+        <div className="min-w-0">
+          <p className="text-[14px] text-muted">{t(`greet.${part}`)}</p>
+          <h1 className="mt-0.5 font-display text-[25px] font-medium leading-tight tracking-[-0.01em] lg:text-[32px]">
+            {prefs.name ? t("greet.salamName", { name: prefs.name }) : t("greet.salam")}
+          </h1>
+          <p className="mt-2 text-[14px] text-ink">{formatGregorian(lang, wall.date, { weekday: true })}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[14px] text-gold-ink" title={t("date.hijriHint")}>
+            <span className="tabular">{formatHijri(lang, hijri)}</span>
+            <span className="text-[12px] text-muted">({t("date.hijriEstimated")})</span>
+          </p>
+        </div>
+        <Link
+          href="/settings#city"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] font-medium text-ink hover:bg-surface-2"
+          aria-label={`${t("set.city")}: ${city.name}. ${t("home.quickCity")}`}
+        >
+          <MapPin className="h-3.5 w-3.5 text-gold-ink" aria-hidden />
+          {city.name}
+        </Link>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        {/* Next prayer */}
+        <section aria-labelledby="next-title" className="relative overflow-hidden rounded-[var(--radius-card)] bg-hero p-5 text-hero-ink shadow-soft lg:p-7">
+          <GeoPattern opacity={0.05} className="text-hero-ink" />
+          <div className="relative">
+            <div className="flex items-center justify-between">
+              <h2 id="next-title" className="text-[13px] font-medium uppercase tracking-[0.08em] text-hero-muted">
+                {t("prayer.next")}
+              </h2>
+              <Link href="/prayer" title={t("prayer.estimateTitle")}>
+                <Badge tone="hero">
+                  <Info className="h-3 w-3" aria-hidden />
+                  {t("prayer.estimate")}
+                </Badge>
+              </Link>
+            </div>
+            {next ? (
+              <>
+                <p className="mt-3 font-display text-[30px] font-medium leading-none">
+                  {t(`prayer.${next.key}`)}
+                  <span className="ml-2 align-middle text-[16px] font-normal text-hero-muted tabular">
+                    {next.tomorrow ? `${t("prayer.tomorrow")} ` : ""}
+                    {formatMinutes((next.tomorrow ? day.tomorrow : day.today).times[next.key] ?? 0)}
+                  </span>
+                </p>
+                <p className="mt-4 text-[46px] font-extralight leading-none tracking-[-0.02em] tabular lg:text-[56px]" aria-live="off">
+                  {formatCountdown(next.at.getTime() - now.getTime())}
+                </p>
+                <p className="mt-2 text-[13px] text-hero-muted">{t("prayer.until", { prayer: t(`prayer.${next.key}`) })}</p>
+              </>
+            ) : (
+              <p className="mt-3 text-[15px]">{t("prayer.unavailable")}</p>
+            )}
+          </div>
+        </section>
+
+        {/* Today's schedule */}
+        <Card className="p-2">
+          <div className="flex items-center justify-between px-3 pb-1 pt-2">
+            <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{t("prayer.today")}</h2>
+            <Link href="/prayer" className="inline-flex min-h-9 items-center gap-0.5 text-[13px] font-medium text-gold-ink">
+              {t("nav.prayer")}
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+          <ul className="grid grid-cols-3 gap-1">
+            {PRAYER_KEYS.map((k) => {
+              const m = day.today.times[k];
+              const isNext = next && !next.tomorrow && next.key === k;
+              const isCurrent = current === k;
+              const passed = m != null && zonedInstant(wall.date, m, city.timeZone) <= now && !isCurrent;
+              return (
+                <li
+                  key={k}
+                  className={cx(
+                    "flex flex-col items-center rounded-2xl px-2 py-3 transition-colors",
+                    isNext && "bg-gold/12 ring-1 ring-gold/40",
+                    isCurrent && "bg-primary/8 dark:bg-primary/25",
+                  )}
+                >
+                  <span className={cx("text-[12px]", isNext ? "font-semibold text-gold-ink" : "text-muted")}>{t(`prayer.${k}`)}</span>
+                  <span className={cx("mt-1 text-[18px] font-medium tabular", passed ? "text-muted" : "text-ink")}>
+                    {m == null ? "—" : formatMinutes(m)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </div>
+
+      {/* Upcoming event */}
+      <section aria-labelledby="up-title">
+        <SectionTitle
+          id="up-title"
+          action={
+            <Link href="/calendar?view=upcoming" className="inline-flex min-h-9 items-center gap-0.5 text-[13px] font-medium text-gold-ink">
+              {t("home.allEvents")}
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </Link>
+          }
+        >
+          {t("home.upcoming")}
+        </SectionTitle>
+        <Card className="p-1.5">
+          {upcoming.map((o) => (
+            <EventRow key={`${o.eventId}-${o.hijriYear}`} o={o} today={wall.date} />
+          ))}
+        </Card>
+      </section>
+
+      {/* Quick access */}
+      <section aria-labelledby="quick-title">
+        <SectionTitle id="quick-title">{t("home.quick")}</SectionTitle>
+        <div className="grid grid-cols-3 gap-3">
+          {[
+            { href: "/prayer?view=month", icon: Clock, label: t("home.quickPrayer") },
+            { href: "/calendar", icon: CalendarDays, label: t("home.quickCalendar") },
+            { href: "/settings#city", icon: MapPin, label: t("home.quickCity") },
+          ].map(({ href, icon: Icon, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex min-h-24 flex-col items-start justify-between rounded-2xl border border-border bg-surface p-3.5 shadow-soft transition-colors hover:bg-surface-2"
+            >
+              <Icon className="h-5 w-5 text-primary dark:text-gold-ink" aria-hidden />
+              <span className="text-[13px] font-medium leading-snug text-ink">{label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 pt-2" aria-busy="true">
+      <Skeleton className="h-24 w-3/4" />
+      <Skeleton className="h-48 w-full rounded-[var(--radius-card)]" />
+      <Skeleton className="h-40 w-full rounded-[var(--radius-card)]" />
+    </div>
+  );
+}
