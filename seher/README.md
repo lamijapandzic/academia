@@ -44,8 +44,9 @@ database design, platform limits and phase plan.
   has approved them yet; the UI says so.
 - **Notifications need configuration** (database, VAPID keys, cron). Without it the UI says they are not
   configured. Delivery through the real FCM / Mozilla / Apple push services has not yet been tested on devices.
-- **Hadith and dua translations are awaiting review.** In `NEXT_PUBLIC_CONTENT_MODE=production` they are hidden
-  (and not sent as notifications) until a reviewer approves and publishes them.
+- **Hadith and dua translations are awaiting review.** By default (production content mode) they are hidden
+  and never sent as notifications until a reviewer approves and publishes them. `npm run build:preview` makes a
+  private review build that shows them with their status label; never deploy it publicly.
 
 ## Commands
 
@@ -55,7 +56,7 @@ npm run dev      # http://localhost:3000
 npm run check    # typecheck + unit tests
 npm run build && npm start
 TEST_DATABASE_URL=postgres://… npm run test:db   # PostgreSQL integration tests
-npm run build && npm run test:e2e                # Playwright + axe (PLAYWRIGHT_CHROMIUM_PATH optional)
+npm run build:preview && npm run test:e2e        # Playwright + axe (PLAYWRIGHT_CHROMIUM_PATH optional)
 DATABASE_URL=postgres://… npm run admin:create -- you@example.org "Ime Prezime" admin
 ```
 
@@ -63,3 +64,4 @@ The first admin signs in at `/admin` with the printed one-time password and must
 Then: *Sinhronizuj sadržaj* (admin) loads every text into the review queue.
 
 Copy `.env.example` to `.env.local` to configure notifications.
+Deploying with Supabase + Vercel, step by step (in Bosnian): [`docs/POSTAVLJANJE.md`](docs/POSTAVLJANJE.md).

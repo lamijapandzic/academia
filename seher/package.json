@@ -5,13 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:preview": "NEXT_PUBLIC_CONTENT_MODE=preview next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
     "test:db": "bash scripts/test-db.sh",
     "admin:create": "node scripts/create-admin.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "push:keys": "web-push generate-vapid-keys"
   },
   "dependencies": {
     "lucide-react": "^1.83.0",

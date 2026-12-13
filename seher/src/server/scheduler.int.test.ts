@@ -4,6 +4,7 @@
  * Run with: TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres npm run test:db
  */
 import { createStaff } from "./auth";
+import { syncRegistry, transition } from "./content-admin";
 import { createDecipheriv, createECDH, createHmac, randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -68,7 +69,7 @@ let pool: Pool;
 let now = new Date("2027-11-25T06:00:00Z");
 const deps: api.ApiDeps = {
   pool: () => pool,
-  config: () => ({ databaseUrl: "set", vapid, cronSecret: "x".repeat(40) }),
+  config: () => ({ databaseUrl: "set", databaseCa: null, vapid, cronSecret: "x".repeat(40) }),
   sender: () => createPushSender(vapid, fakeFetch),
   now: () => now,
 };
@@ -113,6 +114,16 @@ describe.skipIf(!ADMIN_URL)("scheduler + API on PostgreSQL", () => {
     await pool.query(readFileSync(path.join(ROOT, "supabase/tests/00_supabase_shim.sql"), "utf8"));
     for (const f of readdirSync(path.join(ROOT, "supabase/migrations")).sort()) {
       await pool.query(readFileSync(path.join(ROOT, "supabase/migrations", f), "utf8"));
+    }
+    // Production content mode (the default) sends only published texts: a reviewer
+    // publishes the notification templates, as in a real deployment.
+    const { id } = await createStaff(pool, null, { email: "publisher@seher.test", name: "P", role: "reviewer" });
+    const reviewer = { id, email: "publisher@seher.test", name: "P", role: "reviewer" as const, mustChangePassword: false };
+    await syncRegistry(pool, id);
+    const { rows } = await pool.query<{ key: string }>("select key from content_items where kind = 'template'");
+    for (const { key } of rows) {
+      expect(await transition(pool, reviewer, { key, action: "approve" })).toMatchObject({ ok: true });
+      expect(await transition(pool, reviewer, { key, action: "publish" })).toMatchObject({ ok: true });
     }
   });
 
@@ -287,16 +298,21 @@ describe.skipIf(!ADMIN_URL)("scheduler + API on PostgreSQL", () => {
     await pool.query(
       "insert into content_items (kind, reference, evidence, status) values ('hadith', 'Buhari, 1', 'sahih', 'awaiting_verification')",
     );
+    const published = (await pool.query<{ n: number }>("select count(*)::int as n from content_items where status = 'published'")).rows[0].n;
+    expect(published).toBeGreaterThan(0);
     const c = await pool.connect();
     try {
       for (const role of ["anon", "authenticated"]) {
         await c.query("begin");
         await c.query(`set local role ${role}`);
         await c.query("select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true)");
-        for (const table of ["devices", "push_subscriptions", "notification_jobs", "notification_deliveries", "content_items"]) {
+        for (const table of ["devices", "push_subscriptions", "notification_jobs", "notification_deliveries"]) {
           const r = await c.query(`select count(*)::int as n from ${table}`);
           expect(r.rows[0].n, `${role} reads ${table}`).toBe(0);
         }
+        // Content: only published rows (the templates published in beforeAll), never the awaiting hadith.
+        const visible = await c.query<{ status: string; n: number }>("select status, count(*)::int as n from content_items group by status");
+        expect(visible.rows, `${role} reads content_items`).toEqual([{ status: "published", n: published }]);
         await expect(c.query("insert into devices (token_hash, location_id, prefs) values (repeat('a', 64), 'sarajevo', '{}')")).rejects.toThrow(/row-level security/);
         await c.query("rollback");
       }

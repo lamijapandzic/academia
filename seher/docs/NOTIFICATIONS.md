@@ -44,7 +44,7 @@ kept on the server only as a SHA-256 hash.
 | Quiet hours | Shifted to the end of the window; prayer, sehur and iftar exempt | `notifications.test.ts` |
 | Per-category control | 12 categories, event offsets 7/3/1/0, per-event off switch, custom reminders | `notifications.test.ts` |
 | Delivery tracking | `notification_deliveries` row per attempt with HTTP status | "delivers an encrypted, VAPID-signed push…" |
-| Unverified content | In `production` content mode only `published` templates/texts are sent. "Published" means a reviewer published exactly this text in the admin panel (checksum match); editing the text in code un-publishes it automatically. Publishing or unpublishing re-plans every device. | `notifications.test.ts`, `admin.int.test.ts` |
+| Unverified content | Production content mode is the default: only `published` templates/texts are sent. "Published" means a reviewer published exactly this text in the admin panel (checksum match); editing the text in code un-publishes it automatically. Publishing or unpublishing re-plans every device. | `notifications.test.ts`, `admin.int.test.ts` |
 | Official dates | Reminders use the official IZ BiH / Diyanet date once a reviewer records it; recording or reverting a date cancels and re-plans affected reminders. | `scheduler.int.test.ts` |
 
 ## Platform limits (Web Push, December 2026)

@@ -11,7 +11,7 @@ let pool: Pool;
 let drop: () => Promise<void>;
 const deps: ApiDeps = {
   pool: () => pool,
-  config: () => ({ databaseUrl: "set", vapid: null, cronSecret: null }),
+  config: () => ({ databaseUrl: "set", databaseCa: null, vapid: null, cronSecret: null }),
   sender: () => {
     throw new Error("no push here");
   },

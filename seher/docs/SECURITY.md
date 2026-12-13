@@ -18,7 +18,8 @@ subscriptions (abuse could spam users), and (3) staff accounts.
 | Area | Control | Where | Tested |
 |---|---|---|---|
 | Content integrity | Publishing requires an approving review **of the exact text** (SHA-256 of the canonical content). Any change to a text sends it back to review. Enforced in TypeScript *and* by database triggers. | `content-admin.ts`, `0003_admin.sql` | `admin.int.test.ts`, `registry.test.ts`, `notifications.test.ts` |
-| Production content mode | `NEXT_PUBLIC_CONTENT_MODE=production` shows and sends only reviewer-published texts; preview builds label every unreviewed text. | `content/review.ts`, planner | unit |
+| Production content mode | The default: only reviewer-published texts are shown and sent. Only an explicit `NEXT_PUBLIC_CONTENT_MODE=preview` build shows unreviewed texts (labelled). | `content/mode.ts`, `content/review.ts`, planner | `mode.test.ts`, `notifications.test.ts` |
+| Database TLS | With `DATABASE_CA` the connection is verified against the provider's root certificate, host name included; URL ssl options cannot weaken it. | `server/db.ts` | `db.test.ts`; manual check against a private-CA server (wrong CA and wrong host refused) |
 | Official dates | Only reviewers; a mandatory source reference; dates more than 3 days from the astronomical estimate are rejected as likely typos; every change reschedules affected reminders. | `recordDate`, trigger | `admin.int.test.ts`, `scheduler.int.test.ts` |
 | Audit | Every change to content, reviews, dates and staff is written to `audit_log` with the actor (via `set_config('app.actor')` per transaction). Reviews and the audit log are append-only (update/delete raise). Password hashes are stripped from audit snapshots. | `0003_admin.sql` | `admin.int.test.ts` |
 | Staff authentication | scrypt (N=16384, r=8, p=1, 16-byte salt); 12+ character passwords; one-time initial passwords that must be changed; 5 failed attempts → 15-minute lock; equal work for unknown emails; IP rate limit on login. | `auth.ts` | `admin.int.test.ts` |
@@ -52,7 +53,7 @@ subscriptions (abuse could spam users), and (3) staff accounts.
 
 ## Checklist before public launch
 
-1. `NEXT_PUBLIC_CONTENT_MODE=production`, and a named reviewer has approved and
+1. `NEXT_PUBLIC_CONTENT_MODE` unset (production), and a named reviewer has approved and
    published the texts that should be visible.
 2. Create the first admin with `npm run admin:create`, then create reviewer
    accounts in the panel; never share accounts.
