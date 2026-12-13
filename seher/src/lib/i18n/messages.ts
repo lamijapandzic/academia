@@ -142,6 +142,10 @@ const bs = {
   "set.about": "O aplikaciji",
   "set.aboutBody":
     "Seher ne izmišlja vjerske sadržaje. Svaki tekst navodi izvor i stanje provjere. Procjene su uvijek označene kao procjene.",
+  "set.sources": "Izvori arapskih tekstova",
+  "set.sourcesQuran": "Tekst Kur’ana: Tanzil Quran Text (Tanzil Project),",
+  "set.sourcesHadith":
+    "Tekstovi hadisa: zbirke Buhari, Muslim (numeracija Fuada Abdulbakija), Tirmizi i Ebu Davud iz otvorenog skupa podataka hadith-api (javno vlasništvo). Svaki arapski tekst u aplikaciji automatski je upoređen, riječ po riječ, s izvorom koji navodi. Prijevodi i transliteracije čekaju stručnu provjeru.",
   "set.privacy": "Privatnost",
   "set.privacyBody": "Postavke se čuvaju samo na ovom uređaju. Lokacija se koristi jednom, za pronalazak najbližeg grada, i ne šalje se nigdje.",
   "set.reset": "Obriši podatke s uređaja",
@@ -613,6 +617,10 @@ const tr: Record<MessageKey, string> = {
   "set.about": "Uygulama hakkında",
   "set.aboutBody":
     "Seher dinî içerik uydurmaz. Her metin kaynağını ve kontrol durumunu belirtir. Tahminler daima tahmini olarak işaretlenir.",
+  "set.sources": "Arapça metinlerin kaynakları",
+  "set.sourcesQuran": "Kur’an metni: Tanzil Quran Text (Tanzil Project),",
+  "set.sourcesHadith":
+    "Hadis metinleri: açık hadith-api veri setindeki (kamu malı) Buhârî, Müslim (Fuad Abdülbâkî numaralandırması), Tirmizî ve Ebû Dâvûd nüshaları. Uygulamadaki her Arapça metin, belirttiği kaynakla kelime kelime otomatik olarak karşılaştırılmıştır. Çeviriler ve okunuşlar uzman kontrolünü beklemektedir.",
   "set.privacy": "Gizlilik",
   "set.privacyBody": "Ayarlar yalnızca bu cihazda saklanır. Konum, en yakın şehri bulmak için bir kez kullanılır ve hiçbir yere gönderilmez.",
   "set.reset": "Cihazdaki verileri sil",

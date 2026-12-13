@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+- Arabic texts of all 31 hadiths and 31 duas compared word for word with the cited originals (hadith-api,
+  public domain; Tanzil Quran Text) and replaced with verbatim excerpts. Corrections: evening dua
+  (Tirmizi 3391) ends with *en-nušur*; *worry-grief* (Buhari 6369) has *el-džubn* before *el-buhl*; *afw*
+  (Tirmizi 3513) includes *kerimun*; *after-salam* and *tasbih-after-prayer* now contain only the wording
+  quoted in Muslim 591/597, with the istighfar and the 33× counts in the note; Qur'anic duas use the Tanzil
+  text. References reordered so the source with the exact wording comes first.
+- Original texts vendored in `src/content/sources/` with a unit test that re-checks every text offline.
+- Settings: "Izvori arapskih tekstova" with attribution to Tanzil Project and hadith-api.

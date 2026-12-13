@@ -42,6 +42,12 @@ database design, platform limits and phase plan.
   official announcement (`VERIFIED_DATES`, empty).
 - **Religious texts are "awaiting verification".** They cite primary sources, but no qualified reviewer
   has approved them yet; the UI says so.
+- **Arabic texts are checked against the originals automatically.** Every hadith and dua Arabic text is a
+  verbatim excerpt of the first source it cites; `src/content/sources/verify.test.ts` checks this word for
+  word (ignoring vowel marks) against vendored originals: hadith-api by fawazahmed0 (public domain; Muslim
+  in Fuad Abdulbaqi numbering) and the Tanzil Quran Text (Simple), attributed in Settings with a link to
+  tanzil.net as Tanzil's terms require. Further references may cite the same hadith in different wording,
+  or its virtue. This does not verify translations, transliterations or explanations.
 - **Notifications need configuration** (database, VAPID keys, cron). Without it the UI says they are not
   configured. Delivery through the real FCM / Mozilla / Apple push services has not yet been tested on devices.
 - **Hadith and dua translations are awaiting review.** By default (production content mode) they are hidden

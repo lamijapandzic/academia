@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronRight, Download, Info, Lock, Trash2 } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, Download, Info, Lock, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Lang } from "@/content/types";
@@ -156,6 +156,13 @@ export function SettingsView() {
             <Row icon={<Info className="h-4 w-4" />} title={t("set.about")}>
               {t("set.aboutBody")}
               <span className="mt-2 block text-[12px]">{t("set.version", { v: "0.1.0" })}</span>
+            </Row>
+            <Row icon={<BookOpen className="h-4 w-4" />} title={t("set.sources")}>
+              {t("set.sourcesQuran")}{" "}
+              <a href="https://tanzil.net" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+                tanzil.net
+              </a>
+              . {t("set.sourcesHadith")}
             </Row>
           </Card>
 
