@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Dua library grows from 31 to 198 duas in 33 categories, arranged by occasion: morning and evening, sleep and
+  waking, home and clothes, wudu, adhan and mosque, duas in the prayer, witr and qunut, istikhara, food and
+  guests, travel, rain, wind and the new moon, illness, death and janaza, distress, debt, family, social
+  courtesies, dhikr and hajj. 47 Qur'anic duas (Tanzil text) and 120 from the Sunnah (Buhari, Muslim, Tirmizi,
+  Ebu Davud, Ibn Madže), each a verbatim excerpt of the cited hadith; hadiths graded weak (e.g. Tirmizi 3389,
+  Ebu Davud 5081) and duas without a source in the Qur'an or these collections were left out. Translations
+  and transliterations were written for the app and await review like the rest. *Rabbišrah li sadri* now
+  covers Ta-Ha 20:25–28.
+- The library (`duas-all.ts`, `duas-library.ts`) loads only on the dua page and, on demand, in the tesbih;
+  the daily dua on the home screen and in notifications comes from the 31 general duas. The active category
+  chip scrolls into view.
 - All 81 Turkish provincial centres (was 20), each with its own Diyanet timetable; coordinates from the
   turkiye-api datasets (MIT). Migration `0004` adds the locations and stores every city's vaktija.ba / Diyanet id.
 - Official prayer times. Bosnia and Herzegovina: IZ BiH vaktija from vaktija.ba; Türkiye: Diyanet İşleri

@@ -82,6 +82,16 @@ test("tesbih counts to the target and remembers the count", async ({ page }) => 
   await expect(page.getByText("Krugova: 1")).toBeVisible();
 });
 
+test("library duas are arranged by occasion and open in the tesbih", async ({ page }) => {
+  await seed(page);
+  await page.goto("/duas?c=travel");
+  await expect(page.getByRole("button", { name: "Putovanje", pressed: true })).toBeVisible();
+  await expect(page.getByText("Muslim, 1342")).toBeVisible();
+  await page.goto("/tasbih?dua=tahlil-100&target=100");
+  await expect(page.getByText(/vahdehu la šerike leh/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Dodaj jedan, trenutno 0/ })).toBeVisible();
+});
+
 test("worship tracker keeps today's prayers on the device", async ({ page }) => {
   await seed(page);
   await page.goto("/tracker");

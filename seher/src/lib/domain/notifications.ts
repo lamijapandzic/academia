@@ -10,7 +10,7 @@ import { templateContent } from "@/content/registry";
 import { effectiveStatus, NONE_PUBLISHED, reviewKey, visibleStatus, type Published } from "@/content/review";
 import type { Lang } from "@/content/types";
 import { HADITHS } from "@/content/hadiths";
-import { DUAS } from "@/content/duas";
+import { CORE_DUAS } from "@/content/duas";
 import { HIJRI_MONTHS, MESSAGES, WEEKDAYS } from "@/lib/i18n/messages";
 import { cityById } from "./cities";
 import { itemForDate } from "./daily";
@@ -181,7 +181,7 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
       if (hd) push("daily_hadith", { text: truncate(hd.text[lang]) }, { date, minutes: 8 * 60 }, { ref: date, url: "/hadith" });
     }
     if (on("daily_dua")) {
-      const pool = DUAS.filter((x) => visibleStatus(effectiveStatus(published, reviewKey("dua", x.id), x, x.verification.status), mode));
+      const pool = CORE_DUAS.filter((x) => visibleStatus(effectiveStatus(published, reviewKey("dua", x.id), x, x.verification.status), mode));
       const du = itemForDate(date, pool);
       if (du) push("daily_dua", { text: truncate(du.meaning[lang]) }, { date, minutes: 20 * 60 + 30 }, { ref: date, url: `/duas#${du.id}` });
     }

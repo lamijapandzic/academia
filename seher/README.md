@@ -20,7 +20,10 @@ database design, platform limits and phase plan.
   test notification and a list of planned/sent reminders. Scheduling, retries, duplicate prevention,
   expiry and rescheduling run on the server and are covered by database integration tests.
 - **Daily hadith** with Arabic, translation, narrator, collection and number, grading, explanation and a 14-day archive.
-- **Dua library**: 31 duas in 17 categories with Arabic, transliteration, meaning, source and grade; search; copy.
+- **Dua library**: 198 duas in 33 categories (morning and evening, sleep, home, wudu, mosque and adhan, in
+  the prayer, witr, istikhara, food, travel, weather, illness, death, distress, debt, family, social, dhikr…)
+  with Arabic, transliteration, meaning, source and grade; search; copy; count with the tesbih. The home
+  screen and notifications pick the daily dua from the 31 general duas only; the library loads only on `/duas`.
 - **Tesbih**: counter with targets (33/99/100/custom), rounds, daily total, vibration, selectable dhikr; stored on the device only.
 - **Ramadan centre**: countdown before Ramadan, day N of Ramadan during it, today's sehur and iftar, full timetable
   with the last ten nights marked, and links to iftar duas, Laylat al-Qadr and reminders.
@@ -50,8 +53,8 @@ database design, platform limits and phase plan.
   has approved them yet; the UI says so.
 - **Arabic texts are checked against the originals automatically.** Every hadith and dua Arabic text is a
   verbatim excerpt of the first source it cites; `src/content/sources/verify.test.ts` checks this word for
-  word (ignoring vowel marks) against vendored originals: hadith-api by fawazahmed0 (public domain; Muslim
-  in Fuad Abdulbaqi numbering) and the Tanzil Quran Text (Simple), attributed in Settings with a link to
+  word (ignoring vowel marks) against vendored originals: hadith-api by fawazahmed0 (public domain; Buhari, Muslim in Fuad Abdulbaqi
+  numbering, Tirmizi, Ebu Davud, Ibn Madže) and the Tanzil Quran Text (Simple), attributed in Settings with a link to
   tanzil.net as Tanzil's terms require. Further references may cite the same hadith in different wording,
   or its virtue. This does not verify translations, transliterations or explanations.
 - **Notifications need configuration** (database, VAPID keys, cron). Without it the UI says they are not

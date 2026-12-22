@@ -4,7 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { DHIKR } from "@/content/dhikr";
-import { duaById } from "@/content/duas";
+import { coreDuaById, type DuaEntry } from "@/content/duas";
 import { useReview } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
@@ -58,11 +58,27 @@ export function TasbihView() {
   const [s, setS] = useState<TasbihState | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const applied = useRef(false);
+  // The full dua library is large; load it only when the counter is used for a dua.
+  const [duaById, setDuaById] = useState<((id: string) => DuaEntry | undefined) | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const stored = load().dhikr;
+    const wanted = params.get("dua") ?? (stored.startsWith("dua:") ? stored.slice(4) : null);
+    if (!wanted || coreDuaById(wanted)) setDuaById(() => coreDuaById);
+    else
+      import("@/content/duas-all")
+        .then((m) => live && setDuaById(() => m.duaById))
+        .catch(() => live && setDuaById(() => coreDuaById));
+    return () => {
+      live = false;
+    };
+  }, [params]);
 
   const today = day?.wall.date ?? null;
 
   useEffect(() => {
-    if (!today || applied.current) return;
+    if (!today || !duaById || applied.current) return;
     applied.current = true;
     const st = load();
     if (st.day !== today) {
@@ -82,7 +98,7 @@ export function TasbihView() {
       st.target = target;
     }
     setS(st);
-  }, [today, params, review]);
+  }, [today, params, review, duaById]);
 
   useEffect(() => {
     if (!s) return;
@@ -93,7 +109,7 @@ export function TasbihView() {
     }
   }, [s]);
 
-  if (!s || !today) return <Skeleton className="mt-2 h-[28rem] w-full rounded-[var(--radius-card)]" />;
+  if (!s || !today || !duaById) return <Skeleton className="mt-2 h-[28rem] w-full rounded-[var(--radius-card)]" />;
 
   const dua = s.dhikr.startsWith("dua:") ? duaById(s.dhikr.slice(4)) : undefined;
   const phrase = DHIKR.find((d) => d.id === s.dhikr);

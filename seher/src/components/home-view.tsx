@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { itemForDate } from "@/lib/domain/daily";
 import { upcomingOccurrences } from "@/lib/domain/events";
 import { ramadanInfo } from "@/lib/domain/ramadan";
+import { CORE_DUAS } from "@/content/duas";
 import { useOverrides, useReview, useVisibleDuas, useVisibleHadiths } from "@/lib/content-status";
 import { toHijri } from "@/lib/domain/hijri";
 import { PRAYER_KEYS } from "@/lib/domain/prayer-calc";
@@ -25,7 +26,7 @@ export function HomeView() {
   const overrides = useOverrides();
   const review = useReview();
   const hadithPool = useVisibleHadiths();
-  const duaPool = useVisibleDuas();
+  const duaPool = useVisibleDuas(CORE_DUAS);
   const today = day?.wall.date;
   const country = day?.city.country;
 

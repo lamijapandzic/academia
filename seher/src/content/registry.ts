@@ -3,7 +3,7 @@
  * registry that the admin panel syncs into the database.
  */
 import type { EvidenceType, VerificationStatus } from "./types";
-import { DUAS } from "./duas";
+import { DUAS } from "./duas-all";
 import { EVENT_CONTENT, MON_THU } from "./events";
 import { HADITHS } from "./hadiths";
 import { TEMPLATES } from "./notification-templates";

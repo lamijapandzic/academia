@@ -2,8 +2,9 @@
 
 import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DUA_CATEGORIES, DUA_CATEGORY_NAMES, type DuaCategory } from "@/content/duas";
+import { DUAS } from "@/content/duas-all";
 import { useReview, useVisibleDuas } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { fold } from "@/lib/text";
@@ -19,7 +20,7 @@ export function DuasView() {
   const raw = params.get("c");
   const category = (DUA_CATEGORIES as readonly string[]).includes(raw ?? "") ? (raw as DuaCategory) : null;
   const [query, setQuery] = useState("");
-  const VISIBLE_DUAS = useVisibleDuas();
+  const VISIBLE_DUAS = useVisibleDuas(DUAS);
   const review = useReview();
   const anyUnreviewed = VISIBLE_DUAS.some((d) => review.status("dua", d.id, d) !== "published");
 
@@ -33,6 +34,17 @@ export function DuasView() {
     const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     el?.parentElement?.scrollIntoView({ block: "start" });
   }, []);
+
+  // With many categories the active chip can sit off-screen: bring it into view.
+  const chips = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = chips.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !chips.current) return;
+    const nav = chips.current.parentElement!;
+    const a = el.getBoundingClientRect();
+    const b = nav.getBoundingClientRect();
+    nav.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+  }, [category]);
 
   const select = (c: DuaCategory | null) => router.replace(c ? `${path}?c=${c}` : path, { scroll: false });
   const counts = useMemo(() => Object.fromEntries(DUA_CATEGORIES.map((c) => [c, VISIBLE_DUAS.filter((d) => d.categories.includes(c)).length])), [VISIBLE_DUAS]);
@@ -61,7 +73,7 @@ export function DuasView() {
           </label>
 
           <nav aria-label={t("duas.categories")} className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-            <ul className="flex gap-2 pb-1 lg:flex-wrap">
+            <ul ref={chips} className="flex gap-2 pb-1 lg:flex-wrap">
               {[null, ...DUA_CATEGORIES.filter((c) => counts[c] > 0)].map((c) => (
                 <li key={c ?? "all"} className="shrink-0">
                   <button

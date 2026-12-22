@@ -4,88 +4,16 @@
  * prepared for this app and are AWAITING VERIFICATION (see CONTENT_MODE).
  * Qur'anic translations are translations of meaning, not the Qur'an itself.
  */
-import type { EvidenceType, L10n, Verification } from "./types";
+import { d, type DuaEntry } from "./duas-model";
 
-export const DUA_CATEGORIES = [
-  "morning",
-  "evening",
-  "after_prayer",
-  "quranic",
-  "sunnah",
-  "parents",
-  "family",
-  "forgiveness",
-  "guidance",
-  "patience",
-  "protection",
-  "sleep",
-  "waking",
-  "ramadan",
-  "iftar",
-  "istighfar",
-  "salawat",
-] as const;
-export type DuaCategory = (typeof DUA_CATEGORIES)[number];
+export * from "./duas-model";
 
-export const DUA_CATEGORY_NAMES: Record<DuaCategory, L10n> = {
-  morning: { bs: "Jutarnje dove", tr: "Sabah duaları" },
-  evening: { bs: "Večernje dove", tr: "Akşam duaları" },
-  after_prayer: { bs: "Zikr nakon namaza", tr: "Namaz sonrası zikir" },
-  quranic: { bs: "Kur’anske dove", tr: "Kur’anî dualar" },
-  sunnah: { bs: "Dove iz Sunneta", tr: "Sünnetteki dualar" },
-  parents: { bs: "Dove za roditelje", tr: "Anne baba için dualar" },
-  family: { bs: "Dove za porodicu", tr: "Aile için dualar" },
-  forgiveness: { bs: "Dove za oprost", tr: "Bağışlanma duaları" },
-  guidance: { bs: "Dove za uputu", tr: "Hidayet duaları" },
-  patience: { bs: "Dove za strpljenje", tr: "Sabır duaları" },
-  protection: { bs: "Dove za zaštitu", tr: "Korunma duaları" },
-  sleep: { bs: "Prije spavanja", tr: "Uyumadan önce" },
-  waking: { bs: "Nakon buđenja", tr: "Uyanınca" },
-  ramadan: { bs: "Ramazanske dove", tr: "Ramazan duaları" },
-  iftar: { bs: "Dova za iftar", tr: "İftar duası" },
-  istighfar: { bs: "Istigfar", tr: "İstiğfar" },
-  salawat: { bs: "Salavati", tr: "Salavatlar" },
-};
-
-export interface DuaEntry {
-  id: string;
-  kind: "quran" | "sunnah";
-  categories: DuaCategory[];
-  arabic: string;
-  transliteration: L10n;
-  meaning: L10n;
-  context: L10n | null;
-  ref: string;
-  evidence: EvidenceType;
-  /** How many times the Sunnah mentions reciting it, if specified. */
-  repeat: number | null;
-  verification: Verification;
-}
-
-const pending: Verification = { status: "awaiting_verification", reviewer: null, verifiedAt: null };
-
-type Def = Omit<DuaEntry, "verification" | "categories" | "context" | "repeat" | "evidence"> & {
-  categories: DuaCategory[];
-  context?: L10n;
-  repeat?: number;
-  evidence?: EvidenceType;
-};
-
-function d(def: Def): DuaEntry {
-  const categories = [...def.categories];
-  const kindCat: DuaCategory = def.kind === "quran" ? "quranic" : "sunnah";
-  if (!categories.includes(kindCat)) categories.push(kindCat);
-  return {
-    ...def,
-    categories,
-    context: def.context ?? null,
-    repeat: def.repeat ?? null,
-    evidence: def.evidence ?? (def.kind === "quran" ? "quran" : "sahih"),
-    verification: pending,
-  };
-}
-
-export const DUAS: DuaEntry[] = [
+/**
+ * The core collection: general duas used for the daily dua (home screen and
+ * notifications) and by the calendar. The full library, arranged by occasion,
+ * is in duas-all.ts and is loaded only where it is shown.
+ */
+export const CORE_DUAS: DuaEntry[] = [
   d({
     id: "rabbana-atina", kind: "quran", categories: ["guidance"], ref: "El-Bekare, 2:201; Buhari, 6389",
     arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
@@ -137,24 +65,24 @@ export const DUAS: DuaEntry[] = [
     meaning: { bs: "Gospodaru moj, povećaj mi znanje.", tr: "Rabbim! İlmimi artır." },
   }),
   d({
-    id: "hasbunallah", kind: "quran", categories: ["patience", "protection"], ref: "Ali Imran, 3:173; Buhari, 4563",
+    id: "hasbunallah", kind: "quran", categories: ["patience", "protection", "distress"], ref: "Ali Imran, 3:173; Buhari, 4563",
     arabic: "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",
     transliteration: { bs: "Hasbunallahu ve ni’mel-vekil.", tr: "Hasbünallâhu ve ni’me’l-vekîl." },
     meaning: { bs: "Dovoljan nam je Allah, a divan je On zaštitnik.", tr: "Allah bize yeter, O ne güzel vekildir." },
     context: { bs: "Ove riječi su izgovorili Ibrahim, a.s., i Muhammed, a.s., u teškim trenucima (Buhari, 4563).", tr: "Bu sözleri Hz. İbrahim ve Hz. Muhammed zor anlarda söylemiştir (Buhârî, 4563)." },
   }),
   d({
-    id: "yunus", kind: "quran", categories: ["forgiveness", "patience"], ref: "El-Enbija, 21:87; Tirmizi, 3505",
+    id: "yunus", kind: "quran", categories: ["forgiveness", "patience", "distress"], ref: "El-Enbija, 21:87; Tirmizi, 3505",
     arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
     transliteration: { bs: "La ilahe illa ente subhaneke inni kuntu minez-zalimin.", tr: "Lâ ilâhe illâ ente sübhâneke innî küntü mine’z-zâlimîn." },
     meaning: { bs: "Nema boga osim Tebe, slavljen neka si! Ja sam, zaista, bio od onih koji su sami sebi nepravdu činili.", tr: "Senden başka ilah yoktur. Seni tenzih ederim. Gerçekten ben zalimlerden oldum." },
     context: { bs: "Dova Junusa, a.s., u utrobi ribe.", tr: "Hz. Yûnus’un balığın karnındaki duası." },
   }),
   d({
-    id: "open-chest", kind: "quran", categories: ["guidance"], ref: "Ta-Ha, 20:25–26",
-    arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي",
-    transliteration: { bs: "Rabbišrah li sadri ve jessir li emri.", tr: "Rabbi’şrah lî sadrî ve yessir lî emrî." },
-    meaning: { bs: "Gospodaru moj, raširi mi prsa moja i olakšaj mi posao moj.", tr: "Rabbim! Göğsümü genişlet, işimi kolaylaştır." },
+    id: "open-chest", kind: "quran", categories: ["guidance"], ref: "Ta-Ha, 20:25–28",
+    arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي",
+    transliteration: { bs: "Rabbišrah li sadri, ve jessir li emri, vahlul ukdeten min lisani, jefkahu kavli.", tr: "Rabbi’şrah lî sadrî, ve yessir lî emrî, vahlul ukdeten min lisânî, yefkahû kavlî." },
+    meaning: { bs: "Gospodaru moj, raširi mi prsa moja, olakšaj mi posao moj i odriješi uzao s jezika moga, da bi razumjeli govor moj.", tr: "Rabbim! Göğsümü genişlet, işimi kolaylaştır, dilimdeki düğümü çöz ki sözümü anlasınlar." },
     context: { bs: "Dova Musaa, a.s.", tr: "Hz. Mûsâ’nın duası." },
   }),
   d({
@@ -269,7 +197,7 @@ export const DUAS: DuaEntry[] = [
     context: { bs: "Najbolje što su Poslanik, a.s., i poslanici prije njega rekli na Dan Arefata.", tr: "Arefe günü Peygamberimizin ve önceki peygamberlerin söylediği en hayırlı söz." },
   }),
   d({
-    id: "worry-grief", kind: "sunnah", categories: ["patience", "protection"], ref: "Buhari, 6369",
+    id: "worry-grief", kind: "sunnah", categories: ["distress", "debt", "protection"], ref: "Buhari, 6369",
     arabic: "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْجُبْنِ وَالْبُخْلِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ",
     transliteration: { bs: "Allahumme inni e’uzu bike minel-hemmi vel-hazen, vel-adžzi vel-kesel, vel-džubni vel-buhl, ve dale’id-dejni ve galebetir-ridžal.", tr: "Allâhümme innî eûzü bike mine’l-hemmi ve’l-hazen, ve’l-aczi ve’l-kesel, ve’l-cübni ve’l-buhl, ve dala’i’d-deyni ve ğalebeti’r-ricâl." },
     meaning: { bs: "Allahu moj, utječem Ti se od brige i tuge, od nemoći i lijenosti, od kukavičluka i škrtosti, od tereta duga i od nasilja ljudi.", tr: "Allah’ım! Kaygıdan ve hüzünden, acizlikten ve tembellikten, korkaklıktan ve cimrilikten, borcun ağırlığından ve insanların baskısından Sana sığınırım." },
@@ -316,6 +244,6 @@ export const DUAS: DuaEntry[] = [
   }),
 ];
 
-export function duaById(id: string): DuaEntry | undefined {
-  return DUAS.find((x) => x.id === id);
+export function coreDuaById(id: string): DuaEntry | undefined {
+  return CORE_DUAS.find((x) => x.id === id);
 }

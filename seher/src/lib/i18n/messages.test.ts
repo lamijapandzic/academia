@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_CONTENT, MON_THU } from "@/content/events";
-import { DUAS } from "@/content/duas";
+import { DUAS } from "@/content/duas-all";
 import { HADITHS } from "@/content/hadiths";
 import { GREGORIAN_MONTHS, HIJRI_MONTHS, MESSAGES, WEEKDAYS, WEEKDAYS_SHORT } from "./messages";
 import { formatGregorian, formatHijri, translate } from "./format";

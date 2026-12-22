@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HADITHS } from "../hadiths";
-import { DUAS } from "../duas";
+import { DUAS } from "../duas-all";
 import { DHIKR } from "../dhikr";
 import { ALL_SOURCE_TEXTS, isVerbatimExcerpt, normalizeArabic, parseRefs, sourceTexts } from "./verify";
 

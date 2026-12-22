@@ -1,7 +1,8 @@
 /**
  * Mechanical check that every Arabic text in the app is a verbatim excerpt of
  * the source it cites. The original texts are vendored next to this file:
- *  - hadith-sources.json: hadith-api by fawazahmed0 (public domain),
+ *  - hadith-sources.json: hadith-api by fawazahmed0 (public domain): Buhari,
+ *    Muslim, Tirmizi, Ebu Davud and Ibn Madže,
  *  - quran-sources.json: Tanzil Quran Text (Simple), tanzil.net.
  * Comparison ignores vowel marks and spelling variants of alif/hamza/ya/ta
  * marbuta and punctuation, so the check is about the words and their order,
@@ -15,6 +16,7 @@ const COLLECTIONS: Record<string, string> = {
   Muslim: "muslim",
   Tirmizi: "tirmidhi",
   "Ebu Davud": "abudawud",
+  "Ibn Madže": "ibnmajah",
 };
 
 const MARKS = /[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ]/u;
@@ -42,7 +44,7 @@ export type SourceRef =
 export function parseRefs(refs: string): SourceRef[] {
   return refs.split(";").map((raw) => {
     const label = raw.trim();
-    const h = /^(Buhari|Muslim|Tirmizi|Ebu Davud), (\d+)$/.exec(label);
+    const h = /^(Buhari|Muslim|Tirmizi|Ebu Davud|Ibn Madže), (\d+)$/.exec(label);
     if (h) return { kind: "hadith", collection: COLLECTIONS[h[1]], number: Number(h[2]), label };
     const q = /(\d+):(\d+)(?:[–-](\d+))?$/.exec(label);
     if (q) return { kind: "quran", surah: Number(q[1]), from: Number(q[2]), to: Number(q[3] ?? q[2]), label };

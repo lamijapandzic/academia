@@ -3,7 +3,7 @@
 import { ArrowLeft, BookOpen, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
-import { duaById } from "@/content/duas";
+import { coreDuaById } from "@/content/duas";
 import { EVENT_CONTENT } from "@/content/events";
 import { upcomingOccurrences, type EventId } from "@/lib/domain/events";
 import { useOverrides, useReview } from "@/lib/content-status";
@@ -100,7 +100,7 @@ export function EventDetail({ id }: { id: EventId }) {
               <SectionTitle id="duas">{t("event.duas")}</SectionTitle>
               <div className="flex flex-col gap-3">
                 {c.duas.map((id) => {
-                  const dua = duaById(id);
+                  const dua = coreDuaById(id);
                   return dua ? <DuaCard key={id} dua={dua} /> : null;
                 })}
               </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DUAS } from "@/content/duas";
+import { DUAS } from "@/content/duas-all";
 import { fold } from "./text";
 
 describe("fold", () => {

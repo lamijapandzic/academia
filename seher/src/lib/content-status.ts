@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { DUAS, type DuaEntry } from "@/content/duas";
+import type { DuaEntry } from "@/content/duas";
 import { HADITHS, type Hadith } from "@/content/hadiths";
 import { effectiveStatus, reviewKey, visibleStatus, type ContentKind } from "@/content/review";
 import type { Verification, VerificationStatus } from "@/content/types";
@@ -112,7 +112,8 @@ export function useVisibleHadiths(): Hadith[] {
   return useMemo(() => HADITHS.filter((h) => review.visible("hadith", h.id, h)), [review]);
 }
 
-export function useVisibleDuas(): DuaEntry[] {
+/** The reviewed duas of `list` (the core set or the full library). */
+export function useVisibleDuas(list: DuaEntry[]): DuaEntry[] {
   const review = useReview();
-  return useMemo(() => DUAS.filter((d) => review.visible("dua", d.id, d)), [review]);
+  return useMemo(() => list.filter((d) => review.visible("dua", d.id, d)), [list, review]);
 }
