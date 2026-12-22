@@ -92,6 +92,22 @@ test("library duas are arranged by occasion and open in the tesbih", async ({ pa
   await expect(page.getByRole("button", { name: /Dodaj jedan, trenutno 0/ })).toBeVisible();
 });
 
+test("guided zikr after prayer counts each 33 and moves on", async ({ page }) => {
+  await seed(page);
+  await page.goto("/tasbih");
+  await page.getByRole("link", { name: /Vođeni zikr poslije namaza/ }).click();
+  await expect(page.getByRole("heading", { name: "Zikr poslije namaza" })).toBeVisible();
+  await expect(page.getByText("Korak 1 od 12")).toBeVisible();
+  await page.getByRole("button", { name: /Subhanallah ×33/ }).click();
+  await expect(page.getByText("Ja Rabbi zel-dželali subhanallah.")).toBeVisible();
+  const counter = page.getByRole("button", { name: /^Dodaj jedan, \d+\s*\/ 33$/ });
+  for (let i = 0; i < 33; i++) await counter.click();
+  await expect(page.getByText("Korak 8 od 12")).toBeVisible();
+  await expect(page.getByText("Subhanel-baki", { exact: false })).toBeVisible();
+  await page.getByRole("checkbox", { name: /El-Felek i En-Nas/ }).check();
+  await expect(page.getByText("Korak 1 od 14")).toBeVisible();
+});
+
 test("worship tracker keeps today's prayers on the device", async ({ page }) => {
   await seed(page);
   await page.goto("/tracker");

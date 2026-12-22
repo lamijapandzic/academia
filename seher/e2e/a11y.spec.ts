@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { seed } from "./helpers";
 
-const PAGES = ["/", "/prayer", "/calendar", "/calendar?view=upcoming", "/calendar/laylat-al-qadr", "/ramadan", "/duas", "/hadith", "/tasbih", "/tracker", "/settings", "/settings/notifications", "/admin"];
+const PAGES = ["/", "/prayer", "/calendar", "/calendar?view=upcoming", "/calendar/laylat-al-qadr", "/ramadan", "/duas", "/hadith", "/tasbih", "/tasbih/zikr", "/tracker", "/settings", "/settings/notifications", "/admin"];
 
 for (const theme of ["light", "dark"] as const) {
   for (const path of PAGES) {

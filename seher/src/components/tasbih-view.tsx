@@ -9,6 +9,7 @@ import { useReview } from "@/lib/content-status";
 import { useT } from "@/lib/prefs";
 import { useDay } from "@/lib/use-day";
 import { Button, Card, Skeleton, cx } from "./ui";
+import { ZikrLink } from "./zikr-link";
 
 interface TasbihState {
   count: number;
@@ -144,6 +145,8 @@ export function TasbihView() {
           {t("tasbih.reset")}
         </Button>
       </header>
+
+      <ZikrLink />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
         <Card className="flex flex-col items-center gap-4 p-6">

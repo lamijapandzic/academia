@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Guided zikr after prayer at `/tasbih/zikr`, linked from the tesbih and the dua pages: 12 steps (14 with
+  al-Falaq and an-Nas), counters for the 33s, source and evidence label on every step; steps are reviewed in
+  /admin as `dua:zikr-<step>`. Five more verified phrases in the tesbih.
 - The deployed app now shows every text, including those awaiting a scholar's review, each with its status
   label (owner's decision; `NEXT_PUBLIC_CONTENT_MODE=production` restores reviewed-only display).
   Notifications still carry only reviewer-published texts.

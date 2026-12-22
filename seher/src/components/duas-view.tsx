@@ -10,6 +10,7 @@ import { useT } from "@/lib/prefs";
 import { fold } from "@/lib/text";
 import { DuaCard } from "./dua-card";
 import { Card, cx } from "./ui";
+import { ZikrLink } from "./zikr-link";
 
 
 export function DuasView() {
@@ -60,6 +61,7 @@ export function DuasView() {
         <Card className="p-6 text-[15px] leading-relaxed text-muted">{t("duas.unpublished")}</Card>
       ) : (
         <>
+          {category === null || category === "after_prayer" || category === "dhikr" ? <ZikrLink /> : null}
           <label className="relative block">
             <span className="sr-only">{t("duas.search")}</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />

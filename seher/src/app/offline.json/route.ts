@@ -14,6 +14,7 @@ const PAGES = [
   "/duas",
   "/hadith",
   "/tasbih",
+  "/tasbih/zikr",
   "/tracker",
   "/settings",
   "/settings/notifications",

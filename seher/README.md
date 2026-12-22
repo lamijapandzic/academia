@@ -24,7 +24,13 @@ database design, platform limits and phase plan.
   the prayer, witr, istikhara, food, travel, weather, illness, death, distress, debt, family, social, dhikr…)
   with Arabic, transliteration, meaning, source and grade; search; copy; count with the tesbih. The home
   screen and notifications pick the daily dua from the 31 general duas only; the library loads only on `/duas`.
-- **Tesbih**: counter with targets (33/99/100/custom), rounds, daily total, vibration, selectable dhikr; stored on the device only.
+- **Tesbih**: counter with targets (33/99/100/custom), rounds, daily total, vibration, selectable dhikr (11 phrases,
+  each found verbatim in a vendored source); stored on the device only.
+- **Zikr after prayer** (`/tasbih/zikr`): guided steps in the order taught in BiH (istighfar, Allahumme entes-selam,
+  salawat, the four words, Ayat al-Kursi, 33/33/33 with a counter, tahlil, 21:107, the closing dua; optionally
+  al-Falaq and an-Nas). Qur'anic and hadith wording is checked verbatim (`zikr.test.ts`); the BiH connecting
+  phrases, the order and the closing dua are labelled local custom and shown in transliteration only. The
+  weak hadith on counting with date stones (Tirmizi 3568) is deliberately not used.
 - **Ramadan centre**: countdown before Ramadan, day N of Ramadan during it, today's sehur and iftar, full timetable
   with the last ten nights marked, and links to iftar duas, Laylat al-Qadr and reminders.
 - **Worship tracker** (device only): five prayers per day, fasts (Ramadan / voluntary / qada), Quran pages, streak,
