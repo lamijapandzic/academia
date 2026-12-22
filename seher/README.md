@@ -11,7 +11,7 @@ database design, platform limits and phase plan.
 
 - Onboarding: language, city (geolocation → nearest supported city, or search), optional name.
 - Home: greeting, Gregorian + Hijri date, city, live next-prayer countdown, today's times, next events, quick access.
-- Vaktija: daily view with day navigation, monthly timetable, 40 cities (20 BiH, 20 TR), DST-correct.
+- Vaktija: daily view with day navigation, monthly timetable, 101 cities (20 BiH, all 81 Turkish provincial centres) with official IZ BiH / Diyanet times; nearest city by location.
 - Calendar: month grid with Hijri days, white days and Monday/Thursday markers; Hijri-year view; upcoming list;
   event pages with significance, graded evidence with references, worship, fasting rules and duas.
 - Language switch (bs/tr), light/dark/system theme, installable PWA with offline shell.

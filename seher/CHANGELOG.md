@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- All 81 Turkish provincial centres (was 20), each with its own Diyanet timetable; coordinates from the
+  turkiye-api datasets (MIT). Migration `0004` adds the locations and stores every city's vaktija.ba / Diyanet id.
 - Official prayer times. Bosnia and Herzegovina: IZ BiH vaktija from vaktija.ba; Türkiye: Diyanet İşleri
   Başkanlığı (namazvakitleri.diyanet.gov.tr). New `/api/vakat`, server cache in `prayer_days`, device cache for
   offline use with automatic refresh; clock changes come from the source. The vaktija, home, Ramadan timetable
