@@ -15,6 +15,7 @@ import { defaultNotificationPrefs, NOTIFICATION_CATEGORIES, type NotificationPre
 import * as api from "./api";
 import { createPushSender } from "./push-sender";
 import { dispatchDue, planDue } from "./scheduler";
+import { clearOfficialMemory, setSourceFetch } from "./official-times";
 
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -48,6 +49,26 @@ function makeSubscription(endpoint: string) {
     },
   };
 }
+
+// ── Official timetable sources, served from fixtures ───────────────────────
+const vaktija2026 = JSON.parse(readFileSync(path.join(ROOT, "test/fixtures/vaktija-ba-77-2026.json"), "utf8"));
+const diyanetPage = readFileSync(path.join(ROOT, "test/fixtures/diyanet-9541.html"), "utf8");
+let sourceUp = true;
+const sourceCalls: string[] = [];
+const sourceFetch = async (url: string) => {
+  sourceCalls.push(url);
+  if (!sourceUp) return new Response(null, { status: 503 });
+  const v = /api\.vaktija\.ba\/vaktija\/v1\/(\d+)\/(\d{4})$/.exec(url);
+  if (v) {
+    // The IZ BiH takvim is the same table every year; reuse 2026 (Feb 29 copies Feb 28).
+    const year = Number(v[2]);
+    const mjesec = structuredClone(vaktija2026.mjesec);
+    if (year % 4 === 0) mjesec[1].dan.push(mjesec[1].dan[27]);
+    return Response.json({ id: Number(v[1]), lokacija: "X", godina: year, mjesec });
+  }
+  if (url.startsWith("https://namazvakitleri.diyanet.gov.tr/")) return new Response(diyanetPage);
+  return new Response(null, { status: 404 });
+};
 
 // ── Fake push service ──────────────────────────────────────────────────────
 interface Received {
@@ -103,6 +124,7 @@ async function register(prefs: NotificationPrefs, endpoint: string) {
 
 describe.skipIf(!ADMIN_URL)("scheduler + API on PostgreSQL", () => {
   beforeAll(async () => {
+    setSourceFetch(sourceFetch);
     const admin = new Client({ connectionString: ADMIN_URL });
     await admin.connect();
     await admin.query(`drop database if exists ${DB}`);
@@ -128,6 +150,7 @@ describe.skipIf(!ADMIN_URL)("scheduler + API on PostgreSQL", () => {
   });
 
   afterAll(async () => {
+    setSourceFetch(null);
     await pool?.end();
     if (!ADMIN_URL) return;
     const admin = new Client({ connectionString: ADMIN_URL });
@@ -140,7 +163,44 @@ describe.skipIf(!ADMIN_URL)("scheduler + API on PostgreSQL", () => {
     received.length = 0;
     statusFor = () => 201;
     now = new Date("2027-11-25T06:00:00Z");
-    await pool.query("delete from devices; delete from event_occurrences;");
+    sourceUp = true;
+    sourceCalls.length = 0;
+    clearOfficialMemory();
+    await pool.query("delete from devices; delete from event_occurrences; delete from prayer_days;");
+  });
+
+  it("plans prayer reminders at the official IZ BiH time and stores the table", async () => {
+    await register(prefsWith(["prayer"], { prayers: ["dhuhr"], prayerMinutesBefore: 0 }), "https://push.test/a");
+    const { rows } = await pool.query<{ send_at: Date; body: string }>(
+      "select send_at, payload->>'body' as body from notification_jobs where category = 'prayer' order by send_at limit 1",
+    );
+    // IZ BiH table (fixture), Sarajevo, 25 Nov: podne 11:34 (CET = UTC+1).
+    expect(rows[0].send_at.toISOString()).toBe("2027-11-25T10:34:00.000Z");
+    expect(rows[0].body).toContain("11:34");
+    const stored = await pool.query("select count(*)::int as n, min(source::text) as s from prayer_days where location_id = 'sarajevo'");
+    expect(stored.rows[0]).toMatchObject({ s: "izbih" });
+    expect(stored.rows[0].n).toBeGreaterThan(365);
+  });
+
+  it("uses Diyanet for Türkiye and asks the source again only when the stored table is old", async () => {
+    await register(prefsWith(["prayer"], { cityId: "istanbul", prayers: ["dhuhr"], prayerMinutesBefore: 0 }), "https://push.test/a");
+    const { rows } = await pool.query<{ send_at: Date }>("select send_at from notification_jobs where category = 'prayer' order by send_at limit 1");
+    // Diyanet, İstanbul, 25 Kasım 2027: öğle 12:56 (TRT = UTC+3).
+    expect(rows[0].send_at.toISOString()).toBe("2027-11-25T09:56:00.000Z");
+    const calls = sourceCalls.length;
+    clearOfficialMemory();
+    now = new Date(now.getTime() + 2 * 3600000);
+    await planDue(pool, new Date(now.getTime() + 2 * 3600000));
+    expect(sourceCalls.length).toBe(calls); // served from prayer_days
+  });
+
+  it("never plans prayer reminders at estimated times when the official source was never reachable", async () => {
+    sourceUp = false;
+    await register(prefsWith(["prayer", "event"], { prayers: ["dhuhr"], prayerMinutesBefore: 0 }), "https://push.test/a");
+    const prayer = await pool.query("select count(*)::int as n from notification_jobs where category = 'prayer'");
+    expect(prayer.rows[0].n).toBe(0);
+    const events = await pool.query("select count(*)::int as n from notification_jobs where category = 'event'");
+    expect(events.rows[0].n).toBeGreaterThan(0);
   });
 
   it("registers a device, stores only the token hash, and plans reminders at once", async () => {

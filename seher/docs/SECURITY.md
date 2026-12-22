@@ -31,6 +31,7 @@ subscriptions (abuse could spam users), and (3) staff accounts.
 | Database | RLS on every table. Devices, subscriptions, jobs, staff sessions have no client policies (server connection only). Clients can read only published content. | `0001`, `0003` | "RLS" test |
 | Cron | Shared secret ≥ 32 chars, compared in constant time. | `api.ts` | integration |
 | Headers | CSP (`default-src 'self'`, no third-party origins, `frame-ancestors 'none'`, `object-src 'none'`), HSTS, COOP, `nosniff`, strict referrer, permissions policy, `noindex` on `/admin`. | `next.config.ts` | e2e (pages load without CSP errors) |
+| Outbound requests | The server contacts only fixed hosts (`api.vaktija.ba`, `namazvakitleri.diyanet.gov.tr`) with ids from the app's own city table, never a user-supplied URL; 15 s timeout, one retry, 5-minute back-off after failures; responses are schema-checked and every day must have six ordered times before use. `/api/vakat` is rate-limited and rejects cross-origin requests. | `server/official-times.ts`, `server/vakat-api.ts` | `official-times.test.ts`, `vakat-api.test.ts` |
 | Service worker | Never caches `/api/*` or `/admin`. | `public/sw.js` | e2e offline test |
 
 ## Known limitations / accepted risks

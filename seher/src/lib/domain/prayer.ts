@@ -1,9 +1,10 @@
 /**
- * Prayer-time source abstraction. Only the calculated source exists today;
- * official IZ BiH / Diyanet sources plug in here (see docs/PLAN.md §4) and
- * must report `source: "official"` only when data truly came from them.
+ * Prayer times for a city and date. Official tables (IZ BiH via vaktija.ba,
+ * Diyanet) are used whenever they cover the date; the astronomical estimate is
+ * only a labelled fallback until the official table has been loaded once.
  */
 import type { City } from "./cities";
+import { officialMinutes, type OfficialTimes } from "./official-times";
 import { calculatePrayerTimes, PRAYER_KEYS, type PrayerKey } from "./prayer-calc";
 import { zonedInstant, zoneOffsetMinutes } from "./time";
 
@@ -17,7 +18,18 @@ export interface PrayerDay {
   times: Record<PrayerKey, number | null>;
 }
 
-export function prayerDay(city: City, date: string): PrayerDay {
+export function prayerDay(city: City, date: string, official?: OfficialTimes | null): PrayerDay {
+  const fromTable = official && official.provider === city.official.provider && official.locationId === city.official.id ? officialMinutes(official, date) : null;
+  if (fromTable) {
+    const izbih = official!.provider === "vaktija.ba";
+    return {
+      date,
+      cityId: city.id,
+      source: izbih ? "official-izbih" : "official-diyanet",
+      method: izbih ? "IZ BiH (vaktija.ba)" : "Diyanet İşleri Başkanlığı",
+      times: fromTable,
+    };
+  }
   // Offset at local noon of that date, so DST transition days use the right zone offset.
   const offset = zoneOffsetMinutes(zonedInstant(date, 12 * 60, city.timeZone), city.timeZone);
   return {

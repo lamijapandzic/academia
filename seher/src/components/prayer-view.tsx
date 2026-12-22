@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Info, MapPin } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, Info, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toHijri } from "@/lib/domain/hijri";
+import { OFFICIAL_SOURCE_URL, type OfficialTimes } from "@/lib/domain/official-times";
 import { prayerDay } from "@/lib/domain/prayer";
 import { PRAYER_KEYS } from "@/lib/domain/prayer-calc";
 import { addDays, daysInMonth, formatMinutes, parseISODate, toISODate, weekdayOf } from "@/lib/domain/time";
@@ -26,7 +27,8 @@ export function PrayerView() {
   const [monthOffset, setMonthOffset] = useState(0);
 
   const selectedDate = day ? addDays(day.wall.date, offsetDays) : null;
-  const selected = useMemo(() => (day && selectedDate ? prayerDay(day.city, selectedDate) : null), [day?.city, selectedDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const official = day?.official ?? null;
+  const selected = useMemo(() => (day && selectedDate ? prayerDay(day.city, selectedDate, official) : null), [day?.city, selectedDate, official]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!day || !selected || !selectedDate) {
     return (
@@ -62,13 +64,35 @@ export function PrayerView() {
         />
       </header>
 
-      <aside className="flex gap-3 rounded-2xl border border-gold/35 bg-gold/8 p-4" aria-label={t("prayer.estimateTitle")}>
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-ink" aria-hidden />
-        <div>
-          <p className="text-[14px] font-semibold text-ink">{t("prayer.estimateTitle")}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("prayer.estimateBody", { method: selected.method })}</p>
-        </div>
-      </aside>
+      {selected.source === "calculated" ? (
+        <aside className="flex gap-3 rounded-2xl border border-gold/35 bg-gold/8 p-4" aria-label={t("prayer.estimateTitle")}>
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold-ink" aria-hidden />
+          <div>
+            <p className="text-[14px] font-semibold text-ink">{t("prayer.estimateTitle")}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted">
+              {day.officialStatus === "loading" ? t("prayer.officialLoading") : t("prayer.estimateBody", { method: selected.method })}
+            </p>
+          </div>
+        </aside>
+      ) : (
+        <aside className="flex gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4 dark:bg-primary/15" aria-label={t("prayer.officialTitle")}>
+          <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-gold-ink" aria-hidden />
+          <div>
+            <p className="text-[14px] font-semibold text-ink">{t("prayer.officialTitle")}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted">
+              {t(selected.source === "official-izbih" ? "prayer.officialIzbih" : "prayer.officialDiyanet")}{" "}
+              <a
+                href={OFFICIAL_SOURCE_URL[day.city.official.provider]}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-ink underline underline-offset-2"
+              >
+                {OFFICIAL_SOURCE_URL[day.city.official.provider].replace("https://", "")}
+              </a>
+            </p>
+          </div>
+        </aside>
+      )}
 
       {view === "day" ? (
         <Card className="overflow-hidden">
@@ -118,6 +142,7 @@ export function PrayerView() {
           monthOffset={monthOffset}
           setMonthOffset={setMonthOffset}
           city={day.city}
+          official={official}
         />
       )}
     </div>
@@ -129,7 +154,9 @@ function MonthTable({
   monthOffset,
   setMonthOffset,
   city,
+  official,
 }: {
+  official: OfficialTimes | null;
   cityToday: string;
   monthOffset: number;
   setMonthOffset: (fn: (n: number) => number) => void;
@@ -142,8 +169,8 @@ function MonthTable({
   const month = (idx % 12) + 1;
   const rows = useMemo(() => {
     const n = daysInMonth(year, month);
-    return Array.from({ length: n }, (_, i) => prayerDay(city, toISODate(year, month, i + 1)));
-  }, [city, year, month]);
+    return Array.from({ length: n }, (_, i) => prayerDay(city, toISODate(year, month, i + 1), official));
+  }, [city, year, month, official]);
 
   return (
     <Card className="overflow-hidden">
@@ -183,6 +210,12 @@ function MonthTable({
                   <th scope="row" className="whitespace-nowrap px-2 py-2 text-left font-normal">
                     <span className="tabular">{d}.</span> <span className="text-muted">{WEEKDAYS_SHORT[lang][weekdayOf(r.date)]}</span>
                     <span className="ml-1 text-[10px] text-gold-ink tabular">{toHijri(r.date).day}</span>
+                    {r.source === "calculated" ? (
+                      <>
+                        <span aria-hidden className="ml-0.5 text-gold-ink">*</span>
+                        <span className="sr-only"> ({t("prayer.estimate")})</span>
+                      </>
+                    ) : null}
                   </th>
                   {PRAYER_KEYS.map((k) => (
                     <td key={k} className="px-1 py-2 text-center tabular">
@@ -195,6 +228,9 @@ function MonthTable({
           </tbody>
         </table>
       </div>
+      {rows.some((r) => r.source === "calculated") ? (
+        <p className="border-t border-border px-4 py-3 text-[12px] leading-relaxed text-muted">{t("prayer.monthEstimateNote")}</p>
+      ) : null}
     </Card>
   );
 }

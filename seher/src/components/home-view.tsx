@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookHeart, CalendarDays, ChevronRight, CircleDot, Clock, Info, MapPin, Moon, NotebookPen } from "lucide-react";
+import { BadgeCheck, Bell, BookHeart, CalendarDays, ChevronRight, CircleDot, Clock, Info, MapPin, Moon, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { itemForDate } from "@/lib/domain/daily";
@@ -79,12 +79,21 @@ export function HomeView() {
               <h2 id="next-title" className="text-[13px] font-medium uppercase tracking-[0.08em] text-hero-muted">
                 {t("prayer.next")}
               </h2>
-              <Link href="/prayer" title={t("prayer.estimateTitle")}>
-                <Badge tone="hero">
-                  <Info className="h-3 w-3" aria-hidden />
-                  {t("prayer.estimate")}
-                </Badge>
-              </Link>
+              {day.today.source === "calculated" ? (
+                <Link href="/prayer" title={t("prayer.estimateTitle")}>
+                  <Badge tone="hero">
+                    <Info className="h-3 w-3" aria-hidden />
+                    {t("prayer.estimate")}
+                  </Badge>
+                </Link>
+              ) : (
+                <Link href="/prayer" title={t(day.today.source === "official-izbih" ? "prayer.officialIzbih" : "prayer.officialDiyanet")}>
+                  <Badge tone="hero">
+                    <BadgeCheck className="h-3 w-3" aria-hidden />
+                    {t("prayer.official")}
+                  </Badge>
+                </Link>
+              )}
             </div>
             {next ? (
               <>

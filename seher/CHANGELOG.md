@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Official prayer times. Bosnia and Herzegovina: IZ BiH vaktija from vaktija.ba; Türkiye: Diyanet İşleri
+  Başkanlığı (namazvakitleri.diyanet.gov.tr). New `/api/vakat`, server cache in `prayer_days`, device cache for
+  offline use with automatic refresh; clock changes come from the source. The vaktija, home, Ramadan timetable
+  and notifications use them; the MWL estimate is only a labelled fallback, and prayer reminders are never
+  planned at estimated times.
+- Calendar (dark theme): Hijri day number of the selected cell now meets contrast requirements.
 - Arabic texts of all 31 hadiths and 31 duas compared word for word with the cited originals (hadith-api,
   public domain; Tanzil Quran Text) and replaced with verbatim excerpts. Corrections: evening dua
   (Tirmizi 3391) ends with *en-nušur*; *worry-grief* (Buhari 6369) has *el-džubn* before *el-buhl*; *afw*

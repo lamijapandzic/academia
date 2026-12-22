@@ -20,15 +20,16 @@ export function RamadanView() {
   const overrides = useOverrides();
   const today = day?.wall.date;
   const city = day?.city;
+  const official = day?.official ?? null;
   const info = useMemo(() => (today && city ? ramadanInfo(today, city.country, overrides) : null), [today, city, overrides]);
   const table = useMemo(() => {
     if (!info || !city) return [];
     return Array.from({ length: info.span.days }, (_, i) => {
       const d = addDays(info.span.start, i);
-      const times = prayerDay(city, d).times;
-      return { n: i + 1, date: d, sehur: times.fajr, iftar: times.maghrib };
+      const p = prayerDay(city, d, official);
+      return { n: i + 1, date: d, sehur: p.times.fajr, iftar: p.times.maghrib, official: p.source !== "calculated" };
     });
-  }, [info, city]);
+  }, [info, city, official]);
 
   if (!day || !info || !city || !today) return <Skeleton className="mt-2 h-96 w-full rounded-[var(--radius-card)]" />;
 
@@ -162,7 +163,7 @@ export function RamadanView() {
               </tbody>
             </table>
           </Card>
-          <p className="mt-3 px-1 text-[12px] leading-relaxed text-muted">{t("ram.tableNote")}</p>
+          <p className="mt-3 px-1 text-[12px] leading-relaxed text-muted">{table.length && table.every((r) => r.official) ? t(city.country === "BA" ? "ram.tableNoteIzbih" : "ram.tableNoteDiyanet") : t("ram.tableNote")}</p>
         </section>
       </div>
     </div>

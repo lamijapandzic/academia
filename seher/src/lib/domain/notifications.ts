@@ -18,6 +18,7 @@ import { isRamadanDay } from "./ramadan";
 import { eventDef, occurrencesForHijriYear, type VerifiedDate } from "./events";
 import { toHijri } from "./hijri";
 import { QUIET_HOURS_EXEMPT, type NotificationCategory, type NotificationPrefs } from "./notification-prefs";
+import type { OfficialTimes } from "./official-times";
 import { prayerDay } from "./prayer";
 import type { PrayerKey } from "./prayer-calc";
 import { addDays, diffDays, formatMinutes, wallClock, weekdayOf, zonedInstant } from "./time";
@@ -38,6 +39,12 @@ export interface PlanOptions {
   mode?: "preview" | "production";
   /** Reviewer-published content (key → checksum) from the database. */
   published?: Published;
+  /**
+   * Official timetable of the device's city. When the option is present (server
+   * planning), prayer, sehur and iftar reminders are planned only for dates the
+   * official table covers: never at estimated times. Omitted: estimate (tests).
+   */
+  official?: OfficialTimes | null;
 }
 
 const SEHUR_MINUTES_BEFORE = 45;
@@ -133,11 +140,12 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
     const h = toHijri(date);
     const hTomorrow = toHijri(tomorrow);
     const wd = weekdayOf(date);
-    const day = prayerDay(city, date);
+    const day = prayerDay(city, date, opts.official);
     const t = day.times;
+    const timesUsable = opts.official === undefined || day.source !== "calculated";
     const ramadanDay = isRamadanDay(date, city.country, opts.overrides);
 
-    if (on("prayer")) {
+    if (timesUsable && on("prayer")) {
       for (const p of prefs.prayers as PrayerKey[]) {
         const m = t[p];
         if (m == null) continue;
@@ -146,10 +154,10 @@ export function planNotifications(deviceId: string, prefs: NotificationPrefs, op
         push(before > 0 ? "prayer.before" : "prayer.at", { prayer: name, min: before, time: formatMinutes(m) }, { date, minutes: m - before }, { ref: `${p}:${date}`, url: "/prayer" });
       }
     }
-    if (ramadanDay && on("sehur") && t.fajr != null) {
+    if (timesUsable && ramadanDay && on("sehur") && t.fajr != null) {
       push("sehur", { min: SEHUR_MINUTES_BEFORE, time: formatMinutes(t.fajr) }, { date, minutes: t.fajr - SEHUR_MINUTES_BEFORE }, { ref: date, url: "/prayer" });
     }
-    if (ramadanDay && on("iftar") && t.maghrib != null) {
+    if (timesUsable && ramadanDay && on("iftar") && t.maghrib != null) {
       push("iftar", { time: formatMinutes(t.maghrib) }, { date, minutes: t.maghrib }, { ref: date, url: "/duas?c=iftar" });
     }
     if (wd === 5 && on("friday")) push("friday", {}, { date, minutes: 9 * 60 }, { ref: date, url: "/" });

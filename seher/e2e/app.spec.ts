@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { seed } from "./helpers";
+import { izbih2026, mockVakat, seed } from "./helpers";
 
 test("onboarding: language, city search, name → home with the next prayer", async ({ page }) => {
+  await mockVakat(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Dobro došli u Seher" })).toBeVisible();
   await page.getByRole("button", { name: "Nastavi" }).click();
@@ -13,6 +14,31 @@ test("onboarding: language, city search, name → home with the next prayer", as
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Amra");
   await expect(page.getByText("Sljedeći vakat")).toBeVisible();
   await expect(page.getByRole("link", { name: /Tuzla/ })).toBeVisible();
+});
+
+test("the vaktija shows the official IZ BiH times and its source", async ({ page }) => {
+  await seed(page);
+  await page.goto("/prayer");
+  await expect(page.getByRole("complementary", { name: "Službena vaktija" })).toContainText("vaktija.ba");
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Sarajevo" }).format(new Date());
+  const dhuhr = izbih2026[`2026-${today.slice(5)}`][2];
+  await expect(page.getByRole("listitem").filter({ hasText: "Podne" })).toContainText(dhuhr);
+  // Works offline afterwards: the table is kept on the device.
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Službeno/ })).toBeVisible();
+});
+
+test("Istanbul uses Diyanet's official times", async ({ page }) => {
+  await seed(page, { cityId: "istanbul", lang: "tr" });
+  await page.goto("/prayer");
+  await expect(page.getByRole("complementary", { name: "Resmî namaz vakitleri" })).toContainText("diyanet");
+});
+
+test("without the official table the vaktija says it is an estimate", async ({ page }) => {
+  await mockVakat(page, 503);
+  await page.addInitScript(() => localStorage.setItem("seher.prefs.v1", JSON.stringify({ lang: "bs", cityId: "sarajevo", name: "", theme: "light", onboarded: true })));
+  await page.goto("/prayer");
+  await expect(page.getByRole("complementary", { name: "Službena vaktija još nije učitana" })).toBeVisible();
 });
 
 test("switching to Turkish changes the whole interface", async ({ page }) => {

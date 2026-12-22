@@ -36,8 +36,14 @@ database design, platform limits and phase plan.
 
 ## What is deliberately labelled, not faked
 
-- **Prayer times are calculated estimates** (MWL 18°/17°), shown as such everywhere. Official IZ BiH and Diyanet
-  timetables are not connected yet.
+- **Prayer times come from the official timetables.** Bosnia and Herzegovina: the IZ BiH vaktija published by
+  vaktija.ba (`api.vaktija.ba`, this and next year per location). Türkiye: Diyanet İşleri Başkanlığı's
+  namazvakitleri.diyanet.gov.tr district page (31 days ahead plus the yearly table). The server fetches them
+  (`/api/vakat`, CDN-cached; at most every 12 h per city, stored in `prayer_days`), the device keeps them for
+  offline use and re-checks every few hours. Clock changes come from the source. Only when a table was never
+  reachable does the app show an astronomical estimate (MWL), labelled as such; reminders are then not planned
+  at all rather than at estimated times. Diyanet also offers an API that needs a signed application
+  (awqatsalah.diyanet.gov.tr); switching to it is a change in `server/official-times.ts` only.
 - **Hijri dates are Umm al-Qura estimates.** No date is shown as confirmed until a reviewer records the
   official announcement (`VERIFIED_DATES`, empty).
 - **Religious texts are "awaiting verification".** They cite primary sources, but no qualified reviewer

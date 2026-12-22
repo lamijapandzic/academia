@@ -147,7 +147,7 @@ function MonthView({ today, country }: { today: string; country: Country }) {
               >
                 <span className="sr-only">{`${formatGregorian(lang, c.date, { weekday: true })}, ${formatHijri(lang, c.hijri)}${hasEvent ? `, ${c.events.map((e) => EVENT_CONTENT[e.eventId].name[lang]).join(", ")}` : ""}`}</span>
                 <span aria-hidden className={cx("tabular leading-none", isToday && "font-semibold")}>{parseISODate(c.date).day}</span>
-                <span aria-hidden className={cx("mt-1 text-[10px] leading-none tabular", isSel ? "text-primary-ink/80" : "text-muted")}>{c.hijri.day}</span>
+                <span aria-hidden className={cx("mt-1 text-[10px] leading-none tabular", isSel ? "text-primary-ink" : "text-muted")}>{c.hijri.day}</span>
                 <span className="absolute bottom-1 flex gap-0.5">
                   {hasEvent ? <span className={cx("h-1.5 w-1.5 rounded-full", isSel ? "bg-primary-ink" : "bg-gold")} /> : null}
                   {c.monThu && !hasEvent ? <span className={cx("h-1 w-1 rounded-full", isSel ? "bg-primary-ink/60" : "bg-muted/50")} /> : null}

@@ -40,6 +40,7 @@ kept on the server only as a SHA-256 hash.
 | Crashed dispatcher | `sending` jobs older than 10 min (DB clock) return to `pending` | "recovers jobs stuck in 'sending' after a crash" |
 | Retries | 1, 5, 30 min back-off on 429/5xx/network, then `failed` (4 attempts) | "retries 503 with back-off 1/5/30 min, then fails" |
 | Expired subscriptions | 404/410 → `expired_at` set, no further sends | "expires a subscription on 410…" |
+| Official prayer times | Prayer, sehur and iftar reminders use the official table (IZ BiH via vaktija.ba, Diyanet), refreshed from the source every 12 h; dates without an official table get no prayer reminder instead of an estimated one | "plans prayer reminders at the official IZ BiH time…", "uses Diyanet for Türkiye…", "never plans prayer reminders at estimated times…" |
 | Stale reminders | Prayer/sehur/iftar dropped if > 15 min late; others if > 6 h | "drops stale prayer reminders instead of sending them late" |
 | Quiet hours | Shifted to the end of the window; prayer, sehur and iftar exempt | `notifications.test.ts` |
 | Per-category control | 12 categories, event offsets 7/3/1/0, per-event off switch, custom reminders | `notifications.test.ts` |

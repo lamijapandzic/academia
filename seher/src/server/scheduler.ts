@@ -1,6 +1,7 @@
 /**
  * Server-side scheduler. Runs from a cron trigger (every minute), never from
- * the app being open:
+ * the app being open. Prayer, sehur and iftar reminders use the official
+ * timetables (IZ BiH / Diyanet, refreshed from the source every 12 h):
  *   1. plan:     re-plan devices whose plan is older than an hour (or reset),
  *                reconciling against stored jobs (dedupe keys are unique in SQL)
  *   2. dispatch: claim due jobs with FOR UPDATE SKIP LOCKED (safe if two runs
@@ -11,7 +12,8 @@ import type { Published } from "@/content/review";
 import { publishedMap } from "./content-admin";
 import type { Pool, PoolClient } from "pg";
 import { CONTENT_MODE } from "@/content/mode";
-import type { CountryCode } from "@/lib/domain/cities";
+import { cityById, type CountryCode } from "@/lib/domain/cities";
+import type { OfficialTimes } from "@/lib/domain/official-times";
 import type { VerifiedDate, EventId } from "@/lib/domain/events";
 import type { NotificationCategory } from "@/lib/domain/notification-prefs";
 import { notificationPrefsSchema } from "@/lib/domain/notification-prefs";
@@ -26,6 +28,7 @@ import {
   type StoredJob,
 } from "@/lib/domain/notifications";
 import type { DeviceRow } from "./devices";
+import { getOfficial } from "./official-times";
 import type { PushSender, PushSubscriptionRow } from "./push-sender";
 
 const REPLAN_AFTER_MS = 60 * 60 * 1000;
@@ -88,17 +91,28 @@ function insertJob(c: PoolClient, deviceId: string, j: PlannedJob) {
 export interface PlanContext {
   overrides: VerifiedDate[];
   published: Published;
+  /** Official timetables per city, loaded on first use during this planning run. */
+  official: Map<string, OfficialTimes | null>;
 }
 
 /** Officially recorded dates and reviewer-published texts, loaded once per planning run. */
 export async function loadPlanContext(db: Pick<Pool, "query">): Promise<PlanContext> {
   const [overrides, published] = await Promise.all([loadOverrides(db), publishedMap(db)]);
-  return { overrides, published };
+  return { overrides, published, official: new Map() };
+}
+
+async function officialFor(pool: Pool, cityId: string, now: Date, ctx: PlanContext): Promise<OfficialTimes | null> {
+  if (ctx.official.has(cityId)) return ctx.official.get(cityId)!;
+  const city = cityById(cityId);
+  const t = city ? await getOfficial(city, now, { db: pool }) : null;
+  ctx.official.set(cityId, t);
+  return t;
 }
 
 export async function planDevice(pool: Pool, device: DeviceRow, now: Date, ctx: PlanContext, mode = CONTENT_MODE) {
   const prefs = notificationPrefsSchema.parse(device.prefs);
-  const planned = planNotifications(device.id, prefs, { now, overrides: ctx.overrides, published: ctx.published, mode });
+  const official = await officialFor(pool, prefs.cityId, now, ctx);
+  const planned = planNotifications(device.id, prefs, { now, overrides: ctx.overrides, published: ctx.published, mode, official });
   return tx(pool, async (c) => {
     // Lock the device row so concurrent planners for it serialise.
     await c.query("select 1 from devices where id = $1 for update", [device.id]);
