@@ -28,7 +28,14 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
 ];
 
+// Vercel preview deployments (branches other than main, private behind Vercel's
+// login by default) are review builds: they show texts awaiting verification,
+// with their label. Production and local builds stay in production mode unless
+// NEXT_PUBLIC_CONTENT_MODE says otherwise.
+const contentMode = process.env.NEXT_PUBLIC_CONTENT_MODE ?? (process.env.VERCEL_ENV === "preview" ? "preview" : "production");
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_CONTENT_MODE: contentMode },
   // The repository root has its own lockfile; this app is self-contained.
   turbopack: { root: import.meta.dirname },
   async headers() {

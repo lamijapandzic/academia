@@ -109,7 +109,13 @@ async function officialFor(pool: Pool, cityId: string, now: Date, ctx: PlanConte
   return t;
 }
 
-export async function planDevice(pool: Pool, device: DeviceRow, now: Date, ctx: PlanContext, mode = CONTENT_MODE) {
+/**
+ * A Vercel preview deployment may share the production database, so it must never
+ * send unreviewed texts to real devices: notifications there stay in production mode.
+ */
+const NOTIFY_MODE = process.env.VERCEL_ENV === "preview" ? "production" : CONTENT_MODE;
+
+export async function planDevice(pool: Pool, device: DeviceRow, now: Date, ctx: PlanContext, mode = NOTIFY_MODE) {
   const prefs = notificationPrefsSchema.parse(device.prefs);
   const official = await officialFor(pool, prefs.cityId, now, ctx);
   const planned = planNotifications(device.id, prefs, { now, overrides: ctx.overrides, published: ctx.published, mode, official });

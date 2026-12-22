@@ -61,7 +61,8 @@ database design, platform limits and phase plan.
   configured. Delivery through the real FCM / Mozilla / Apple push services has not yet been tested on devices.
 - **Hadith and dua translations are awaiting review.** By default (production content mode) they are hidden
   and never sent as notifications until a reviewer approves and publishes them. `npm run build:preview` makes a
-  private review build that shows them with their status label; never deploy it publicly.
+  private review build that shows them with their status label; never deploy it publicly. Vercel preview
+  deployments (branches other than main) use preview mode automatically; keep Vercel's Deployment Protection on.
 
 ## Commands
 
