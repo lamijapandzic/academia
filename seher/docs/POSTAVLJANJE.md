@@ -49,8 +49,10 @@ nemaš ili želiš nove: `npm run push:keys` pravi VAPID ključeve,
    - `VAPID_SUBJECT` — `mailto:` pa tvoj e-mail, npr. `mailto:ime@primjer.ba`
    - `DATABASE_URL` — iz koraka 1.4
    - `DATABASE_CA` — tekst certifikata iz koraka 1.5 (svi redovi)
-   - `NEXT_PUBLIC_CONTENT_MODE` **ne dodaji**: bez nje aplikacija prikazuje i
-     šalje samo tekstove koje je recenzent objavio.
+   - `NEXT_PUBLIC_CONTENT_MODE` **ne dodaji**: aplikacija tada prikazuje sve
+     tekstove, a one koji čekaju stručnu provjeru s oznakom. Obavještenja šalju
+     samo tekstove koje je recenzent objavio. Ako želiš da se i u aplikaciji
+     prikazuje samo odobreno, dodaj `NEXT_PUBLIC_CONTENT_MODE` = `production`.
 3. **Deployments** → zadnji deploy → **⋯ → Redeploy**.
 4. Provjera: otvori `https://TVOJA-ADRESA/api/push/config`. Treba pisati
    `"enabled":true`. Ako piše `false`, provjeri imena varijabli i uradi Redeploy.

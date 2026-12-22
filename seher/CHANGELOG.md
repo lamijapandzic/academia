@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Vercel preview deployments (every branch except main, private behind Vercel's login by default) build in
-  preview content mode automatically, so reviewers can see texts awaiting verification on a phone. Production
-  is unchanged, and notifications from a preview deployment always use production mode.
+- The deployed app now shows every text, including those awaiting a scholar's review, each with its status
+  label (owner's decision; `NEXT_PUBLIC_CONTENT_MODE=production` restores reviewed-only display).
+  Notifications still carry only reviewer-published texts.
 - Dua library grows from 31 to 198 duas in 33 categories, arranged by occasion: morning and evening, sleep and
   waking, home and clothes, wudu, adhan and mosque, duas in the prayer, witr and qunut, istikhara, food and
   guests, travel, rain, wind and the new moon, illness, death and janaza, distress, debt, family, social

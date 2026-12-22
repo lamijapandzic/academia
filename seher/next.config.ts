@@ -28,11 +28,11 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
 ];
 
-// Vercel preview deployments (branches other than main, private behind Vercel's
-// login by default) are review builds: they show texts awaiting verification,
-// with their label. Production and local builds stay in production mode unless
-// NEXT_PUBLIC_CONTENT_MODE says otherwise.
-const contentMode = process.env.NEXT_PUBLIC_CONTENT_MODE ?? (process.env.VERCEL_ENV === "preview" ? "preview" : "production");
+// The owner decided (December 2026) that the app shows every text, including
+// those awaiting a scholar's review, each with its status label. Push
+// notifications still carry only reviewer-published texts (server/scheduler.ts).
+// NEXT_PUBLIC_CONTENT_MODE=production restores reviewed-only display.
+const contentMode = process.env.NEXT_PUBLIC_CONTENT_MODE || "preview";
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_CONTENT_MODE: contentMode },

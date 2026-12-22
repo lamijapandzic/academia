@@ -59,8 +59,9 @@ database design, platform limits and phase plan.
   or its virtue. This does not verify translations, transliterations or explanations.
 - **Notifications need configuration** (database, VAPID keys, cron). Without it the UI says they are not
   configured. Delivery through the real FCM / Mozilla / Apple push services has not yet been tested on devices.
-- **Hadith and dua translations are awaiting review.** By default (production content mode) they are hidden
-  and never sent as notifications until a reviewer approves and publishes them. `npm run build:preview` makes a
+- **Hadith and dua translations are awaiting review.** By the owner's choice the deployed app shows them with
+  an "awaiting review" label (`next.config.ts`; `NEXT_PUBLIC_CONTENT_MODE=production` hides them again). They
+  are never sent as notifications until a reviewer approves and publishes them. `npm run build:preview` makes a
   private review build that shows them with their status label; never deploy it publicly. Vercel preview
   deployments (branches other than main) use preview mode automatically; keep Vercel's Deployment Protection on.
 
